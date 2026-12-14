@@ -1,0 +1,8 @@
+# Changelog
+
+## v0.1.0-beta.1 — Initial experimental release
+
+- Configuration-driven surfaces, dots, chips and image overlays.
+- Shared renderer, material presets, standalone studio and local design MCP.
+- HACS/Marketplace dashboard packaging and minimal battery example.
+- Live Home Assistant and iPhone behavior remain unverified. No device commands.
