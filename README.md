@@ -68,6 +68,8 @@ design:
 
 ## Development
 
+Textures can be placed on the proportional fill (the default), the entire card background, or both. Set `theme.texturePlacement` to `fill`, `background`, or `both`; this can also be set on an individual card's `design.theme`. The studio exposes the same setting under Material.
+
 `npm test` runs the state and configuration tests. `npm run build` generates both the HA module and the standalone HTML. No dependency install is needed. The browser and local server use the same renderer/model. `examples/design.schema.json` is the schema snapshot, `design.json` the editable source, and `examples/dashboard.json` a generated example. To refresh both example files after schema or design changes, run `node src/export-examples.mjs`.
 
 See `AGENTS.md` for AI working rules, `docs/ARCHITECTURE.md` for the boundaries and roadmap, and `docs/TESTING.md` for verified results and limitations.

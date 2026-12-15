@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.1.0-beta.2
+
+- Redesigned topographic contours and added fill, background, and combined texture placement.
+
 ## v0.1.0-beta.1 — Initial experimental release
 
 - Configuration-driven surfaces, dots, chips and image overlays.
