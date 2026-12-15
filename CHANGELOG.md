@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.1.0-beta.5
+
+- Add the read-only Graphite seat map with six positions, three-step indicators and seat details.
+- Distinguish requests, feedback, missing data, conflicting levels, controller faults and uninstalled seats.
+- Bundle static artwork for offline use and include the separate simulated design preview.
+
 ## v0.1.0-beta.4
 
 - Refine topographic contours and card spacing.

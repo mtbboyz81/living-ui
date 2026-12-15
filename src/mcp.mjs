@@ -1,5 +1,5 @@
 // Local stdio MCP adapter for legacy 2025-11-25 clients. No hardware access.
-import readline from 'node:readline';import {read,write,patchTheme} from './store.mjs';import {designSchema,themeSchema,cardSchema,designErrors,toDashboard,demoStates,derive,VERSION,validate} from './model.mjs';
+import readline from 'node:readline';import {read,write,patchTheme} from './store.mjs';import {designSchema,themeSchema,cardSchema,designErrors,toDashboard,demoStates,derive,seatState,seatKeys,VERSION,validate} from './model.mjs';
 const object=(properties={},required=[])=>({type:'object',properties,required,additionalProperties:false});const rev={type:'string',description:'Exact revision returned by read_design'};
 const tools=[
 ['read_design','Read saved design and revision.',object(),()=>read(),true],
@@ -8,7 +8,7 @@ const tools=[
 ['patch_theme','Merge palette and material properties. Requires current revision.',object({patch:themeSchema,revision:rev},['patch','revision']),a=>patchTheme(a.patch,a.revision),false],
 ['put_card','Add or replace a card by ID. Requires current revision.',object({card:cardSchema,revision:rev},['card','revision']),a=>{const d=read().design;const i=d.cards.findIndex(c=>c.id===a.card.id);if(i<0)d.cards.push(a.card);else d.cards[i]=a.card;return write(d,a.revision);},false],
 ['replace_design','Replace whole design to reorder, remove or edit cards.',object({design:designSchema,revision:rev},['design','revision']),a=>write(a.design,a.revision),false],
-['simulate_card','Inspect derived values using simulation, no hardware.',object({id:{type:'string'},scene:{type:'string',enum:['charge','discharge','idle','low','critical','missing']},soc:{type:'number',minimum:0,maximum:100}},['id','scene']),a=>{const c=read().design.cards.find(c=>c.id===a.id);if(!c)throw Error('Unknown card');const states=demoStates(a.scene,a.soc??72);return c.kind==='overlay'?{card:c,states}:derive(c,states);},true],
+['simulate_card','Inspect derived values using simulation, no hardware.',object({id:{type:'string'},scene:{type:'string',enum:['charge','discharge','idle','low','critical','missing']},soc:{type:'number',minimum:0,maximum:100}},['id','scene']),a=>{const c=read().design.cards.find(c=>c.id===a.id);if(!c)throw Error('Unknown card');const states=demoStates(a.scene,a.soc??72);if(c.kind==='seats')return Object.fromEntries(seatKeys.map(k=>[k,seatState(c.seats[k],states)]));return c.kind==='overlay'?{card:c,states}:derive(c,states);},true],
 ['export_dashboard','Generate HA dashboard JSON. Does not deploy.',object(),()=>toDashboard(read().design),true]];
 const toolList=tools.map(([name,description,inputSchema,fn,readOnly])=>({name,description,inputSchema,annotations:{readOnlyHint:readOnly}}));
 const reply=(id,result)=>process.stdout.write(JSON.stringify({jsonrpc:'2.0',id,result})+'\n');const error=(id,code,message)=>process.stdout.write(JSON.stringify({jsonrpc:'2.0',id,error:{code,message}})+'\n');

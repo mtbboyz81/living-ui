@@ -1,5 +1,5 @@
 // The design contract is shared by the studio, Home Assistant and MCP.
-export const VERSION = '0.1.0-beta.4';
+export const VERSION = '0.1.0-beta.5';
 export const palette = { background:'#11161c', surface:'#35414c', text:'#f0f4f7', muted:'#aebbc7', reserve:'#879dad', charging:'#83c9a3', discharging:'#aab9c7', cooling:'#80b8e0', heating:'#d5a17b', warning:'#e2bd79', critical:'#ef8181', unavailable:'#788692', light:'#d8bb7c', active:'#83c9a3' };
 export const defaultTheme = { palette, material:'glass', texture:'topographic', texturePlacement:'fill', textureOpacity:0.13, textureScale:1, opacity:0.72, fillOpacity:0.66, radius:16, edgeWidth:1, edgeGlow:0.12, depth:'inset', shadow:0.45, highlight:0.20, density:'standard', fontSize:28, fontWeight:550, padding:14 };
 export const presets = {
@@ -19,7 +19,14 @@ export const themeSchema=obj({palette:paletteSchema,material:enumOf('glass','met
 const binding=obj({entity:{type:'string',pattern:'^[a-z_][a-z0-9_]*\\.[a-z0-9_]+$'},attribute:str},['entity']);
 const action=obj({action:enumOf('none','more-info','navigate'),entity:binding.properties.entity,path:{type:'string',pattern:'^(#[-a-zA-Z0-9_]+|/[a-zA-Z0-9_/#.-]*)$'}},['action']);
 const hotspot=obj({id:str,label:str,x:num(0,100),y:num(0,100),binding,kind:enumOf('dot','chip'),role:enumOf('active','heating','cooling','light','charging'),tap:action},['id','label','x','y','binding']);
-export const cardSchema=obj({id:{type:'string',pattern:'^[a-z][a-z0-9_-]{0,63}$'},label:str,kind:enumOf('surface','chip','dot','overlay','climate'),climateEntity:{type:'string',pattern:'^climate\\.[a-z0-9_]+$'},mode:enumOf('proportional','scalar','binary','directional','discrete'),fill:binding,value:binding,activity:binding,role:enumOf('reserve','active','cooling','heating','light'),unit:{type:'string',maxLength:12},precision:{type:'integer',minimum:0,maximum:2},min:num(-1000000,1000000),max:num(-1000000,1000000),low:num(0,100),critical:num(0,100),deadband:num(0,1000),showLabel:{type:'boolean'},showValue:{type:'boolean'},direction:enumOf('horizontal','vertical','radial'),icon:enumOf('battery','thermometer','light','wifi','seat','dot','none'),tap:action,theme:themeSchema,artwork:{type:'string',pattern:'^(builtin:van|/local/[a-zA-Z0-9_/.-]+\\.(svg|webp|png|jpg|jpeg))$'},hotspots:{type:'array',maxItems:40,items:hotspot}},['id','label','kind']);
+export const seatKeys = ['driver','passenger','secondLeft','secondCenter','thirdLeft','thirdRight'];
+const seatEntity = binding.properties.entity;
+const seatConfig = obj({
+  heat:seatEntity, vent:seatEntity, source:enumOf('request','feedback'), step:{type:'integer',enum:[1,2]},
+  heatFresh:seatEntity, ventFresh:seatEntity, target:seatEntity, fault:seatEntity
+},['heat','vent','source']);
+const seatMap = obj(Object.fromEntries(seatKeys.map(key=>[key,seatConfig])));
+export const cardSchema=obj({id:{type:'string',pattern:'^[a-z][a-z0-9_-]{0,63}$'},label:str,kind:enumOf('surface','chip','dot','overlay','climate','seats'),seats:seatMap,climateEntity:{type:'string',pattern:'^climate\\.[a-z0-9_]+$'},mode:enumOf('proportional','scalar','binary','directional','discrete'),fill:binding,value:binding,activity:binding,role:enumOf('reserve','active','cooling','heating','light'),unit:{type:'string',maxLength:12},precision:{type:'integer',minimum:0,maximum:2},min:num(-1000000,1000000),max:num(-1000000,1000000),low:num(0,100),critical:num(0,100),deadband:num(0,1000),showLabel:{type:'boolean'},showValue:{type:'boolean'},direction:enumOf('horizontal','vertical','radial'),icon:enumOf('battery','thermometer','light','wifi','seat','dot','none'),tap:action,theme:themeSchema,artwork:{type:'string',pattern:'^(builtin:van|/local/[a-zA-Z0-9_/.-]+\\.(svg|webp|png|jpg|jpeg))$'},hotspots:{type:'array',maxItems:40,items:hotspot}},['id','label','kind']);
 export const designSchema=obj({schemaVersion:{type:'integer',enum:[1]},theme:themeSchema,cards:{type:'array',minItems:1,maxItems:40,items:cardSchema}},['schemaVersion','theme','cards']);
 export function validate(schema,value,path='$') {
   const errors=[]; const visit=(s,v,p)=>{
@@ -31,7 +38,14 @@ export function validate(schema,value,path='$') {
     if(s.type==='boolean'&&typeof v!=='boolean')errors.push(`${p}: expected boolean`);
   };visit(schema,value,path);return errors;
 }
-export function cardErrors(c){const e=validate(cardSchema,c);if(e.length)return e;if(c.kind==='overlay'){if(!c.artwork||!c.hotspots)e.push('overlay needs artwork and hotspots');if(new Set((c.hotspots||[]).map(h=>h.id)).size!==(c.hotspots||[]).length)e.push('duplicate hotspot IDs');}else if(c.kind==='climate'){if(!c.climateEntity)e.push('climate card requires climateEntity');}else if(!c.fill&&!c.value&&!c.activity)e.push('card needs at least one binding');if(c.kind!=='climate'&&c.mode==='proportional'&&!c.fill)e.push('proportional mode needs fill');if((c.max??100)<=(c.min??0))e.push('max must exceed min');if((c.critical??10)>(c.low??20))e.push('critical must not exceed low');for(const a of [c.tap,...(c.hotspots||[]).map(h=>h.tap)].filter(Boolean)){if(a.action==='navigate'&&(!a.path||a.path.startsWith('//')))e.push('navigate requires a local path');if(a.action==='more-info'&&!a.entity&&!c.value&&!c.fill&&!c.activity&&!c.climateEntity)e.push('more-info requires entity');}return e;}
+export function cardErrors(c){const e=validate(cardSchema,c);if(e.length)return e;
+  if(c.kind==='seats'){
+    if(!c.seats)e.push('seats requires a seat map');
+    if(c.tap||c.hotspots||c.climateEntity)e.push('seats is read-only');
+    return e;
+  }
+  if(c.seats)e.push('seat map requires kind seats');
+  if(c.kind==='overlay'){if(!c.artwork||!c.hotspots)e.push('overlay needs artwork and hotspots');if(new Set((c.hotspots||[]).map(h=>h.id)).size!==(c.hotspots||[]).length)e.push('duplicate hotspot IDs');}else if(c.kind==='climate'){if(!c.climateEntity)e.push('climate card requires climateEntity');}else if(!c.fill&&!c.value&&!c.activity)e.push('card needs at least one binding');if(c.kind!=='climate'&&c.mode==='proportional'&&!c.fill)e.push('proportional mode needs fill');if((c.max??100)<=(c.min??0))e.push('max must exceed min');if((c.critical??10)>(c.low??20))e.push('critical must not exceed low');for(const a of [c.tap,...(c.hotspots||[]).map(h=>h.tap)].filter(Boolean)){if(a.action==='navigate'&&(!a.path||a.path.startsWith('//')))e.push('navigate requires a local path');if(a.action==='more-info'&&!a.entity&&!c.value&&!c.fill&&!c.activity&&!c.climateEntity)e.push('more-info requires entity');}return e;}
 export function designErrors(d){let e=validate(designSchema,d);if(e.length)return e;for(const c of d.cards)e.push(...cardErrors(c).map(x=>`${c.id}: ${x}`));if(new Set(d.cards.map(c=>c.id)).size!==d.cards.length)e.push('duplicate card IDs');return e;}
 export function mergeTheme(...themes){return themes.reduce((a,b)=>({...a,...b,palette:{...a.palette,...b?.palette}}),structuredClone(defaultTheme));}
 export function readBinding(binding,states){if(!binding)return {ok:false,raw:null};const s=states?.[binding.entity];if(!s||['unknown','unavailable'].includes(s.state))return {ok:false,raw:null};const raw=binding.attribute?s.attributes?.[binding.attribute]:s.state;return {ok:raw!==undefined&&raw!==null&&raw!==''&&!['unknown','unavailable'].includes(raw),raw};}
@@ -39,7 +53,36 @@ export const numeric=r=>r.ok&&typeof r.raw!=='boolean'&&String(r.raw).trim()!=='
 export const active=r=>r.ok&&!['off','idle','0','false','disconnected','not_home','standby'].includes(String(r.raw).toLowerCase());
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 export function derive(c,states){const f=readBinding(c.fill,states),v=readBinding(c.value,states),a=readBinding(c.activity,states),fn=numeric(f),vn=numeric(v),an=numeric(a);const mode=c.mode||'scalar';const direction=mode==='directional'||(mode==='proportional'&&c.role==='reserve');const rate=direction?(c.activity?an:vn):null;const pct=fn===null?null:clamp((fn-(c.min??0))*100/((c.max??100)-(c.min??0)),0,100);let status='inactive';if(c.fill&&fn===null||c.value&&!v.ok||c.activity&&!a.ok||direction&&rate===null)status='unavailable';else if(direction)status=rate>(c.deadband??5)?'charging':rate<-(c.deadband??5)?'discharging':'inactive';else if(c.activity?active(a):c.value?active(v):fn>0)status='active';const reserve=c.role==='reserve';const severity=reserve&&pct!==null?(pct<=(c.critical??10)?'critical':pct<=(c.low??20)?'warning':null):null;let value='—';if(v.ok){if(vn!==null){const n=Math.abs(vn)<(direction?(c.deadband??5):0)?0:vn;value=(direction&&n>0?'+':'')+n.toFixed(c.precision??0).replace(/^-/,'−');}else value=String(v.raw).slice(0,80);}else if(!c.value&&f.ok&&fn!==null)value=fn.toFixed(c.precision??0);return {pct,status,severity,value,unit:c.unit||'',direction,rate,fillRole:severity||c.role||'active',edgeRole:status==='unavailable'?'unavailable':severity||(status==='active'?c.role||'active':status==='inactive'?'muted':status)};}
-export function dependencies(c){return [...new Set([c.climateEntity,...[c.fill,c.value,c.activity,...(c.hotspots||[]).map(h=>h.binding)].filter(Boolean).map(b=>b.entity)].filter(Boolean))];}
+export function dependencies(c){
+  if (c.kind==='seats') return [...new Set(Object.values(c.seats).flatMap(s=>
+    [s.heat,s.vent,s.heatFresh,s.ventFresh,s.target,s.fault].filter(Boolean)))];
+  return [...new Set([c.climateEntity,...[c.fill,c.value,c.activity,...(c.hotspots||[]).map(h=>h.binding)].filter(Boolean).map(b=>b.entity)].filter(Boolean))];}
+// Positive = heat, negative = ventilation. Reject invalid codes and stale feedback.
+export function seatState(config, states) {
+  if (!config) return {status:'pending', level:null, target:null};
+  const raw = id => states?.[id]?.state;
+  const read = (id,step=1) => {
+    const value = raw(id);
+    if (typeof value!=='number' && !(typeof value==='string' && /^-?\d+(?:\.0+)?$/.test(value))) return null;
+    const n = Number(value)/step;
+    return Number.isInteger(n) && Math.abs(n)<=3 ? n : null;
+  };
+  const target = config.target ? read(config.target) : null;
+  if (config.fault && raw(config.fault)!=='off') {
+    return {status:raw(config.fault)==='on'?'fault':'unavailable',level:null,target};
+  }
+  const channel = (id,fresh) => {
+    if (fresh && raw(fresh)!=='on') return null;
+    const n = read(id,config.step);
+    return n!==null && n>=0 ? n : null;
+  };
+  const heat = channel(config.heat,config.heatFresh);
+  const vent = channel(config.vent,config.ventFresh);
+  if (heat>0 && vent>0) return {status:'conflict',level:null,target};
+  // A positive reading can stand alone. Off requires two verified zeroes.
+  const level = heat>0 ? heat : vent>0 ? -vent : heat===0 && vent===0 ? 0 : null;
+  return {status:level===null?'unavailable':config.source,level,target,heat,vent};
+}
 export function toDashboard(d){return {title:'Living UI preview',views:[{title:'Sprinter',path:'living-ui',type:'sections',max_columns:1,sections:[{type:'grid',cards:d.cards.map(c=>({type:'custom:living-ui',design:c,theme:d.theme}))}]}]};}
 export const demoDesign={schemaVersion:1,theme:structuredClone(defaultTheme),cards:[
 {id:'battery',label:'House battery',kind:'surface',mode:'proportional',fill:{entity:'sensor.house_battery_soc'},value:{entity:'sensor.house_battery_power'},role:'reserve',unit:'W',icon:'battery',low:20,critical:10,deadband:5,tap:{action:'more-info',entity:'sensor.house_battery_soc'}},

@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Sprinter · Seat climate</title>
+<style>
+:root{color-scheme:dark;font:16px -apple-system,BlinkMacSystemFont,system-ui,sans-serif;background:#0a0e13;color:#f0f4f7}
+*{box-sizing:border-box}
+body{margin:0;min-height:100svh;display:grid;place-items:center;background:radial-gradient(ellipse at top,#202b37,transparent 78%)}
+main{width:min(100% - 24px,400px,max(295px,calc((100svh - 158px) * .5678)));padding:12px 0 max(12px,env(safe-area-inset-bottom))}
+button{color:inherit;font:inherit;cursor:pointer;touch-action:manipulation;background:none;border:0;padding:0;-webkit-tap-highlight-color:transparent}
+button:focus-visible{outline:2px solid white;outline-offset:1px}
+button:active{opacity:.76}
+header,footer,.row,.title{display:flex;align-items:center;justify-content:space-between}
+header{padding:0 5px 15px}
+h1,h2,p{margin:0}
+h1,h2{font-size:25px;font-weight:590;letter-spacing:-.75px;line-height:1.2}
+small{display:block;font-size:10px;letter-spacing:2.4px;font-weight:650;color:var(--lu-muted);margin-bottom:5px}
+#summary{font-size:13px;font-weight:500;color:var(--lu-muted);display:flex;align-items:center;gap:7px}
+#summary svg{width:16px;height:16px}
+#summary b{font-size:15px;font-weight:550;font-variant-numeric:tabular-nums}
+#summary i{display:block;height:14px;width:1px;background:#ffffff24;margin:0 5px}
+[data-mode=heat]{--tone:var(--heat)}
+[data-mode=vent]{--tone:var(--vent)}
+svg{display:block;fill:currentColor;color:var(--tone)}
+footer{gap:8px;margin-top:14px}
+.options{display:flex;flex:1;background:#060a0f99;border:1px solid #ffffff19;box-shadow:inset 0 2px 4px #0004;border-radius:15px;padding:3px}
+.options button{flex:1;min-height:44px;border-radius:12px;font-size:13px;letter-spacing:.05px;font-weight:540;color:var(--lu-muted);display:flex;align-items:center;justify-content:center;gap:5px}
+.options svg{width:18px}
+#settings .options{margin-top:12px}
+.options button[aria-pressed=true]{color:var(--lu-text);background:linear-gradient(#414e5c,#2c3641);box-shadow:inset 0 1px 1px #ffffff30,0 2px 4px #0006}
+#scenes,.close{width:46px;aspect-ratio:1;border-radius:50%;background:#ffffff09;box-shadow:inset 0 0 0 1px #ffffff1a;display:grid;place-items:center}
+#scenes svg,.close svg{width:21px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round}
+dialog{background:radial-gradient(ellipse at top left,#293541,transparent 80%),#10161e;color:var(--lu-text);border-radius:26px 26px 0 0;border:1px solid #b9d7ed38;border-bottom:0;box-shadow:0 -12px 56px #0007;width:min(100%,424px);max-width:100%;margin:auto auto 0;padding:12px 22px max(26px,env(safe-area-inset-bottom))}
+dialog::backdrop{background:#020509ac;backdrop-filter:blur(4px)}
+@media(min-width:600px){dialog{margin:auto;border-radius:26px}}
+.title{padding:6px 0 12px}
+.title small{letter-spacing:1.8px}
+#focus{display:flex;align-items:center;justify-content:space-evenly;min-height:190px;padding:12px 4px 15px;gap:12px}
+#focus img{width:43%;height:clamp(140px,25svh,205px);object-fit:contain;filter:drop-shadow(2px 12px 8px #0009)}
+#status{width:46%;font-size:19px;font-weight:540;letter-spacing:-.4px;display:grid;gap:8px;justify-items:start}
+#status strong{display:flex;align-items:center;gap:11px;color:var(--tone)}
+#status svg{width:38px}
+#status .bars{width:33px}
+#status span{font-size:14px;letter-spacing:0;color:var(--lu-muted)}
+#steps{display:grid;grid-template-columns:1.45fr repeat(3,minmax(44px,1fr)) 1.07fr;gap:7px;padding:16px 0 0;border-top:1px solid #ffffff18}
+#steps button{min-height:49px;background:#ffffff07;border:1px solid #ffffff1a;border-radius:14px;font-weight:570;font-size:17px;color:#c4d1dd}
+#steps button[aria-pressed=true]{color:white;background:#35414c;box-shadow:inset 0 1px 0 #ffffff26}
+#steps button[aria-pressed=true][data-mode]{background:color-mix(in srgb,var(--tone) 23%,#11161c);border-color:color-mix(in srgb,var(--tone) 76%,transparent);color:var(--tone)}
+#steps button:disabled{opacity:.42}
+#steps svg{width:21px}
+#steps span{display:flex;align-items:center;gap:7px;color:var(--tone);font-size:14px;font-weight:550}
+#steps button[value="0"]{grid-column:5;grid-row:1 / 3;margin-left:2px;display:grid;justify-items:center;align-content:center;gap:7px;font-size:15px}
+.scenario{display:flex;width:100%;align-items:center;padding:17px 0;font-size:16px;border-top:1px solid #ffffff18}
+.scenario span{margin-left:auto;color:var(--lu-muted);font-size:13px}
+@media(max-width:366px){dialog{padding-inline:12px}#steps{gap:4px}#steps span{gap:4px}}
+@media(max-width:350px),(max-height:660px){footer .options button{flex-direction:column;gap:2px;font-size:11px}}
+@media(max-height:700px){header{padding-bottom:9px}footer{margin-top:9px}main{padding:6px 0;width:min(100% - 24px,330px,max(249px,calc((100svh - 130px) * .5678)))}h1{font-size:22px}small{margin-bottom:3px}}
+</style>
+<main>
+  <header>
+    <div><small>SPRINTER</small><h1>Seat climate</h1></div>
+    <div id="summary" aria-live="polite"></div>
+  </header>
+  <living-ui></living-ui>
+  <footer>
+    <div class="options" aria-label="Heating icon" role="group">
+      <button data-heat="flame" aria-pressed="true">Flame</button>
+      <button data-heat="sun" aria-pressed="false">Sun</button>
+      <button data-heat="waves" aria-pressed="false">Waves</button>
+    </div>
+    <button id="scenes" aria-label="Preview scenes" title="Preview scenes">
+      <svg viewBox="0 0 24 24"><path d="M3 7h4m5 0h9M3 17h10m5 0h3"/><circle cx="9.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></svg>
+    </button>
+  </footer>
+</main>
+<dialog id="sheet" aria-labelledby="seatName">
+  <div class="title"><div><small id="seatRow"></small><h2 id="seatName"></h2></div></div>
+  <div id="focus"><img alt=""><div id="status" aria-live="polite"></div></div>
+  <div id="steps" role="group" aria-label="Seat climate level"></div>
+</dialog>
+<dialog id="settings" aria-labelledby="previewTitle">
+  <div class="title"><div><small>SIMULATION</small><h2 id="previewTitle">Preview scenes</h2></div></div>
+  <button class="scenario">All off<span>Neutral seats</span></button>
+  <button class="scenario">Mixed<span>Heat and ventilation</span></button>
+  <button class="scenario">All active<span>Six levels</span></button>
+  <button class="scenario">Unavailable<span>Missing seat data</span></button>
+  <div class="options" aria-label="Seat view" role="group">
+    <button data-view="dial" aria-pressed="false">Dial</button><button data-view="graphite" aria-pressed="false">Cabin</button><button data-view="plan" aria-pressed="true">Overhead</button>
+  </div>
+</dialog>
+<template id="close"><button class="close" aria-label="Close"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></svg></button></template>
+<script>
+(() => {
+/* living-ui */
+(() => {
+/* assets */
+/* theme */
+const $ = selector => document.querySelector(selector);
+const card = $('living-ui');
+const seats = seatLayout;
+const scenes = [
+  [0,0,0,0,0,0], [2,0,0,-3,0,0], [3,-1,1,-2,2,-3], [2,0,null,-3,0,0]
+];
+let values = [...scenes[1]];
+let view = $('[data-view][aria-pressed="true"]').dataset.view, selected;
+let heatIcon = $('[data-heat][aria-pressed="true"]').dataset.heat;
+const hotspots = seats.map(([id, name, row, x, y]) => ({
+  id, label: row + ' · ' + name, x:x/360*100, y:y/634*100, kind:'dot',
+  binding:{entity:'sensor.preview_' + id.replaceAll('-', '_')},
+}));
+card.setConfig({theme, design:{id:'seat-preview',kind:'overlay',label:'Sprinter seating',artwork:'builtin:van',hotspots}});
+const root = card.shadowRoot;
+const floor = root.querySelector('.overlay');
+root.querySelector('.art').src = art.floor;
+const style = document.createElement('style');
+style.textContent = seatStyles;
+root.append(style);
+for (const prop of ['text','muted']) document.body.style.setProperty('--lu-'+prop,theme.palette[prop]);
+document.body.style.setProperty('--heat','#ff8859');
+document.body.style.setProperty('--vent','#74d0ff');
+appendBench(floor,art);
+const buttons = [...root.querySelectorAll('.hotspot')];
+for (const b of buttons) {
+  b.innerHTML = '<img alt=""><span class="badge" aria-hidden="true"></span>';
+  b.setAttribute('aria-haspopup','dialog');
+}
+
+function draw() {
+  floor.dataset.view = view;
+  $('#steps span[data-mode=heat]').innerHTML = icon(1,heatIcon)+'Heat';
+  card.states = Object.fromEntries(hotspots.map((h,i)=>[h.binding.entity,{state:values[i]===null?'unavailable':String(values[i])}]));
+  buttons.forEach((b,i)=>{
+    const v = values[i];
+    b.dataset.mode = mode(v);
+    b.title = hotspots[i].label + ', ' + label(v) + (v ? ', level ' + Math.abs(v) : '');
+    b.setAttribute('aria-label',b.title);
+    const key = view + '-' + (v ? mode(v) : 'off');
+    const image = b.firstChild;
+    if (image.dataset.key !== key) {
+      image.dataset.key = key;
+      image.src = art[key];
+    }
+    b.lastChild.innerHTML = v===null ? 'Offline' : intensity(v,heatIcon);
+  });
+  const warm = values.filter(v=>v>0).length, cool = values.filter(v=>v<0).length;
+  const counts = [warm && icon(1,heatIcon)+'<b>'+warm+'</b>',cool && icon(-1)+'<b>'+cool+'</b>'].filter(Boolean);
+  if (values.includes(null)) counts.push('Offline');
+  $('#summary').innerHTML = counts.join('<i></i>') || 'All off';
+  $('#summary').setAttribute('aria-label', warm+' heating, '+cool+' ventilating'+(values.includes(null)?', one unavailable':''));
+}
+function showSeat() {
+  const v = values[selected];
+  $('#seatName').textContent = seats[selected][1];
+  $('#seatRow').textContent = seats[selected][2].toUpperCase() + ' · PREVIEW';
+  $('#focus img').src = art['dial-'+(v?mode(v):'off')];
+  const indicator = v ? '<strong data-mode="'+mode(v)+'">'+intensity(v,heatIcon)+'</strong>' : '';
+  $('#status').innerHTML = indicator+label(v)+'<span>'+(v===null?'No seat data':v?'Level '+Math.abs(v)+' of 3':'Seat climate')+'</span>';
+  for (const step of $('#steps').querySelectorAll('button')) {
+    step.disabled = v===null;
+    step.setAttribute('aria-pressed',String(Number(step.value)===v));
+  }
+}
+for (const n of [-1,-2,-3,1,2,3,0]) {
+  if(Math.abs(n)===1) {
+    const caption = document.createElement('span');
+    caption.dataset.mode = mode(n);
+    caption.innerHTML = icon(n,heatIcon)+(n<0?'Vent':'Heat');
+    $('#steps').append(caption);
+  }
+  const b = document.createElement('button');
+  b.value = n;
+  if (n) b.dataset.mode = mode(n);
+  b.innerHTML = n ? String(Math.abs(n)) : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v9M6 6a9 9 0 1 0 12 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Off';
+  b.setAttribute('aria-label',label(n)+(n?' level '+Math.abs(n):''));
+  b.onclick = () => { values[selected]=n; draw(); showSeat(); };
+  $('#steps').append(b);
+}
+card.addEventListener('living-preview-action',event=>{
+  selected = hotspots.findIndex(h=>h.binding.entity===event.detail.entity);
+  if (selected<0) return;
+  showSeat();
+  $('#sheet').showModal();
+});
+for(const d of document.querySelectorAll('dialog')){
+  d.querySelector('.title').append($('#close').content.cloneNode(true));
+  d.querySelector('.close').onclick = ()=>d.close();
+  d.onclick = e=>{
+    const r = d.getBoundingClientRect();
+    if(e.target===d && (e.clientX<r.left || e.clientX>r.right || e.clientY<r.top || e.clientY>r.bottom)) d.close();
+  };
+}
+for(const b of document.querySelectorAll('.options button')){
+  if (b.dataset.heat) b.insertAdjacentHTML('afterbegin',icon(1,b.dataset.heat));
+  b.onclick = ()=>{
+    if (b.dataset.heat) heatIcon = b.dataset.heat;
+    else {
+      view = b.dataset.view;
+      $('#settings').close();
+    }
+    draw();
+    for(const choice of b.parentElement.children) choice.setAttribute('aria-pressed',String(choice===b));
+  };
+}
+$('#scenes').onclick = ()=>$('#settings').showModal();
+document.querySelectorAll('.scenario').forEach((b,i)=>{
+  b.onclick = ()=>{values=[...scenes[i]];draw();$('#settings').close()};
+});
+draw();
+})();
+})();
+</script>
+</html>

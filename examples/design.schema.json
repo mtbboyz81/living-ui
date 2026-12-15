@@ -203,8 +203,310 @@
               "chip",
               "dot",
               "overlay",
-              "climate"
+              "climate",
+              "seats"
             ]
+          },
+          "seats": {
+            "type": "object",
+            "properties": {
+              "driver": {
+                "type": "object",
+                "properties": {
+                  "heat": {
+                    "type": "string",
+                    "pattern": "^[a-z_][a-z0-9_]*\\.[a-z0-9_]+$"
+                  },
+                  "vent": {
+                    "type": "string",
+                    "pattern": "^[a-z_][a-z0-9_]*\\.[a-z0-9_]+$"
+                  },
+                  "source": {
+                    "type": "string",
+                    "enum": [
+                      "request",
+                      "feedback"
+                    ]
+                  },
+                  "step": {
+                    "type": "integer",
+                    "enum": [
+                      1,
+                      2
+                    ]
+                  },
+                  "heatFresh": {
+                    "type": "string",
+                    "pattern": "^[a-z_][a-z0-9_]*\\.[a-z0-9_]+$"
+                  },
+                  "ventFresh": {
+                    "type": "string",
+                    "pattern": "^[a-z_][a-z0-9_]*\\.[a-z0-9_]+$"
+                  },
+                  "target": {
+                    "type": "string",
+                    "pattern": "^[a-z_][a-z0-9_]*\\.[a-z0-9_]+$"
+                  },
+                  "fault": {
+                    "type": "string",
+                    "pattern": "^[a-z_][a-z0-9_]*\\.[a-z0-9_]+$"
+                  }
+                },
+                "required": [
+                  "heat",
+                  "vent",
+                  "source"
+                ],
+                "additionalProperties": false
+              },
+              "passenger": {
+                "type": "object",
+                "properties": {
+                  "heat": {
+                    "type": "string",
+                    "pattern": "^[a-z_][a-z0-9_]*\\.[a-z0-9_]+$"
+                  },
+                  "vent": {
+                    "type": "string",
+                    "pattern": "^[a-z_][a-z0-9_]*\\.[a-z0-9_]+$"
+                  },
+                  "source": {
+                    "type": "string",
+                    "enum": [
+                      "request",
+                      "feedback"
+                    ]
+                  },
+                  "step": {
+                    "type": "integer",
+                    "enum": [
+                      1,
+                      2
+                    ]
+                  },
+                  "heatFresh": {
+                    "type": "string",
+                    "pattern": "^[a-z_][a-z0-9_]*\\.[a-z0-9_]+$"
+                  },
+                  "ventFresh": {
+                    "type": "string",
+                    "pattern": "^[a-z_][a-z0-9_]*\\.[a-z0-9_]+$"
+                  },
+                  "target": {
+                    "type": "string",
+                    "pattern": "^[a-z_][a-z0-9_]*\\.[a-z0-9_]+$"
+                  },
+                  "fault": {
+                    "type": "string",
+                    "pattern": "^[a-z_][a-z0-9_]*\\.[a-z0-9_]+$"
+                  }
+                },
+                "required": [
+                  "heat",
+                  "vent",
+                  "source"
+                ],
+                "additionalProperties": false
+              },
+              "secondLeft": {
+                "type": "object",
+                "properties": {
+                  "heat": {
+                    "type": "string",
+                    "pattern": "^[a-z_][a-z0-9_]*\\.[a-z0-9_]+$"
+                  },
+                  "vent": {
+                    "type": "string",
+                    "pattern": "^[a-z_][a-z0-9_]*\\.[a-z0-9_]+$"
+                  },
+                  "source": {
+                    "type": "string",
+                    "enum": [
+                      "request",
+                      "feedback"
+                    ]
+                  },
+                  "step": {
+                    "type": "integer",
+                    "enum": [
+                      1,
+                      2
+                    ]
+                  },
+                  "heatFresh": {
+                    "type": "string",
+                    "pattern": "^[a-z_][a-z0-9_]*\\.[a-z0-9_]+$"
+                  },
+                  "ventFresh": {
+                    "type": "string",
+                    "pattern": "^[a-z_][a-z0-9_]*\\.[a-z0-9_]+$"
+                  },
+                  "target": {
+                    "type": "string",
+                    "pattern": "^[a-z_][a-z0-9_]*\\.[a-z0-9_]+$"
+                  },
+                  "fault": {
+                    "type": "string",
+                    "pattern": "^[a-z_][a-z0-9_]*\\.[a-z0-9_]+$"
+                  }
+                },
+                "required": [
+                  "heat",
+                  "vent",
+                  "source"
+                ],
+                "additionalProperties": false
+              },
+              "secondCenter": {
+                "type": "object",
+                "properties": {
+                  "heat": {
+                    "type": "string",
+                    "pattern": "^[a-z_][a-z0-9_]*\\.[a-z0-9_]+$"
+                  },
+                  "vent": {
+                    "type": "string",
+                    "pattern": "^[a-z_][a-z0-9_]*\\.[a-z0-9_]+$"
+                  },
+                  "source": {
+                    "type": "string",
+                    "enum": [
+                      "request",
+                      "feedback"
+                    ]
+                  },
+                  "step": {
+                    "type": "integer",
+                    "enum": [
+                      1,
+                      2
+                    ]
+                  },
+                  "heatFresh": {
+                    "type": "string",
+                    "pattern": "^[a-z_][a-z0-9_]*\\.[a-z0-9_]+$"
+                  },
+                  "ventFresh": {
+                    "type": "string",
+                    "pattern": "^[a-z_][a-z0-9_]*\\.[a-z0-9_]+$"
+                  },
+                  "target": {
+                    "type": "string",
+                    "pattern": "^[a-z_][a-z0-9_]*\\.[a-z0-9_]+$"
+                  },
+                  "fault": {
+                    "type": "string",
+                    "pattern": "^[a-z_][a-z0-9_]*\\.[a-z0-9_]+$"
+                  }
+                },
+                "required": [
+                  "heat",
+                  "vent",
+                  "source"
+                ],
+                "additionalProperties": false
+              },
+              "thirdLeft": {
+                "type": "object",
+                "properties": {
+                  "heat": {
+                    "type": "string",
+                    "pattern": "^[a-z_][a-z0-9_]*\\.[a-z0-9_]+$"
+                  },
+                  "vent": {
+                    "type": "string",
+                    "pattern": "^[a-z_][a-z0-9_]*\\.[a-z0-9_]+$"
+                  },
+                  "source": {
+                    "type": "string",
+                    "enum": [
+                      "request",
+                      "feedback"
+                    ]
+                  },
+                  "step": {
+                    "type": "integer",
+                    "enum": [
+                      1,
+                      2
+                    ]
+                  },
+                  "heatFresh": {
+                    "type": "string",
+                    "pattern": "^[a-z_][a-z0-9_]*\\.[a-z0-9_]+$"
+                  },
+                  "ventFresh": {
+                    "type": "string",
+                    "pattern": "^[a-z_][a-z0-9_]*\\.[a-z0-9_]+$"
+                  },
+                  "target": {
+                    "type": "string",
+                    "pattern": "^[a-z_][a-z0-9_]*\\.[a-z0-9_]+$"
+                  },
+                  "fault": {
+                    "type": "string",
+                    "pattern": "^[a-z_][a-z0-9_]*\\.[a-z0-9_]+$"
+                  }
+                },
+                "required": [
+                  "heat",
+                  "vent",
+                  "source"
+                ],
+                "additionalProperties": false
+              },
+              "thirdRight": {
+                "type": "object",
+                "properties": {
+                  "heat": {
+                    "type": "string",
+                    "pattern": "^[a-z_][a-z0-9_]*\\.[a-z0-9_]+$"
+                  },
+                  "vent": {
+                    "type": "string",
+                    "pattern": "^[a-z_][a-z0-9_]*\\.[a-z0-9_]+$"
+                  },
+                  "source": {
+                    "type": "string",
+                    "enum": [
+                      "request",
+                      "feedback"
+                    ]
+                  },
+                  "step": {
+                    "type": "integer",
+                    "enum": [
+                      1,
+                      2
+                    ]
+                  },
+                  "heatFresh": {
+                    "type": "string",
+                    "pattern": "^[a-z_][a-z0-9_]*\\.[a-z0-9_]+$"
+                  },
+                  "ventFresh": {
+                    "type": "string",
+                    "pattern": "^[a-z_][a-z0-9_]*\\.[a-z0-9_]+$"
+                  },
+                  "target": {
+                    "type": "string",
+                    "pattern": "^[a-z_][a-z0-9_]*\\.[a-z0-9_]+$"
+                  },
+                  "fault": {
+                    "type": "string",
+                    "pattern": "^[a-z_][a-z0-9_]*\\.[a-z0-9_]+$"
+                  }
+                },
+                "required": [
+                  "heat",
+                  "vent",
+                  "source"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [],
+            "additionalProperties": false
           },
           "climateEntity": {
             "type": "string",

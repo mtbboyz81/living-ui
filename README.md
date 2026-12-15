@@ -1,4 +1,4 @@
-# Living UI · v0.1.0-beta.4
+# Living UI · v0.1.0-beta.5
 
 <img src="assets/living-ui-icon.png" alt="Living UI icon" width="120">
 
@@ -42,11 +42,17 @@ Publisher: commit the built `dist/living-ui.js` and root `hacs.json`; attach the
 ## Manual installation of the card in Home Assistant (preview dashboard only)
 
 1. Copy `dist/living-ui.js` to `/config/www/living-ui/living-ui.js` on your HA installation. Create directories if needed; HA may need a restart if `www` was newly created.
-2. Enable Advanced Mode if required. In Settings > Dashboards > Resources add `/local/living-ui/living-ui.js?v=0.1.0-beta.4` as a JavaScript module. For YAML resource mode, register the same URL and module type in the appropriate resource config.
+2. Enable Advanced Mode if required. In Settings > Dashboards > Resources add `/local/living-ui/living-ui.js?v=0.1.0-beta.5` as a JavaScript module. For YAML resource mode, register the same URL and module type in the appropriate resource config.
 3. Create a separate dashboard called Living UI Preview. In the dashboard raw configuration editor paste `examples/dashboard.json` (JSON is valid YAML), or the studio's exported dashboard. If your HA editor expects YAML, convert with your preferred JSON-to-YAML tool. Do not overwrite your existing dashboard.
 4. The example bindings are placeholders, not discovered live entities. Replace them with real HA entity IDs (battery SOC and signed **net** battery power, cabin temperature, etc.). A missing entity should show unavailable. For lights with a brightness attribute, bind `attribute: brightness`, set `max: 255`, and use an activity binding or a template sensor that handles off correctly.
 5. The default tap action is HA more-info, not a custom sheet. For a separate Bubble Card pop-up, define the pop-up independently and set `tap: {action: navigate, path: '#energy'}`. Hash navigation and Bubble integration require live HA testing. The climate card's explicit setpoint buttons call Home Assistant's `climate.set_temperature` service only in response to user interaction, within the entity's reported bounds and step. They are disabled when the entity is off, unavailable, or lacks the required metadata. Other controls remain in the native HA details dialog.
 6. Verify state signs and units against your actual SmartShunt. The example assumes positive W means charging, negative W discharging. Use a template sensor to normalize polarity if necessary.
+
+### Read-only seat climate
+
+Add [the seat card](examples/seat-card.yaml) to a preview section and replace the example entities with verified IDs. It shows the overhead Graphite layout with three ascending level bars. Tap a configured seat for details. There are no seat commands. Omitted positions appear as “Not fitted”. The six keys are `driver`, `passenger`, `secondLeft`, `secondCenter`, `thirdLeft` and `thirdRight`.
+
+Use `source: request` for controller settings or `source: feedback` for observations. Each seat requires separate `heat` and `vent` levels from 0 to 3. Set `step: 2` for 0, 2, 4, 6 encoding. Optional `heatFresh` and `ventFresh` binary sensors must be on for that reading to count. A configured `fault` binary sensor must be off. Optional `target` is a separate signed request from −3 (ventilation) to +3 (heating). Both channels must read zero to show off.
 
 ### Minimal card example
 

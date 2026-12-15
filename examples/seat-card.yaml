@@ -1,0 +1,36 @@
+type: custom:living-ui
+design:
+  id: seat-climate
+  label: Seat climate
+  kind: seats
+  seats:
+    driver:
+      source: request
+      step: 2
+      heat: number.driver_heat
+      vent: number.driver_vent
+    passenger:
+      source: request
+      step: 2
+      heat: number.passenger_heat
+      vent: number.passenger_vent
+    secondLeft:
+      source: feedback
+      heat: sensor.second_left_heat
+      vent: sensor.second_left_vent
+      heatFresh: binary_sensor.second_left_heat_fresh
+      ventFresh: binary_sensor.second_left_vent_fresh
+      target: number.second_left_target
+      fault: binary_sensor.second_row_fault
+    secondCenter:
+      source: feedback
+      heat: sensor.second_center_heat
+      vent: sensor.second_center_vent
+      heatFresh: binary_sensor.second_center_heat_fresh
+      ventFresh: binary_sensor.second_center_vent_fresh
+      target: number.second_center_target
+      fault: binary_sensor.second_row_fault
+theme:
+  palette:
+    heating: '#ff8859'
+    cooling: '#74d0ff'

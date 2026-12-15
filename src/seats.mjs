@@ -1,0 +1,186 @@
+import { seatKeys, seatState } from './model.mjs';
+import { seatArt } from './seat-art.mjs';
+
+export const seatLayout = [
+  ['driver', 'Driver', 'Cab', 106, 139],
+  ['passenger', 'Passenger', 'Cab', 254, 139],
+  ['second-left', 'Driver side', 'Row 2', 106, 265],
+  ['second-inner', 'Center', 'Row 2', 184, 265],
+  ['third-left', 'Driver side', 'Row 3', 106, 391],
+  ['third-right', 'Passenger side', 'Row 3', 254, 391],
+];
+export const seatStyles = `
+.overlay{aspect-ratio:360 / 634;background:radial-gradient(ellipse at 48% 5%,#40506044,transparent 74%),linear-gradient(135deg,#1d262f,#10161e 48%,#18202a);box-shadow:var(--lu-inset),inset 0 1px 0 #ffffff16;container-type:inline-size}
+.overlay::before{content:"";position:absolute;inset:0;z-index:-1;background-image:var(--lu-texture);background-size:var(--lu-texture-size);opacity:var(--lu-texture-opacity);mask-image:linear-gradient(115deg,#000,transparent 48%,#000)}
+.art{position:absolute;inset:0;pointer-events:none}
+.bench{position:absolute;width:64%;left:18%;top:72.1%;filter:brightness(.63) drop-shadow(0 2.1cqw 1.4cqw #000b)}
+.bench img{display:block;width:100%}
+.bench i{position:absolute;top:64%;width:2.1%;height:7.5%;border-radius:1px;background:linear-gradient(#a4adba 0 15%,#292e38 20% 56%,#121821 57%);box-shadow:0 1px 2px #000}
+.hotspot{width:21.5%;height:18.6%;border-radius:23%;isolation:isolate}
+.hotspot::before{content:"";position:absolute;inset:43% -8% -4% -5%;z-index:-1;background:radial-gradient(ellipse,#000d 15%,transparent 71%)}
+.hotspot:is([data-mode=heat],[data-mode=vent])::after{content:"";position:absolute;inset:0 -38% -1%;z-index:-2;background:radial-gradient(ellipse,var(--tone),transparent 70%);opacity:.21;pointer-events:none}
+.hotspot::before{pointer-events:none}
+.hotspot img{height:94%;width:100%;object-fit:contain;position:absolute;inset:0;margin:auto;filter:drop-shadow(.9cqw 2.3cqw 1.4cqw #000a);pointer-events:none}
+.hotspot:active img{transform:scale(.96)}
+[data-view=plan] .hotspot img{width:87%}
+[data-view=plan] .bench img{transform:rotate(180deg)}
+[data-view=plan] .bench i{top:31%}
+.hotspot[data-mode=heat]{--tone:var(--heat)}
+.hotspot[data-mode=vent]{--tone:var(--vent)}
+.hotspot[data-mode=off] .badge{display:none}
+.hotspot[data-mode=missing] img{opacity:.43;filter:grayscale(1)}
+.badge{position:absolute;right:0;bottom:0;display:flex;align-items:center;justify-content:center;gap:clamp(4px,1.4cqw,6px);padding:1cqw 1.9cqw;background:linear-gradient(#232d36,#0b1118);color:var(--tone,#eef2f5);border:1px solid #75869877;box-shadow:0 2px 4px #0009;border-radius:5cqw;font-size:max(11px,3.2cqw);font-weight:590}
+.badge svg{width:max(14px,4.7cqw);fill:currentColor}
+.badge .bars{width:max(13px,4.2cqw)}
+`;
+export function appendBench(floor,art) {
+  const bench = document.createElement('div');
+  bench.className = 'bench';
+  bench.innerHTML = '<img alt="Four-place rear bench">' + [20,45,70,95].map(x=>'<i style="left:'+x+'%"></i>').join('');
+  bench.firstChild.src = art.bench;
+  floor.append(bench);
+}
+
+// The simulator also offers Sun and Waves. Only Flame ships as the live default.
+const mode = v => v === null ? 'missing' : v > 0 ? 'heat' : v < 0 ? 'vent' : 'off';
+const label = v => ({heat:'Heating',vent:'Ventilation',off:'Off',missing:'Unavailable'})[mode(v)];
+const heatShapes = {
+  flame: '<path fill-rule="evenodd" d="M-4-26C-3-10-22-6-19 10C-17 20-9 25 0 25C12 25 21 16 20 4C19-2 16-8 12-12C13-6 10-3 8-2C9-12 5-21-4-26ZM0 19C-5 19-9 15-8 10C-7 6-3 4 0-2C1 3 8 7 8 12C8 16 5 19 0 19Z"/>',
+  sun: '<circle r="12"/><path d="M0-24v5M0 19v5M-24 0h5M19 0h5M-17-17l4 4M13 13l4 4M-17 17l4-4M13-13l4-4" stroke="currentColor" stroke-width="5.5" stroke-linecap="round"/>',
+  waves: [-16,0,16].map(x=>'<path d="M'+x+' 20q7-10 0-20t0-20" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round"/>').join(''),
+};
+const fan = [0,90,180,270].map(a=>'<path d="M-5 -7Q-12 -19 1 -24Q17 -26 15 -16Q14 -9 5 -7Z" transform="rotate('+a+')"/>').join('')+'<circle r="5"/>';
+const icon = (v, shape='flame') => {
+  if (!v) return '';
+  return '<svg aria-hidden="true" viewBox="-27 -27 54 54" data-mode="'+mode(v)+'">'+(v>0?heatShapes[shape]:fan)+'</svg>';
+};
+function intensity(v,shape='flame') {
+  if (!v) return '';
+  const bars = [6,11,16].map((height,i)=>
+    '<rect x="'+i*6+'" y="'+(16-height)+'" width="4" height="'+height+'" rx="1.3" fill="'+
+    (i<Math.abs(v)?'currentColor':'#52606e')+'"/>');
+  return icon(v,shape)+'<svg class="bars" aria-hidden="true" viewBox="0 0 16 16">'+bars.join('')+'</svg>';
+}
+
+const seatPanelStyles = `
+:host{display:block;max-width:420px;margin:4px auto;min-width:0}
+.seat-header{display:flex;align-items:center;justify-content:space-between;padding:10px 4px;font-weight:590;font-size:17px}
+.seat-header span{font-size:12px;color:var(--lu-muted);font-weight:500}
+.hotspot[data-state=pending]{cursor:default;opacity:1}
+.hotspot[data-state=pending] .badge{color:#c4cdd6}
+.hotspot[data-state=fault] .badge,.hotspot[data-state=conflict] .badge{color:var(--fault);border-color:currentColor}
+.hotspot[data-mode=missing] .badge{right:50%;transform:translateX(50%);white-space:nowrap;padding-inline:1.2cqw;font-size:clamp(10px,3.2cqw,13px)}
+.hotspot[data-mode=missing] img{opacity:.58}
+.seat-sheet{width:min(100%,414px);max-width:100%;border-radius:24px 24px 0 0;border:1px solid #ffffff26;padding:18px 22px max(22px,env(safe-area-inset-bottom));margin:auto auto 0;background:radial-gradient(ellipse at top left,#293541,transparent 80%),#10161e;color:var(--lu-text);box-shadow:0 -12px 56px #0007}
+.seat-sheet::backdrop{background:#020509ad;backdrop-filter:blur(4px)}
+@media(min-width:600px){.seat-sheet{margin:auto;border-radius:24px}}
+.seat-sheet header{display:flex;align-items:center;justify-content:space-between;font-size:23px;font-weight:590}
+.seat-sheet small{color:var(--lu-muted);font-size:11px;letter-spacing:1.8px;text-transform:uppercase;display:block;margin-bottom:4px}
+.seat-sheet button{width:44px;height:44px;border-radius:50%;background:#ffffff09;border:1px solid #ffffff26;font-size:25px}
+.seat-info{display:flex;align-items:center;gap:7%;padding-block:18px}
+.seat-info img{width:43%;height:clamp(125px,24svh,206px);object-fit:contain;filter:drop-shadow(2px 10px 7px #0009)}
+.seat-info b{font-size:19px;font-weight:570}
+.seat-info p,.seat-sheet footer{color:var(--lu-muted);font-size:14px;margin:5px 0 0;line-height:1.4}
+.seat-sheet footer{padding-top:12px;border-top:1px solid #ffffff22}
+.seat-level{display:flex;gap:9px;align-items:center;margin-bottom:10px}
+.seat-level svg{width:32px;fill:currentColor}
+.seat-level[data-mode=heat]{color:var(--heat)}
+.seat-level[data-mode=vent]{color:var(--vent)}
+.seat-level:empty{display:none}
+`;
+const readingText = v => v===null ? 'Unavailable' : v===0 ? 'Off' : label(v)+' · '+Math.abs(v)+' of 3';
+const badges = {pending:'Not fitted',unavailable:'No data',fault:'Fault',conflict:'Conflict'};
+
+// Receives a state snapshot only. No HA instance, services, or more-info actions.
+export function createSeatView(root,config,theme,node) {
+  const style = node('style');
+  style.textContent = seatStyles + seatPanelStyles;
+  const host = root.host;
+  host.style.setProperty('--heat',theme.palette.heating);
+  host.style.setProperty('--vent',theme.palette.cooling);
+  host.style.setProperty('--fault',theme.palette.warning);
+  const title = node('div','seat-header',config.label);
+  title.append(node('span',null,'Read only'));
+  const floor = node('div','overlay');
+  floor.dataset.view='plan';
+  const deck = node('img','art');
+  deck.alt='';
+  deck.src=seatArt.floor;
+  floor.append(deck);
+  appendBench(floor,seatArt);
+  const sheet = node('dialog','seat-sheet');
+  sheet.setAttribute('aria-labelledby','seat-name');
+  sheet.innerHTML = `<header><div><small></small><span id="seat-name"></span></div><button type="button" aria-label="Close">×</button></header>
+    <div class="seat-info"><img alt=""><div aria-live="polite"><div class="seat-level"></div><b></b><p></p></div></div><footer></footer>`;
+  root.append(style,title,floor,sheet);
+  let selected;
+  const find = selector => sheet.querySelector(selector);
+  const close = () => { if(sheet.open) sheet.close(); };
+  find('button').onclick = close;
+  sheet.onclick = event => {
+    const r=sheet.getBoundingClientRect();
+    if(event.target===sheet && (event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom))close();
+  };
+  function showDetails(item) {
+    const {level,status,heat,vent,target} = item.state;
+    find('small').textContent=item.row+' · Read only';
+    find('#seat-name').textContent=item.name;
+    find('img').src=seatArt['dial-'+(level?mode(level):'off')];
+    const mark=find('.seat-level');
+    mark.dataset.mode=mode(level);
+    mark.innerHTML=intensity(level);
+    find('b').textContent=status==='fault'?'Controller fault':status==='conflict'?'Conflicting data':readingText(level);
+    find('p').textContent=item.config.source==='request'?'Requested level':'Seat feedback';
+    const notes=[];
+    if(status==='fault') notes.push('The controller reports a latched fault.');
+    else if(status==='conflict') notes.push('Heat and ventilation both report active.');
+    else if(item.config.source==='request') notes.push('The controller reports the requested setting. Actual seat output is unconfirmed.');
+    else {
+      if(heat==null) notes.push('Heating feedback unavailable.');
+      if(vent==null) notes.push('Ventilation feedback unavailable.');
+    }
+    if(item.config.target) notes.push('Requested setting: '+readingText(target));
+    find('footer').textContent=notes.join(' ');
+    find('footer').hidden=!notes.length;
+  }
+  const items = seatLayout.map(([,name,row,x,y],index)=>{
+    const binding=config.seats[seatKeys[index]];
+    const button=node('button','hotspot');
+    button.type='button';
+    button.style.left=x/360*100+'%';
+    button.style.top=y/634*100+'%';
+    const image=node('img');
+    image.alt='';
+    const badge=node('span','badge');
+    badge.setAttribute('aria-hidden','true');
+    button.append(image,badge);
+    floor.append(button);
+    const item={button,image,badge,config:binding,name,row};
+    button.disabled=!binding;
+    if(binding) {
+      button.setAttribute('aria-haspopup','dialog');
+      button.onclick=()=>{selected=item;showDetails(item);sheet.showModal();};
+    }
+    return item;
+  });
+  return {close,update(states){
+    for(const item of items) {
+      const next=seatState(item.config,states);
+      const key=JSON.stringify(next);
+      if(key===item.key)continue;
+      item.key=key;
+      item.state=next;
+      const {level,status}=next;
+      const {image,badge,button}=item;
+      const artKey='plan-'+(level?mode(level):'off');
+      if(image.dataset.key!==artKey){image.dataset.key=artKey;image.src=seatArt[artKey];}
+      button.dataset.mode=mode(level);
+      button.dataset.state=status;
+      if(level)badge.innerHTML=intensity(level);
+      else badge.textContent=badges[status]||'';
+      const text=badges[status]||((status==='request'?'Requested ':'')+readingText(level));
+      button.setAttribute('aria-label',item.row+' · '+item.name+', '+text);
+      if(sheet.open && selected===item)showDetails(item);
+    }
+  }};
+}
