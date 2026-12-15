@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.1.0-beta.4
+
+- Refine topographic contours and card spacing.
+- Make climate activity easier to distinguish and clarify setpoint controls.
+- Add project artwork and consistent version information.
+
 ## v0.1.0-beta.3
 
 - Add the climate temperature stepper and allow cards to size automatically in dashboard sections.
