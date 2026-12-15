@@ -1,4 +1,4 @@
-# Living UI · v0.1.0-beta.1
+# Living UI · v0.1.0-beta.3
 
 A configuration-first visual design toolkit for Home Assistant. Sprinter is the first design, not a hard-coded platform. No npm dependencies, build toolchain, cloud account, or hardware required for the preview. Node 20+ is required for the shared workspace and MCP adapter.
 
@@ -31,7 +31,7 @@ MCP is a local stdio implementation of the legacy 2025-11-25 protocol (also acce
 
 ## Install via Marketplace / HACS (recommended)
 
-Experimental beta; no catalog inclusion required. Once the GitHub repository is published, add its public URL under **Settings > Marketplace > Add from link** (HA 2026.11+) or **HACS > Custom repositories** on earlier versions. Select **Dashboard** (plugin), enable prerelease/beta versions if needed, and install `v0.1.0-beta.1` or the default branch. Reload the browser. If dashboard resources are managed in YAML, add the installed JavaScript module using the URL supplied by the installer. Do not register it twice.
+Experimental beta; no catalog inclusion required. Once the GitHub repository is published, add its public URL under **Settings > Marketplace > Add from link** (HA 2026.11+) or **HACS > Custom repositories** on earlier versions. Select **Dashboard** (plugin), enable prerelease/beta versions if needed, and install `v0.1.0-beta.3` or the default branch. Reload the browser. If dashboard resources are managed in YAML, add the installed JavaScript module using the URL supplied by the installer. Do not register it twice.
 
 Add a Manual card to a separate preview dashboard and use `examples/battery-card.yaml`, replacing both placeholder sensors with verified live IDs. Check that positive battery power means charging. Tapping opens the native entity details dialog. This beta has not been tested on live HA.
 
@@ -40,10 +40,10 @@ Publisher: commit the built `dist/living-ui.js` and root `hacs.json`; attach the
 ## Manual installation of the card in Home Assistant (preview dashboard only)
 
 1. Copy `dist/living-ui.js` to `/config/www/living-ui/living-ui.js` on your HA installation. Create directories if needed; HA may need a restart if `www` was newly created.
-2. Enable Advanced Mode if required. In Settings > Dashboards > Resources add `/local/living-ui/living-ui.js?v=0.1.0-beta.1` as a JavaScript module. For YAML resource mode, register the same URL and module type in the appropriate resource config.
+2. Enable Advanced Mode if required. In Settings > Dashboards > Resources add `/local/living-ui/living-ui.js?v=0.1.0-beta.3` as a JavaScript module. For YAML resource mode, register the same URL and module type in the appropriate resource config.
 3. Create a separate dashboard called Living UI Preview. In the dashboard raw configuration editor paste `examples/dashboard.json` (JSON is valid YAML), or the studio's exported dashboard. If your HA editor expects YAML, convert with your preferred JSON-to-YAML tool. Do not overwrite your existing dashboard.
 4. The example bindings are placeholders, not discovered live entities. Replace them with real HA entity IDs (battery SOC and signed **net** battery power, cabin temperature, etc.). A missing entity should show unavailable. For lights with a brightness attribute, bind `attribute: brightness`, set `max: 255`, and use an activity binding or a template sensor that handles off correctly.
-5. The default tap action is HA more-info, not a custom sheet. For a separate Bubble Card pop-up, define the pop-up independently and set `tap: {action: navigate, path: '#energy'}`. Hash navigation and Bubble integration require live HA testing. No direct device service calls are supported in this beta. Use native HA controls inside your detail view.
+5. The default tap action is HA more-info, not a custom sheet. For a separate Bubble Card pop-up, define the pop-up independently and set `tap: {action: navigate, path: '#energy'}`. Hash navigation and Bubble integration require live HA testing. The climate card's explicit setpoint buttons call Home Assistant's `climate.set_temperature` service only in response to user interaction, within the entity's reported bounds and step. They are disabled when the entity is off, unavailable, or lacks the required metadata. Other controls remain in the native HA details dialog.
 6. Verify state signs and units against your actual SmartShunt. The example assumes positive W means charging, negative W discharging. Use a template sensor to normalize polarity if necessary.
 
 ### Minimal card example

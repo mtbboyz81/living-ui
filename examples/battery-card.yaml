@@ -1,0 +1,18 @@
+# Replace both placeholder sensor IDs; positive W must mean charging.
+type: custom:living-ui
+design:
+  id: battery
+  label: House battery
+  kind: surface
+  mode: proportional
+  fill: {entity: sensor.house_battery_soc}
+  value: {entity: sensor.house_battery_power}
+  role: reserve
+  unit: W
+  icon: battery
+  low: 20
+  critical: 10
+  deadband: 5
+  showLabel: false
+  showValue: true
+  tap: {action: more-info, entity: sensor.house_battery_soc}

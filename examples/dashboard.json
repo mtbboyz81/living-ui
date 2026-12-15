@@ -1,0 +1,375 @@
+{
+  "title": "Living UI preview",
+  "views": [
+    {
+      "title": "Sprinter",
+      "path": "living-ui",
+      "type": "sections",
+      "max_columns": 1,
+      "sections": [
+        {
+          "type": "grid",
+          "cards": [
+            {
+              "type": "custom:living-ui",
+              "design": {
+                "id": "battery",
+                "label": "House battery",
+                "kind": "surface",
+                "mode": "proportional",
+                "fill": {
+                  "entity": "sensor.house_battery_soc"
+                },
+                "value": {
+                  "entity": "sensor.house_battery_power"
+                },
+                "role": "reserve",
+                "unit": "W",
+                "icon": "battery",
+                "low": 20,
+                "critical": 10,
+                "deadband": 5,
+                "tap": {
+                  "action": "more-info",
+                  "entity": "sensor.house_battery_soc"
+                }
+              },
+              "theme": {
+                "palette": {
+                  "background": "#11161c",
+                  "surface": "#35414c",
+                  "text": "#f0f4f7",
+                  "muted": "#aebbc7",
+                  "reserve": "#879dad",
+                  "charging": "#83c9a3",
+                  "discharging": "#aab9c7",
+                  "cooling": "#80b8e0",
+                  "heating": "#d5a17b",
+                  "warning": "#e2bd79",
+                  "critical": "#ef8181",
+                  "unavailable": "#788692",
+                  "light": "#d8bb7c",
+                  "active": "#83c9a3"
+                },
+                "material": "glass",
+                "texture": "topographic",
+                "textureOpacity": 0.13,
+                "textureScale": 1,
+                "opacity": 0.72,
+                "fillOpacity": 0.66,
+                "radius": 16,
+                "edgeWidth": 1,
+                "edgeGlow": 0.12,
+                "depth": "inset",
+                "shadow": 0.45,
+                "highlight": 0.2,
+                "density": "standard",
+                "fontSize": 28,
+                "fontWeight": 550,
+                "padding": 14
+              }
+            },
+            {
+              "type": "custom:living-ui",
+              "design": {
+                "id": "climate",
+                "label": "Cabin temperature",
+                "kind": "surface",
+                "mode": "scalar",
+                "value": {
+                  "entity": "sensor.cabin_temperature"
+                },
+                "activity": {
+                  "entity": "binary_sensor.cabin_cooling"
+                },
+                "role": "cooling",
+                "unit": "°F",
+                "icon": "thermometer",
+                "tap": {
+                  "action": "more-info"
+                }
+              },
+              "theme": {
+                "palette": {
+                  "background": "#11161c",
+                  "surface": "#35414c",
+                  "text": "#f0f4f7",
+                  "muted": "#aebbc7",
+                  "reserve": "#879dad",
+                  "charging": "#83c9a3",
+                  "discharging": "#aab9c7",
+                  "cooling": "#80b8e0",
+                  "heating": "#d5a17b",
+                  "warning": "#e2bd79",
+                  "critical": "#ef8181",
+                  "unavailable": "#788692",
+                  "light": "#d8bb7c",
+                  "active": "#83c9a3"
+                },
+                "material": "glass",
+                "texture": "topographic",
+                "textureOpacity": 0.13,
+                "textureScale": 1,
+                "opacity": 0.72,
+                "fillOpacity": 0.66,
+                "radius": 16,
+                "edgeWidth": 1,
+                "edgeGlow": 0.12,
+                "depth": "inset",
+                "shadow": 0.45,
+                "highlight": 0.2,
+                "density": "standard",
+                "fontSize": 28,
+                "fontWeight": 550,
+                "padding": 14
+              }
+            },
+            {
+              "type": "custom:living-ui",
+              "design": {
+                "id": "lighting",
+                "label": "Cabin lighting",
+                "kind": "surface",
+                "mode": "proportional",
+                "fill": {
+                  "entity": "sensor.cabin_brightness"
+                },
+                "role": "light",
+                "icon": "light",
+                "showValue": false,
+                "tap": {
+                  "action": "more-info"
+                }
+              },
+              "theme": {
+                "palette": {
+                  "background": "#11161c",
+                  "surface": "#35414c",
+                  "text": "#f0f4f7",
+                  "muted": "#aebbc7",
+                  "reserve": "#879dad",
+                  "charging": "#83c9a3",
+                  "discharging": "#aab9c7",
+                  "cooling": "#80b8e0",
+                  "heating": "#d5a17b",
+                  "warning": "#e2bd79",
+                  "critical": "#ef8181",
+                  "unavailable": "#788692",
+                  "light": "#d8bb7c",
+                  "active": "#83c9a3"
+                },
+                "material": "glass",
+                "texture": "topographic",
+                "textureOpacity": 0.13,
+                "textureScale": 1,
+                "opacity": 0.72,
+                "fillOpacity": 0.66,
+                "radius": 16,
+                "edgeWidth": 1,
+                "edgeGlow": 0.12,
+                "depth": "inset",
+                "shadow": 0.45,
+                "highlight": 0.2,
+                "density": "standard",
+                "fontSize": 28,
+                "fontWeight": 550,
+                "padding": 14
+              }
+            },
+            {
+              "type": "custom:living-ui",
+              "design": {
+                "id": "connection",
+                "label": "Starlink",
+                "kind": "chip",
+                "mode": "binary",
+                "activity": {
+                  "entity": "binary_sensor.starlink_online"
+                },
+                "icon": "wifi",
+                "showLabel": true,
+                "showValue": false,
+                "tap": {
+                  "action": "more-info"
+                }
+              },
+              "theme": {
+                "palette": {
+                  "background": "#11161c",
+                  "surface": "#35414c",
+                  "text": "#f0f4f7",
+                  "muted": "#aebbc7",
+                  "reserve": "#879dad",
+                  "charging": "#83c9a3",
+                  "discharging": "#aab9c7",
+                  "cooling": "#80b8e0",
+                  "heating": "#d5a17b",
+                  "warning": "#e2bd79",
+                  "critical": "#ef8181",
+                  "unavailable": "#788692",
+                  "light": "#d8bb7c",
+                  "active": "#83c9a3"
+                },
+                "material": "glass",
+                "texture": "topographic",
+                "textureOpacity": 0.13,
+                "textureScale": 1,
+                "opacity": 0.72,
+                "fillOpacity": 0.66,
+                "radius": 16,
+                "edgeWidth": 1,
+                "edgeGlow": 0.12,
+                "depth": "inset",
+                "shadow": 0.45,
+                "highlight": 0.2,
+                "density": "standard",
+                "fontSize": 28,
+                "fontWeight": 550,
+                "padding": 14
+              }
+            },
+            {
+              "type": "custom:living-ui",
+              "design": {
+                "id": "status",
+                "label": "Connectivity",
+                "kind": "dot",
+                "mode": "binary",
+                "activity": {
+                  "entity": "binary_sensor.starlink_online"
+                },
+                "tap": {
+                  "action": "more-info"
+                }
+              },
+              "theme": {
+                "palette": {
+                  "background": "#11161c",
+                  "surface": "#35414c",
+                  "text": "#f0f4f7",
+                  "muted": "#aebbc7",
+                  "reserve": "#879dad",
+                  "charging": "#83c9a3",
+                  "discharging": "#aab9c7",
+                  "cooling": "#80b8e0",
+                  "heating": "#d5a17b",
+                  "warning": "#e2bd79",
+                  "critical": "#ef8181",
+                  "unavailable": "#788692",
+                  "light": "#d8bb7c",
+                  "active": "#83c9a3"
+                },
+                "material": "glass",
+                "texture": "topographic",
+                "textureOpacity": 0.13,
+                "textureScale": 1,
+                "opacity": 0.72,
+                "fillOpacity": 0.66,
+                "radius": 16,
+                "edgeWidth": 1,
+                "edgeGlow": 0.12,
+                "depth": "inset",
+                "shadow": 0.45,
+                "highlight": 0.2,
+                "density": "standard",
+                "fontSize": 28,
+                "fontWeight": 550,
+                "padding": 14
+              }
+            },
+            {
+              "type": "custom:living-ui",
+              "design": {
+                "id": "vehicle",
+                "label": "Vehicle overview",
+                "kind": "overlay",
+                "artwork": "builtin:van",
+                "hotspots": [
+                  {
+                    "id": "driver",
+                    "label": "Driver heat",
+                    "x": 39,
+                    "y": 32,
+                    "binding": {
+                      "entity": "binary_sensor.driver_heating"
+                    },
+                    "role": "heating",
+                    "kind": "dot",
+                    "tap": {
+                      "action": "more-info",
+                      "entity": "binary_sensor.driver_heating"
+                    }
+                  },
+                  {
+                    "id": "rear",
+                    "label": "Rear ventilation",
+                    "x": 61,
+                    "y": 52,
+                    "binding": {
+                      "entity": "binary_sensor.rear_ventilation"
+                    },
+                    "role": "cooling",
+                    "kind": "dot",
+                    "tap": {
+                      "action": "more-info",
+                      "entity": "binary_sensor.rear_ventilation"
+                    }
+                  },
+                  {
+                    "id": "energy",
+                    "label": "House battery",
+                    "x": 51,
+                    "y": 89,
+                    "binding": {
+                      "entity": "sensor.house_battery_power"
+                    },
+                    "kind": "chip",
+                    "role": "charging",
+                    "tap": {
+                      "action": "more-info",
+                      "entity": "sensor.house_battery_power"
+                    }
+                  }
+                ]
+              },
+              "theme": {
+                "palette": {
+                  "background": "#11161c",
+                  "surface": "#35414c",
+                  "text": "#f0f4f7",
+                  "muted": "#aebbc7",
+                  "reserve": "#879dad",
+                  "charging": "#83c9a3",
+                  "discharging": "#aab9c7",
+                  "cooling": "#80b8e0",
+                  "heating": "#d5a17b",
+                  "warning": "#e2bd79",
+                  "critical": "#ef8181",
+                  "unavailable": "#788692",
+                  "light": "#d8bb7c",
+                  "active": "#83c9a3"
+                },
+                "material": "glass",
+                "texture": "topographic",
+                "textureOpacity": 0.13,
+                "textureScale": 1,
+                "opacity": 0.72,
+                "fillOpacity": 0.66,
+                "radius": 16,
+                "edgeWidth": 1,
+                "edgeGlow": 0.12,
+                "depth": "inset",
+                "shadow": 0.45,
+                "highlight": 0.2,
+                "density": "standard",
+                "fontSize": 28,
+                "fontWeight": 550,
+                "padding": 14
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

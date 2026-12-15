@@ -1,0 +1,1 @@
+import fs from 'node:fs';import {toDashboard,designSchema} from './model.mjs';import {read} from './store.mjs';for(const [file,data] of [['dashboard.json',toDashboard(read().design)],['design.schema.json',designSchema]])fs.writeFileSync(new URL('../examples/'+file,import.meta.url),JSON.stringify(data,null,2)+'\n');

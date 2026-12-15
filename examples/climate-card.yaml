@@ -1,0 +1,11 @@
+type: custom:living-ui
+design:
+  id: climate
+  label: Cabin climate
+  kind: climate
+  climateEntity: climate.cabin # Replace with a verified climate entity.
+  tap:
+    action: more-info
+grid_options:
+  columns: 12
+  rows: auto
