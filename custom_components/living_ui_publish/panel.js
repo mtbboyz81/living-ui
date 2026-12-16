@@ -2,7 +2,20 @@
 // The design contract is shared by the studio, Home Assistant and MCP.
 export const VERSION = '0.2.0-beta.1';
 export const palette = { background:'#11161c', surface:'#35414c', text:'#f0f4f7', muted:'#aebbc7', reserve:'#879dad', charging:'#83c9a3', discharging:'#aab9c7', cooling:'#80b8e0', heating:'#d5a17b', warning:'#e2bd79', critical:'#ef8181', unavailable:'#788692', light:'#d8bb7c', active:'#83c9a3' };
-export const defaultTheme = { palette, material:'glass', texture:'topographic', texturePlacement:'fill', textureOpacity:0.13, textureScale:1, opacity:0.72, fillOpacity:0.66, radius:16, edgeWidth:1, edgeGlow:0.12, depth:'inset', shadow:0.45, highlight:0.20, density:'standard', fontSize:28, fontWeight:550, padding:14, detailTextureStrength:.35, iconScale:1, iconStroke:1.65, preconditionX:50, preconditionY:8.05, preconditionWidth:18, preconditionHeight:10, preconditionIconScale:1, preconditionIdleContrast:.85, preconditionEdgeContrast:.25, preconditionFaceLift:.16, preconditionIdleStroke:2, preconditionIdleIcon:'thermometer' };
+// Reserved control locations in the 360 Ã— 634 floor artwork. Names are stable design IDs.
+export const spatialSlots=Object.freeze({
+  'console-1':Object.freeze([180,47]),'console-2':Object.freeze([180,111]),'console-3':Object.freeze([180,175]),
+  'door-1':Object.freeze([270,235]),'door-2':Object.freeze([270,295]),
+  'rear-1':Object.freeze([180,357]),'rear-2':Object.freeze([180,425])
+});
+export const spatialMinWidth=270;
+export function spatialPlacement(slot,width){
+  if(!Object.hasOwn(spatialSlots,slot)&&slot!=='dashboard')throw Error('Unknown spatial slot');
+  if(!Number.isFinite(width)||width<spatialMinWidth)return {region:'tray'};
+  if(slot==='dashboard')return {region:'dashboard'};
+  const [x,y]=spatialSlots[slot];return {region:'floor',x:x/360*100,y:y/634*100};
+}
+export const defaultTheme = { palette, material:'glass', texture:'topographic', texturePlacement:'fill', textureOpacity:0.13, textureScale:1, opacity:0.72, fillOpacity:0.66, radius:16, edgeWidth:1, edgeGlow:0.12, depth:'inset', shadow:0.45, highlight:0.20, density:'standard', fontSize:28, fontWeight:550, padding:14, detailTextureStrength:.35, iconScale:1, iconStroke:1.65, preconditionX:50, preconditionY:8.05, preconditionWidth:18, preconditionHeight:10, preconditionIconScale:1, preconditionIdleContrast:.85, preconditionEdgeContrast:.25, preconditionFaceLift:.16, preconditionIdleStroke:2, preconditionIdleIcon:'thermometer', preconditionSlot:'console-3' };
 export const presets = {
   'Smoked glass': defaultTheme,
   'Brushed titanium': {...defaultTheme,material:'metal',texture:'brushed',opacity:1,depth:'raised',palette:{...palette,surface:'#505d68',reserve:'#95a9b5'},highlight:0.32},
@@ -16,7 +29,7 @@ const str={type:'string',minLength:1,maxLength:180};
 const color={type:'string',pattern:'^#[0-9a-fA-F]{6}$'};
 const obj=(properties,required=[])=>({type:'object',properties,required,additionalProperties:false});
 const paletteSchema=obj(Object.fromEntries(Object.keys(palette).map(k=>[k,color])));
-export const themeSchema=obj({palette:paletteSchema,material:enumOf('glass','metal','matte'),texture:enumOf('none','topographic','brushed','grain','weave','frosted'),texturePlacement:enumOf('fill','background','both'),textureOpacity:num(0,0.5),textureScale:num(0.5,3),opacity:num(0.2,1),fillOpacity:num(0.15,1),radius:num(0,40),edgeWidth:num(0,4),edgeGlow:num(0,0.5),depth:enumOf('flat','raised','inset'),shadow:num(0,1),highlight:num(0,0.5),density:enumOf('compact','standard','large'),fontSize:num(14,40),fontWeight:num(400,800),padding:num(4,24),detailTextureStrength:num(0,1),iconScale:num(.75,1.5),iconStroke:num(1,3),preconditionX:num(35,65),preconditionY:num(5,10),preconditionWidth:num(12,24),preconditionHeight:num(7,14),preconditionIconScale:num(.75,1.5),preconditionIdleContrast:num(0,1),preconditionEdgeContrast:num(0,1),preconditionFaceLift:num(0,.5),preconditionIdleStroke:num(1,3),preconditionIdleIcon:enumOf('thermometer','power','calendar')});
+export const themeSchema=obj({palette:paletteSchema,material:enumOf('glass','metal','matte'),texture:enumOf('none','topographic','brushed','grain','weave','frosted'),texturePlacement:enumOf('fill','background','both'),textureOpacity:num(0,0.5),textureScale:num(0.5,3),opacity:num(0.2,1),fillOpacity:num(0.15,1),radius:num(0,40),edgeWidth:num(0,4),edgeGlow:num(0,0.5),depth:enumOf('flat','raised','inset'),shadow:num(0,1),highlight:num(0,0.5),density:enumOf('compact','standard','large'),fontSize:num(14,40),fontWeight:num(400,800),padding:num(4,24),detailTextureStrength:num(0,1),iconScale:num(.75,1.5),iconStroke:num(1,3),preconditionX:num(35,65),preconditionY:num(5,10),preconditionWidth:num(12,24),preconditionHeight:num(7,14),preconditionIconScale:num(.75,1.5),preconditionIdleContrast:num(0,1),preconditionEdgeContrast:num(0,1),preconditionFaceLift:num(0,.5),preconditionIdleStroke:num(1,3),preconditionIdleIcon:enumOf('thermometer','power','calendar'),preconditionSlot:enumOf('dashboard',...Object.keys(spatialSlots))});
 const binding=obj({entity:{type:'string',pattern:'^[a-z_][a-z0-9_]*\\.[a-z0-9_]+$'},attribute:str},['entity']);
 const action=obj({action:enumOf('none','more-info','navigate'),entity:binding.properties.entity,path:{type:'string',pattern:'^(#[-a-zA-Z0-9_]+|/[a-zA-Z0-9_/#.-]*)$'}},['action']);
 const hotspot=obj({id:str,label:str,x:num(0,100),y:num(0,100),binding,kind:enumOf('dot','chip'),role:enumOf('active','heating','cooling','light','charging'),tap:action},['id','label','x','y','binding']);
@@ -352,10 +365,52 @@ const readingText = v => v===null ? 'Unavailable' : v===0 ? 'Off' : label(v)+' Â
 const badges = {pending:'Not fitted',unavailable:'No data',fault:'Fault',conflict:'Conflict'};
 
 // Optional local beta callback; standalone seat cards remain read-only.
+// Registered controls share one placement registry; empty positions create no elements.
+export function createSpatialControlRegistry(floor,tray){
+  const entries=new Map();
+  function layout(){
+    const width=floor.clientWidth;
+    for(const [slot,button] of entries){
+      const p=spatialPlacement(slot,width);
+      button.dataset.placement=p.region;
+      if(p.region==='floor'){
+        button.style.setProperty('--lu-slot-x',p.x+'%');
+        button.style.setProperty('--lu-slot-y',p.y+'%');
+      }
+      const parent=p.region==='tray'?tray:floor;
+      if(button.parentNode!==parent)parent.append(button);
+    }
+  }
+  const observer=typeof ResizeObserver==='function'?new ResizeObserver(layout):null;
+  observer?.observe(floor);
+  return {
+    mount(slot,button){
+      if(!Object.hasOwn(spatialSlots,slot)&&slot!=='dashboard')throw Error('Unknown spatial slot');
+      if(entries.has(slot))throw Error('Spatial slot already occupied');
+      entries.set(slot,button);button.classList.add('spatial-control');button.dataset.slot=slot;layout();
+    },
+    layout,dispose(){observer?.disconnect();entries.clear();}
+  };
+}
 export function createSeatView(root,config,theme,node,sendIntent,sendPrecondition) {
   const style = node('style');
   style.textContent = seatStyles + seatPanelStyles + `
-.precondition-control{position:absolute;left:var(--lu-precondition-x);top:max(22px,min(var(--lu-precondition-y),calc(12.6% - 22px)));transform:translate(-50%,-50%);width:max(48px,var(--lu-precondition-width));height:44px;z-index:3;border:0;background:transparent;padding:0;display:grid;place-items:center;touch-action:manipulation;color:var(--lu-muted)}
+.spatial-control{width:48px;height:44px;border:0;background:transparent;padding:0;display:grid;place-items:center;touch-action:manipulation;color:var(--lu-muted)}
+.spatial-control[data-placement=floor],.spatial-control[data-placement=dashboard]{position:absolute;transform:translate(-50%,-50%);z-index:3}
+.spatial-control[data-placement=floor]{left:var(--lu-slot-x);top:var(--lu-slot-y);width:clamp(44px,var(--lu-spatial-width,15cqw),19cqw)}
+.spatial-control[data-placement=dashboard]{left:var(--lu-precondition-x);top:max(22px,min(var(--lu-precondition-y),calc(12.6% - 22px)));width:max(48px,var(--lu-precondition-width))}
+.spatial-control-tray{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;padding:4px}
+.spatial-control-tray:not(:has(.spatial-control:not([hidden]))){display:none}
+.spatial-control[data-placement=tray]{position:relative;width:48px;transform:none}
+.precondition-control{--lu-spatial-width:var(--lu-precondition-width)}
+.precondition-control[data-placement=tray] .precondition-face{height:36px}
+.precondition-control[data-placement=tray] svg{width:20px;height:20px}
+.precondition-control[data-placement=tray] .precondition-time{font-size:10px}
+.spatial-control:focus-visible{outline:2px solid var(--lu-text);outline-offset:2px;border-radius:8px}
+.spatial-control[data-placement=floor] .precondition-face{max-width:100%}
+.spatial-control[data-placement=floor] .precondition-time{font-size:clamp(9px,2.8cqw,11px)}
+.spatial-control[data-placement=floor] .precondition-face:has(.precondition-time:not(:empty)){gap:1px}
+.spatial-control[data-placement=floor] .precondition-face:has(.precondition-time:not(:empty)) svg{width:min(15px,var(--lu-precondition-icon-max));height:min(15px,var(--lu-precondition-icon-max))}
 .precondition-control[hidden]{display:none}
 .precondition-control .precondition-face{width:100%;height:clamp(29px,var(--lu-precondition-height),40px);display:flex;align-items:center;justify-content:center;gap:3px;border-radius:calc(var(--lu-radius)*.5);--lu-material-edge:var(--lu-muted);color:inherit}
 .precondition-control svg{width:clamp(var(--lu-precondition-icon-min),var(--lu-precondition-icon-size),var(--lu-precondition-icon-max));height:clamp(var(--lu-precondition-icon-min),var(--lu-precondition-icon-size),var(--lu-precondition-icon-max));flex:none}
@@ -386,6 +441,8 @@ export function createSeatView(root,config,theme,node,sendIntent,sendPreconditio
   deck.src=seatArt.floor;
   floor.append(deck);
   appendBench(floor,seatArt);
+  const tray=node('div','spatial-control-tray');tray.setAttribute('role','group');tray.setAttribute('aria-label','Cabin controls');
+  const spatial=createSpatialControlRegistry(floor,tray);
   let prepButton,prepIcon,prepTime,prepPending=null,prepTimeout,prepError=false,prepLatest={};
   function refreshPrecondition(states=prepLatest){
     prepLatest=states;
@@ -404,7 +461,7 @@ export function createSeatView(root,config,theme,node,sendIntent,sendPreconditio
   if(sendPrecondition){
     prepButton=node('button','precondition-control');prepButton.type='button';prepButton.hidden=true;
     const face=node('span','precondition-face lu-material');prepIcon=node('span');prepTime=node('span','precondition-time');
-    face.append(prepIcon,prepTime);prepButton.append(face);floor.append(prepButton);
+    face.append(prepIcon,prepTime);prepButton.append(face);spatial.mount(theme.preconditionSlot,prepButton);
     prepButton.onclick=async()=>{
       const d=preconditionState(prepLatest);
       if(prepPending||!(d.canStart||d.canCancel))return;
@@ -418,7 +475,7 @@ export function createSeatView(root,config,theme,node,sendIntent,sendPreconditio
   sheet.setAttribute('aria-labelledby','seat-name');
   sheet.innerHTML = `<header><div><small></small><span id="seat-name"></span></div><button class="lu-close" type="button" aria-label="Close"></button></header>
     <div class="seat-info"><img alt=""><div aria-live="polite"><div class="seat-level"></div><b></b><p></p></div></div><div class="seat-controls" role="group" aria-label="Seat comfort" hidden></div><p class="seat-command-status" role="status"></p><footer></footer>`;
-  root.append(style,title,floor,sheet);
+  root.append(style,title,floor,tray,sheet);spatial.layout();
   let selected, latestStates={}, disposed=false;
   const find = selector => sheet.querySelector(selector);
   const close = () => { if(sheet.open) sheet.close(); };
@@ -547,7 +604,7 @@ export function createSeatView(root,config,theme,node,sendIntent,sendPreconditio
     return item;
   });
   const cancel=()=>{clearTimeout(prepTimeout);prepPending=null;close();for(const item of items){clearTimeout(item.pending?.timer);item.pending=null;item.message='';}};
-  return {close,cancel,refreshPrecondition,dispose(){disposed=true;cancel();},update(states){
+  return {close,cancel,refreshPrecondition,dispose(){disposed=true;spatial.dispose();cancel();},update(states){
     latestStates=states;
     for(const item of items) {
       const next=seatState(item.config,states);
@@ -747,7 +804,8 @@ export function derivePowerBrief(bindings,states){
 // Preserve the original 360:634 artwork; allow scrolling rather than tiny seats on short screens.
 export function floorplanWidth(width, remainingHeight, headerHeight, footerHeight){
   if(![width,remainingHeight,headerHeight,footerHeight].every(Number.isFinite)||width<=0)return null;
-  return Math.floor(Math.min(width,540,Math.max(200,(remainingHeight-headerHeight-footerHeight)*360/634)));
+  // Prefer scrolling over shrinking named spatial touch targets on short viewports.
+  return Math.floor(Math.min(width,540,Math.max(280,(remainingHeight-headerHeight-footerHeight)*360/634)));
 }
 export class PublishedLivingUI extends HTMLElement {
   constructor(){

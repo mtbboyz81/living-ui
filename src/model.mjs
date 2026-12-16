@@ -1,7 +1,20 @@
 // The design contract is shared by the studio, Home Assistant and MCP.
 export const VERSION = '0.2.0-beta.1';
 export const palette = { background:'#11161c', surface:'#35414c', text:'#f0f4f7', muted:'#aebbc7', reserve:'#879dad', charging:'#83c9a3', discharging:'#aab9c7', cooling:'#80b8e0', heating:'#d5a17b', warning:'#e2bd79', critical:'#ef8181', unavailable:'#788692', light:'#d8bb7c', active:'#83c9a3' };
-export const defaultTheme = { palette, material:'glass', texture:'topographic', texturePlacement:'fill', textureOpacity:0.13, textureScale:1, opacity:0.72, fillOpacity:0.66, radius:16, edgeWidth:1, edgeGlow:0.12, depth:'inset', shadow:0.45, highlight:0.20, density:'standard', fontSize:28, fontWeight:550, padding:14, detailTextureStrength:.35, iconScale:1, iconStroke:1.65, preconditionX:50, preconditionY:8.05, preconditionWidth:18, preconditionHeight:10, preconditionIconScale:1, preconditionIdleContrast:.85, preconditionEdgeContrast:.25, preconditionFaceLift:.16, preconditionIdleStroke:2, preconditionIdleIcon:'thermometer' };
+// Reserved control locations in the 360 × 634 floor artwork. Names are stable design IDs.
+export const spatialSlots=Object.freeze({
+  'console-1':Object.freeze([180,47]),'console-2':Object.freeze([180,111]),'console-3':Object.freeze([180,175]),
+  'door-1':Object.freeze([270,235]),'door-2':Object.freeze([270,295]),
+  'rear-1':Object.freeze([180,357]),'rear-2':Object.freeze([180,425])
+});
+export const spatialMinWidth=270;
+export function spatialPlacement(slot,width){
+  if(!Object.hasOwn(spatialSlots,slot)&&slot!=='dashboard')throw Error('Unknown spatial slot');
+  if(!Number.isFinite(width)||width<spatialMinWidth)return {region:'tray'};
+  if(slot==='dashboard')return {region:'dashboard'};
+  const [x,y]=spatialSlots[slot];return {region:'floor',x:x/360*100,y:y/634*100};
+}
+export const defaultTheme = { palette, material:'glass', texture:'topographic', texturePlacement:'fill', textureOpacity:0.13, textureScale:1, opacity:0.72, fillOpacity:0.66, radius:16, edgeWidth:1, edgeGlow:0.12, depth:'inset', shadow:0.45, highlight:0.20, density:'standard', fontSize:28, fontWeight:550, padding:14, detailTextureStrength:.35, iconScale:1, iconStroke:1.65, preconditionX:50, preconditionY:8.05, preconditionWidth:18, preconditionHeight:10, preconditionIconScale:1, preconditionIdleContrast:.85, preconditionEdgeContrast:.25, preconditionFaceLift:.16, preconditionIdleStroke:2, preconditionIdleIcon:'thermometer', preconditionSlot:'console-3' };
 export const presets = {
   'Smoked glass': defaultTheme,
   'Brushed titanium': {...defaultTheme,material:'metal',texture:'brushed',opacity:1,depth:'raised',palette:{...palette,surface:'#505d68',reserve:'#95a9b5'},highlight:0.32},
@@ -15,7 +28,7 @@ const str={type:'string',minLength:1,maxLength:180};
 const color={type:'string',pattern:'^#[0-9a-fA-F]{6}$'};
 const obj=(properties,required=[])=>({type:'object',properties,required,additionalProperties:false});
 const paletteSchema=obj(Object.fromEntries(Object.keys(palette).map(k=>[k,color])));
-export const themeSchema=obj({palette:paletteSchema,material:enumOf('glass','metal','matte'),texture:enumOf('none','topographic','brushed','grain','weave','frosted'),texturePlacement:enumOf('fill','background','both'),textureOpacity:num(0,0.5),textureScale:num(0.5,3),opacity:num(0.2,1),fillOpacity:num(0.15,1),radius:num(0,40),edgeWidth:num(0,4),edgeGlow:num(0,0.5),depth:enumOf('flat','raised','inset'),shadow:num(0,1),highlight:num(0,0.5),density:enumOf('compact','standard','large'),fontSize:num(14,40),fontWeight:num(400,800),padding:num(4,24),detailTextureStrength:num(0,1),iconScale:num(.75,1.5),iconStroke:num(1,3),preconditionX:num(35,65),preconditionY:num(5,10),preconditionWidth:num(12,24),preconditionHeight:num(7,14),preconditionIconScale:num(.75,1.5),preconditionIdleContrast:num(0,1),preconditionEdgeContrast:num(0,1),preconditionFaceLift:num(0,.5),preconditionIdleStroke:num(1,3),preconditionIdleIcon:enumOf('thermometer','power','calendar')});
+export const themeSchema=obj({palette:paletteSchema,material:enumOf('glass','metal','matte'),texture:enumOf('none','topographic','brushed','grain','weave','frosted'),texturePlacement:enumOf('fill','background','both'),textureOpacity:num(0,0.5),textureScale:num(0.5,3),opacity:num(0.2,1),fillOpacity:num(0.15,1),radius:num(0,40),edgeWidth:num(0,4),edgeGlow:num(0,0.5),depth:enumOf('flat','raised','inset'),shadow:num(0,1),highlight:num(0,0.5),density:enumOf('compact','standard','large'),fontSize:num(14,40),fontWeight:num(400,800),padding:num(4,24),detailTextureStrength:num(0,1),iconScale:num(.75,1.5),iconStroke:num(1,3),preconditionX:num(35,65),preconditionY:num(5,10),preconditionWidth:num(12,24),preconditionHeight:num(7,14),preconditionIconScale:num(.75,1.5),preconditionIdleContrast:num(0,1),preconditionEdgeContrast:num(0,1),preconditionFaceLift:num(0,.5),preconditionIdleStroke:num(1,3),preconditionIdleIcon:enumOf('thermometer','power','calendar'),preconditionSlot:enumOf('dashboard',...Object.keys(spatialSlots))});
 const binding=obj({entity:{type:'string',pattern:'^[a-z_][a-z0-9_]*\\.[a-z0-9_]+$'},attribute:str},['entity']);
 const action=obj({action:enumOf('none','more-info','navigate'),entity:binding.properties.entity,path:{type:'string',pattern:'^(#[-a-zA-Z0-9_]+|/[a-zA-Z0-9_/#.-]*)$'}},['action']);
 const hotspot=obj({id:str,label:str,x:num(0,100),y:num(0,100),binding,kind:enumOf('dot','chip'),role:enumOf('active','heating','cooling','light','charging'),tap:action},['id','label','x','y','binding']);

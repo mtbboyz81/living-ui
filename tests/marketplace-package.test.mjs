@@ -13,7 +13,7 @@ test('Marketplace distribution is self-contained and isolates its element names'
   const manifest=JSON.parse(read(dir+'manifest.json'));
   assert.equal(manifest.domain,'living_ui_publish');
   assert.equal(manifest.config_flow,true);
-  assert.equal(manifest.version,'0.1.17');
+  assert.equal(manifest.version,'0.1.18');
   assert.equal(JSON.parse(read(base+'hacs.json')).homeassistant,'2026.12.0');
   assert.deepEqual(JSON.parse(read(dir+'strings.json')),JSON.parse(read(dir+'translations/en.json')));
   assert.ok(JSON.parse(read(dir+'design.schema.json')).properties.cards);
@@ -54,7 +54,9 @@ test('Marketplace distribution is self-contained and isolates its element names'
   assert.ok(js.includes('if(!force&&sig===this._sheetSignature)return;'));
   assert.ok(js.includes('if(this._sent!==null&&!d.commandPending&&d.target!==null'));
   assert.ok(js.includes('precondition-control'));
-  assert.ok(js.includes('width:max(48px,var(--lu-precondition-width));height:44px'));
+  assert.ok(js.includes('width:clamp(44px,var(--lu-spatial-width,15cqw),19cqw)'));
+  assert.ok(js.includes('spatial.mount(theme.preconditionSlot,prepButton)'));
+  assert.ok(js.includes('Spatial slot already occupied'));
   assert.ok(js.includes('.precondition-control[data-mode=idle]:not(:disabled) .precondition-face'));
   assert.ok(js.includes('.precondition-control[data-mode=idle]:not(:disabled) svg path{stroke-width:var(--lu-precondition-idle-stroke)}'));
   assert.ok(js.includes('.precondition-control:disabled[data-mode=idle]{opacity:.5}'));

@@ -243,6 +243,19 @@
             "power",
             "calendar"
           ]
+        },
+        "preconditionSlot": {
+          "type": "string",
+          "enum": [
+            "dashboard",
+            "console-1",
+            "console-2",
+            "console-3",
+            "door-1",
+            "door-2",
+            "rear-1",
+            "rear-2"
+          ]
         }
       },
       "required": [],
@@ -974,6 +987,19 @@
                   "thermometer",
                   "power",
                   "calendar"
+                ]
+              },
+              "preconditionSlot": {
+                "type": "string",
+                "enum": [
+                  "dashboard",
+                  "console-1",
+                  "console-2",
+                  "console-3",
+                  "door-1",
+                  "door-2",
+                  "rear-1",
+                  "rear-2"
                 ]
               }
             },

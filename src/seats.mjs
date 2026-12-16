@@ -1,4 +1,4 @@
-import { seatKeys, seatState, seatSelection, preconditionState, preconditionContract } from './model.mjs';
+import { seatKeys, seatState, seatSelection, preconditionState, preconditionContract, spatialPlacement, spatialSlots } from './model.mjs';
 import { seatArt } from './seat-art.mjs';
 import { iconPaths, svg } from './appearance.mjs';
 
@@ -112,10 +112,52 @@ const readingText = v => v===null ? 'Unavailable' : v===0 ? 'Off' : label(v)+' Â
 const badges = {pending:'Not fitted',unavailable:'No data',fault:'Fault',conflict:'Conflict'};
 
 // Optional local beta callback; standalone seat cards remain read-only.
+// Registered controls share one placement registry; empty positions create no elements.
+export function createSpatialControlRegistry(floor,tray){
+  const entries=new Map();
+  function layout(){
+    const width=floor.clientWidth;
+    for(const [slot,button] of entries){
+      const p=spatialPlacement(slot,width);
+      button.dataset.placement=p.region;
+      if(p.region==='floor'){
+        button.style.setProperty('--lu-slot-x',p.x+'%');
+        button.style.setProperty('--lu-slot-y',p.y+'%');
+      }
+      const parent=p.region==='tray'?tray:floor;
+      if(button.parentNode!==parent)parent.append(button);
+    }
+  }
+  const observer=typeof ResizeObserver==='function'?new ResizeObserver(layout):null;
+  observer?.observe(floor);
+  return {
+    mount(slot,button){
+      if(!Object.hasOwn(spatialSlots,slot)&&slot!=='dashboard')throw Error('Unknown spatial slot');
+      if(entries.has(slot))throw Error('Spatial slot already occupied');
+      entries.set(slot,button);button.classList.add('spatial-control');button.dataset.slot=slot;layout();
+    },
+    layout,dispose(){observer?.disconnect();entries.clear();}
+  };
+}
 export function createSeatView(root,config,theme,node,sendIntent,sendPrecondition) {
   const style = node('style');
   style.textContent = seatStyles + seatPanelStyles + `
-.precondition-control{position:absolute;left:var(--lu-precondition-x);top:max(22px,min(var(--lu-precondition-y),calc(12.6% - 22px)));transform:translate(-50%,-50%);width:max(48px,var(--lu-precondition-width));height:44px;z-index:3;border:0;background:transparent;padding:0;display:grid;place-items:center;touch-action:manipulation;color:var(--lu-muted)}
+.spatial-control{width:48px;height:44px;border:0;background:transparent;padding:0;display:grid;place-items:center;touch-action:manipulation;color:var(--lu-muted)}
+.spatial-control[data-placement=floor],.spatial-control[data-placement=dashboard]{position:absolute;transform:translate(-50%,-50%);z-index:3}
+.spatial-control[data-placement=floor]{left:var(--lu-slot-x);top:var(--lu-slot-y);width:clamp(44px,var(--lu-spatial-width,15cqw),19cqw)}
+.spatial-control[data-placement=dashboard]{left:var(--lu-precondition-x);top:max(22px,min(var(--lu-precondition-y),calc(12.6% - 22px)));width:max(48px,var(--lu-precondition-width))}
+.spatial-control-tray{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;padding:4px}
+.spatial-control-tray:not(:has(.spatial-control:not([hidden]))){display:none}
+.spatial-control[data-placement=tray]{position:relative;width:48px;transform:none}
+.precondition-control{--lu-spatial-width:var(--lu-precondition-width)}
+.precondition-control[data-placement=tray] .precondition-face{height:36px}
+.precondition-control[data-placement=tray] svg{width:20px;height:20px}
+.precondition-control[data-placement=tray] .precondition-time{font-size:10px}
+.spatial-control:focus-visible{outline:2px solid var(--lu-text);outline-offset:2px;border-radius:8px}
+.spatial-control[data-placement=floor] .precondition-face{max-width:100%}
+.spatial-control[data-placement=floor] .precondition-time{font-size:clamp(9px,2.8cqw,11px)}
+.spatial-control[data-placement=floor] .precondition-face:has(.precondition-time:not(:empty)){gap:1px}
+.spatial-control[data-placement=floor] .precondition-face:has(.precondition-time:not(:empty)) svg{width:min(15px,var(--lu-precondition-icon-max));height:min(15px,var(--lu-precondition-icon-max))}
 .precondition-control[hidden]{display:none}
 .precondition-control .precondition-face{width:100%;height:clamp(29px,var(--lu-precondition-height),40px);display:flex;align-items:center;justify-content:center;gap:3px;border-radius:calc(var(--lu-radius)*.5);--lu-material-edge:var(--lu-muted);color:inherit}
 .precondition-control svg{width:clamp(var(--lu-precondition-icon-min),var(--lu-precondition-icon-size),var(--lu-precondition-icon-max));height:clamp(var(--lu-precondition-icon-min),var(--lu-precondition-icon-size),var(--lu-precondition-icon-max));flex:none}
@@ -146,6 +188,8 @@ export function createSeatView(root,config,theme,node,sendIntent,sendPreconditio
   deck.src=seatArt.floor;
   floor.append(deck);
   appendBench(floor,seatArt);
+  const tray=node('div','spatial-control-tray');tray.setAttribute('role','group');tray.setAttribute('aria-label','Cabin controls');
+  const spatial=createSpatialControlRegistry(floor,tray);
   let prepButton,prepIcon,prepTime,prepPending=null,prepTimeout,prepError=false,prepLatest={};
   function refreshPrecondition(states=prepLatest){
     prepLatest=states;
@@ -164,7 +208,7 @@ export function createSeatView(root,config,theme,node,sendIntent,sendPreconditio
   if(sendPrecondition){
     prepButton=node('button','precondition-control');prepButton.type='button';prepButton.hidden=true;
     const face=node('span','precondition-face lu-material');prepIcon=node('span');prepTime=node('span','precondition-time');
-    face.append(prepIcon,prepTime);prepButton.append(face);floor.append(prepButton);
+    face.append(prepIcon,prepTime);prepButton.append(face);spatial.mount(theme.preconditionSlot,prepButton);
     prepButton.onclick=async()=>{
       const d=preconditionState(prepLatest);
       if(prepPending||!(d.canStart||d.canCancel))return;
@@ -178,7 +222,7 @@ export function createSeatView(root,config,theme,node,sendIntent,sendPreconditio
   sheet.setAttribute('aria-labelledby','seat-name');
   sheet.innerHTML = `<header><div><small></small><span id="seat-name"></span></div><button class="lu-close" type="button" aria-label="Close"></button></header>
     <div class="seat-info"><img alt=""><div aria-live="polite"><div class="seat-level"></div><b></b><p></p></div></div><div class="seat-controls" role="group" aria-label="Seat comfort" hidden></div><p class="seat-command-status" role="status"></p><footer></footer>`;
-  root.append(style,title,floor,sheet);
+  root.append(style,title,floor,tray,sheet);spatial.layout();
   let selected, latestStates={}, disposed=false;
   const find = selector => sheet.querySelector(selector);
   const close = () => { if(sheet.open) sheet.close(); };
@@ -307,7 +351,7 @@ export function createSeatView(root,config,theme,node,sendIntent,sendPreconditio
     return item;
   });
   const cancel=()=>{clearTimeout(prepTimeout);prepPending=null;close();for(const item of items){clearTimeout(item.pending?.timer);item.pending=null;item.message='';}};
-  return {close,cancel,refreshPrecondition,dispose(){disposed=true;cancel();},update(states){
+  return {close,cancel,refreshPrecondition,dispose(){disposed=true;spatial.dispose();cancel();},update(states){
     latestStates=states;
     for(const item of items) {
       const next=seatState(item.config,states);

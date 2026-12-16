@@ -52,7 +52,8 @@ export function derivePowerBrief(bindings,states){
 // Preserve the original 360:634 artwork; allow scrolling rather than tiny seats on short screens.
 export function floorplanWidth(width, remainingHeight, headerHeight, footerHeight){
   if(![width,remainingHeight,headerHeight,footerHeight].every(Number.isFinite)||width<=0)return null;
-  return Math.floor(Math.min(width,540,Math.max(200,(remainingHeight-headerHeight-footerHeight)*360/634)));
+  // Prefer scrolling over shrinking named spatial touch targets on short viewports.
+  return Math.floor(Math.min(width,540,Math.max(280,(remainingHeight-headerHeight-footerHeight)*360/634)));
 }
 export class PublishedLivingUI extends HTMLElement {
   constructor(){
