@@ -22,3 +22,12 @@ rollback_beta:
 status:
   name: Living UI beta status
   description: Return installed and previous revision identifiers.
+configure_power_brief:
+  name: Configure Living UI power brief
+  description: Save local read-only sensor bindings for one battery card. JSON null disables the popup.
+  fields:
+    binding_json:
+      required: true
+      selector:
+        text:
+          multiline: true
