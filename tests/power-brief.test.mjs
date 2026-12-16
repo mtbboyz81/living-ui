@@ -24,3 +24,15 @@ test('invalid units, inconsistent balance and non-fresh battery block load estim
   assert.equal(derivePowerBrief(full,{...states,'sensor.solar':state(100,'A')}).total,null);
   assert.equal(derivePowerBrief(full,{...states,'sensor.net':state(-20,'W')}).load,120);
 });
+
+test('unmetered shore residual is separate from measured input and load',()=>{
+  const d=derivePowerBrief(b,s);
+  assert.equal(d.shoreEstimate,208);
+  assert.equal(d.total,null);assert.equal(d.load,null);
+  const withSolar={...s,'sensor.solar':state(100,'W')};
+  assert.equal(derivePowerBrief(b,withSolar).shoreEstimate,108);
+  assert.equal(derivePowerBrief(b,{...withSolar,'sensor.net':state(50,'W')}).shoreEstimate,null);
+  assert.equal(derivePowerBrief(b,{...s,'sensor.net':state(-20,'W')}).shoreEstimate,null);
+  assert.equal(derivePowerBrief(b,{...s,'sensor.health':state('stale')}).shoreEstimate,null);
+  assert.equal(derivePowerBrief({...b,shore:'sensor.shore'},s).shoreEstimate,null);
+});
