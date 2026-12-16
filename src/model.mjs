@@ -123,6 +123,37 @@ export function seatIntent(config,states,action){
   else return null;
   return commands.length?{level,commands}:null;
 }
+// Absolute selection for the seven-position strip. Opposite channel must clear first.
+export function seatSelection(config,states,level){
+  if(!config||!Number.isInteger(level)||Math.abs(level)>3)return null;
+  const status=seatState(config,states);
+  if(config.fault&&states?.[config.fault]?.state!=='off')return null;
+  if(status.status==='conflict'&&level!==0)return null;
+  const read=(id,min,max,step)=>{
+    if(typeof id!=='string'||!/^number\.[a-z0-9_]+$/.test(id))return null;
+    const e=states?.[id],a=e?.attributes;
+    if(!a||e.state==null||String(e.state).trim()==='')return null;
+    const v=Number(e.state);
+    return Number.isFinite(v)&&v>=min&&v<=max&&Number.isInteger((v-min)/step)&&Number(a.min)===min&&Number(a.max)===max&&Number(a.step)===step?v:null;
+  };
+  if(config.source==='feedback'){
+    const v=read(config.target,-3,3,1);
+    if(v===null)return null;
+    return {level,commands:v===level&&status.level===level?[]:[{entity_id:config.target,value:level}]};
+  }
+  if(config.source!=='request'||config.heat===config.vent)return null;
+  const step=config.step??1;
+  if(![1,2].includes(step))return null;
+  const h=read(config.heat,0,3*step,step),v=read(config.vent,0,3*step,step);
+  if(h===null||v===null)return null;
+  const heat=Math.max(0,level*step),vent=Math.max(0,-level*step);
+  const commands=[];
+  if(h!==heat&&heat===0)commands.push({entity_id:config.heat,value:0});
+  if(v!==vent&&vent===0)commands.push({entity_id:config.vent,value:0});
+  if(h!==heat&&heat>0)commands.push({entity_id:config.heat,value:heat});
+  if(v!==vent&&vent>0)commands.push({entity_id:config.vent,value:vent});
+  return {level,commands};
+}
 export function toDashboard(d){return {title:'Living UI preview',views:[{title:'Sprinter',path:'living-ui',type:'sections',max_columns:1,sections:[{type:'grid',cards:d.cards.map(c=>({type:'custom:living-ui',design:c,theme:d.theme,...(c.layout?{grid_options:{columns:c.layout.columns,rows:'auto'}}:{})}))}]}]};}
 export const demoDesign={schemaVersion:1,theme:structuredClone(defaultTheme),cards:[
 {id:'battery',label:'House battery',kind:'surface',mode:'proportional',fill:{entity:'sensor.house_battery_soc'},value:{entity:'sensor.house_battery_power'},role:'reserve',unit:'W',icon:'battery',low:20,critical:10,deadband:5,tap:{action:'more-info',entity:'sensor.house_battery_soc'}},
