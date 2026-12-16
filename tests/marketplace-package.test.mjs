@@ -13,7 +13,7 @@ test('Marketplace distribution is self-contained and isolates its element names'
   const manifest=JSON.parse(read(dir+'manifest.json'));
   assert.equal(manifest.domain,'living_ui_publish');
   assert.equal(manifest.config_flow,true);
-  assert.equal(manifest.version,'0.1.22');
+  assert.equal(manifest.version,'0.1.23');
   assert.equal(JSON.parse(read(base+'hacs.json')).homeassistant,'2026.12.0');
   assert.deepEqual(JSON.parse(read(dir+'strings.json')),JSON.parse(read(dir+'translations/en.json')));
   assert.ok(JSON.parse(read(dir+'design.schema.json')).properties.cards);
@@ -96,6 +96,8 @@ test('Marketplace distribution is self-contained and isolates its element names'
   assert.ok(js.includes('frontend/set_user_data'));
   assert.ok(js.includes('Use system default start page'));
   assert.ok(js.includes('export const sharedMaterialCSS'));
+  assert.ok(js.includes("const popupOwnedTokens=new Set(['edge-width','detail-size','highlight','inset','bevel'])"));
+  assert.ok(js.includes('--lu-bevel:var(--lu-popup-bevel)'));
   assert.ok(js.includes("themeVars(this._power,mergeTheme(design.theme,powerCard?.theme))"));
   assert.ok(js.includes("node('dialog','seat-sheet lu-dialog')"));
   assert.ok(js.includes("node('div','hero lu-material lu-segment')"));
@@ -119,7 +121,7 @@ test('Marketplace distribution is self-contained and isolates its element names'
   assert.ok(read(dir+'services.yaml').includes('configure_power_brief:'));
   assert.ok(js.includes('.finish::after'));
   assert.ok(js.includes('var(--lu-bevel,none)'));
-  assert.ok(js.includes("bevel:t.depth==='inset'?"));
+  assert.ok(js.includes("bevel:materialBevel(t)"));
   assert.ok(js.includes("el.style.width='100%'"));
   assert.ok(js.includes('this._sizeObserver?.disconnect()'));
   assert.ok(read(dir+'__init__.py').includes("?v="+manifest.version));

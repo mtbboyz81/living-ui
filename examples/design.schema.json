@@ -437,6 +437,11 @@
           "type": "number",
           "minimum": 0.85,
           "maximum": 1.2
+        },
+        "popupBevelStrength": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
         }
       },
       "required": [],
@@ -1363,6 +1368,11 @@
                 "type": "number",
                 "minimum": 0.85,
                 "maximum": 1.2
+              },
+              "popupBevelStrength": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
               }
             },
             "required": [],

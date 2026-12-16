@@ -103,3 +103,18 @@ test('group tokens are sparse, shared and independently overridable',()=>{
  assert.ok(sharedMaterialCSS.includes('.lu-dialog .lu-button.lu-selectable[aria-pressed=true]'));
  assert.ok(sharedMaterialCSS.includes('.lu-dialog .lu-button.lu-selectable[data-pending=true]'));
 });
+
+test('popup material profile cannot be shadowed by direct dialog theme variables',()=>{
+ const theme=mergeTheme({depth:'inset',shadow:.76,highlight:.2,popupBevelStrength:1,popupShadowStrength:.72,popupHighlightStrength:.65,popupEdgeWidth:1.6});
+ const vars={};const el={hasAttribute:k=>k==='data-popup-profile',style:{setProperty:(k,v)=>{vars[k]=v;},removeProperty:k=>{delete vars[k];}}};
+ for(const name of ['edge-width','detail-size','highlight','inset','bevel'])vars['--lu-'+name]='stale';
+ themeVars(el,theme);
+ for(const name of ['edge-width','detail-size','highlight','inset','bevel'])assert.equal(vars['--lu-'+name],undefined,name);
+ const host=resolve(theme);
+ for(const name of ['popup-edge-width','popup-label-size','popup-highlight','popup-inset','popup-bevel','detail-texture-strength'])assert.equal(vars['--lu-'+name],host['--lu-'+name],name);
+ assert.equal(vars['--lu-popup-bevel'],host['--lu-bevel']);
+ assert.ok(sharedMaterialCSS.includes('--lu-bevel:var(--lu-popup-bevel)'));
+ assert.equal(resolve({popupBevelStrength:0})['--lu-popup-bevel'],'none');
+ assert.equal(resolve({depth:'flat'})['--lu-popup-bevel'],'none');
+ assert.throws(()=>patchAppearance({}, {popupBevelStrength:2}));
+});
