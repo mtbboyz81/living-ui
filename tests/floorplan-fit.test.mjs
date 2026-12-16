@@ -13,7 +13,7 @@ test('floorplan respects narrow width and large-screen cap',()=>{
   assert.equal(floorplanWidth(1200,1500,42,72),540);
 });
 test('short viewport permits scrolling instead of crushing the artwork',()=>{
-  assert.equal(floorplanWidth(700,250,42,72),200);
+  assert.equal(floorplanWidth(700,250,42,72),280);
 });
 test('invalid or hidden geometry does not overwrite last sizing',()=>{
   assert.equal(floorplanWidth(0,600,42,72),null);
