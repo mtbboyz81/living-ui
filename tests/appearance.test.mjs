@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mergeTheme,patchAppearance,designErrors,demoDesign} from '../src/model.mjs';
+import {mergeTheme,patchAppearance,appearanceGroupDefaults,designErrors,demoDesign} from '../src/model.mjs';
 import {themeVars,iconPaths,sharedMaterialCSS} from '../src/appearance.mjs';
 const resolve=(...themes)=>{const vars={};themeVars({style:{setProperty:(k,v)=>{vars[k]=v;}}},mergeTheme(...themes));return vars;};
 test('all semantic roles and material properties follow global theme',()=>{
@@ -81,4 +81,25 @@ test('popup segments retain shared texture and adjustable ambient material',()=>
  assert.equal(resolve({},patchAppearance({}, {popupSegmentTextureStrength:.75,popupAmbientStyle:'plain'}))['--lu-popup-segment-texture-strength'],.75);
  assert.throws(()=>patchAppearance({}, {popupSegmentTextureStrength:2}));
  assert.throws(()=>patchAppearance({}, {popupAmbientStyle:'unknown'}));
+});
+
+test('group tokens are sparse, shared and independently overridable',()=>{
+ const base=resolve({popupEdgeWidth:1.6});
+ assert.equal(base['--lu-segment-edge-width'],undefined);
+ assert.equal(appearanceGroupDefaults(mergeTheme({popupEdgeWidth:1.6})).segmentEdgeWidth,1.6);
+ const global={segmentEdgeWidth:1.7,buttonEdgeWidth:1.5,selectedEdgeWidth:2,segmentRadius:12,buttonRadius:9,buttonIdleTint:.12,buttonSelectedTint:.25,buttonIconScale:1.1,statusTextSize:15,readingScale:1.05};
+ const a=resolve(global),b=resolve(global,{segmentRadius:14});
+ assert.equal(a['--lu-segment-edge-width'],'1.7px');assert.equal(b['--lu-segment-edge-width'],'1.7px');
+ assert.equal(a['--lu-segment-radius'],'12px');assert.equal(b['--lu-segment-radius'],'14px');
+ assert.equal(a['--lu-button-edge-width'],'1.5px');assert.equal(a['--lu-selected-edge-width'],'2px');
+ assert.equal(a['--lu-button-idle-tint'],'12%');assert.equal(a['--lu-status-text-size'],'15px');
+ assert.equal(a['--lu-reading-scale'],'1.05');
+ assert.equal(global.segmentRadius,12);
+ const reset=patchAppearance({segmentRadius:14},{},['segmentRadius']);
+ assert.equal(resolve(global,reset)['--lu-segment-radius'],'12px');
+ const vars={};const el={style:{setProperty:(k,v)=>{vars[k]=v;},removeProperty:k=>{delete vars[k];}}};
+ themeVars(el,mergeTheme(global));themeVars(el,mergeTheme());assert.equal(vars['--lu-segment-edge-width'],undefined);
+ for(const invalid of [{buttonMinHeight:30},{segmentEdgeWidth:20},{selectedEdgeContrast:0},{buttonIdleTint:2},{statusTextSize:9}])assert.throws(()=>patchAppearance({},invalid));
+ assert.ok(sharedMaterialCSS.includes('.lu-dialog .lu-button.lu-selectable[aria-pressed=true]'));
+ assert.ok(sharedMaterialCSS.includes('.lu-dialog .lu-button.lu-selectable[data-pending=true]'));
 });
