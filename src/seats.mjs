@@ -65,6 +65,10 @@ function intensity(v,shape='flame') {
 const seatPanelStyles = `
 :host{display:block;max-width:420px;margin:4px auto;min-width:0}
 .seat-header{display:flex;align-items:center;justify-content:space-between;padding:10px 4px;font-weight:590;font-size:17px}
+:host([data-cabin-floorplan]) .seat-header{display:none}
+:host([data-cabin-floorplan]) .hotspot[data-mode=missing] .badge{right:2%;bottom:3%;transform:none;padding:0;border:0;background:transparent;box-shadow:none;min-width:0}
+:host([data-cabin-floorplan]) .hotspot[data-mode=missing] .badge svg{width:clamp(12px,4.6cqw,20px);height:auto;fill:none;stroke:currentColor;stroke-width:1.7;opacity:.85}
+:host([data-cabin-floorplan]) .hotspot[data-state=pending] .badge{opacity:.55}
 .seat-header span{font-size:12px;color:var(--lu-muted);font-weight:500}
 .hotspot[data-state=pending]{cursor:default;opacity:1}
 .hotspot[data-state=pending] .badge{color:#c4cdd6}
@@ -102,7 +106,7 @@ export function createSeatView(root,config,theme,node) {
   const title = node('div','seat-header',config.label);
   title.append(node('span',null,'Read only'));
   const floor = node('div','overlay');
-  floor.dataset.view='plan';
+  floor.dataset.view='plan';floor.setAttribute('role','group');floor.setAttribute('aria-label',config.label);
   const deck = node('img','art');
   deck.alt='';
   deck.src=seatArt.floor;
@@ -129,17 +133,18 @@ export function createSeatView(root,config,theme,node) {
     const mark=find('.seat-level');
     mark.dataset.mode=mode(level);
     mark.innerHTML=intensity(level);
-    find('b').textContent=status==='fault'?'Controller fault':status==='conflict'?'Conflicting data':readingText(level);
-    find('p').textContent=item.config.source==='request'?'Requested level':'Seat feedback';
+    find('b').textContent=status==='pending'?'Not fitted / configured':status==='fault'?'Controller fault':status==='conflict'?'Conflicting data':readingText(level);
+    find('p').textContent=!item.config?'Not configured':item.config.source==='request'?'Requested level':'Seat feedback';
     const notes=[];
-    if(status==='fault') notes.push('The controller reports a latched fault.');
+    if(!item.config) notes.push('No controller binding has been configured for this seat.');
+    else if(status==='fault') notes.push('The controller reports a latched fault.');
     else if(status==='conflict') notes.push('Heat and ventilation both report active.');
     else if(item.config.source==='request') notes.push('The controller reports the requested setting. Actual seat output is unconfirmed.');
     else {
       if(heat==null) notes.push('Heating feedback unavailable.');
       if(vent==null) notes.push('Ventilation feedback unavailable.');
     }
-    if(item.config.target) notes.push('Requested setting: '+readingText(target));
+    if(item.config?.target) notes.push('Requested setting: '+readingText(target));
     find('footer').textContent=notes.join(' ');
     find('footer').hidden=!notes.length;
   }
@@ -156,8 +161,9 @@ export function createSeatView(root,config,theme,node) {
     button.append(image,badge);
     floor.append(button);
     const item={button,image,badge,config:binding,name,row};
-    button.disabled=!binding;
-    if(binding) {
+    const cabin=host.hasAttribute('data-cabin-floorplan');
+    button.disabled=!binding&&!cabin;
+    if(binding||cabin) {
       button.setAttribute('aria-haspopup','dialog');
       button.onclick=()=>{selected=item;showDetails(item);sheet.showModal();};
     }
@@ -177,7 +183,10 @@ export function createSeatView(root,config,theme,node) {
       button.dataset.mode=mode(level);
       button.dataset.state=status;
       if(level)badge.innerHTML=intensity(level);
-      else badge.textContent=badges[status]||'';
+      else if(host.hasAttribute('data-cabin-floorplan')&&badges[status]){
+        const shape=status==='pending'?'<circle cx="10" cy="10" r="6" stroke-dasharray="2 2"/>':status==='unavailable'?'<circle cx="10" cy="10" r="7"/><path d="M10 6v4m0 3v1"/>':'<path d="M10 2l8 15H2zM10 7v4m0 3v1"/>';
+        badge.innerHTML='<svg viewBox="0 0 20 20" aria-hidden="true">'+shape+'</svg>';
+      }else badge.textContent=badges[status]||'';
       const text=badges[status]||((status==='request'?'Requested ':'')+readingText(level));
       button.setAttribute('aria-label',item.row+' · '+item.name+', '+text);
       if(sheet.open && selected===item)showDetails(item);
