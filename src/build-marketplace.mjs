@@ -16,7 +16,7 @@ if(!renderer.startsWith('// Living UI '+VERSION))throw Error('Run npm run build 
 const legacyRegistration="if(!customElements.get('living-ui'))customElements.define('living-ui',LivingUI);";
 if(!renderer.includes(legacyRegistration))throw Error('Renderer registration changed; inspect build');
 const isolated=renderer.replace(legacyRegistration,"if(!customElements.get('living-ui-beta-card'))customElements.define('living-ui-beta-card',LivingUI);").replace(/^if\(typeof window!==.*window\.customCards.*$/gm,'');
-const panel=get('src/published-interface.mjs').replace(/^import .*?;\n/m,'')
+const panel=get('src/published-interface.mjs').replace(/^import .*?;\n/gm,'')
   .replaceAll("'living-ui'","'living-ui-beta-card'")
   .replaceAll("'living-ui-published'","'living-ui-beta-panel'")
   ;
