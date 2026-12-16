@@ -83,6 +83,46 @@ export function seatState(config, states) {
   const level = heat>0 ? heat : vent>0 ? -vent : heat===0 && vent===0 ? 0 : null;
   return {status:level===null?'unavailable':config.source,level,target,heat,vent};
 }
+// Climate intent only: bounded number entities, no movement, wake, or safety override.
+export function seatIntent(config,states,action){
+  if(!config||!['warmer','colder','off'].includes(action))return null;
+  const status=seatState(config,states);
+  const number=(id,min,max,step)=>{
+    if(typeof id!=='string'||!/^number\.[a-z0-9_]+$/.test(id))return null;
+    const e=states?.[id],a=e?.attributes;
+    if(!a||e.state==null||String(e.state).trim()==='')return null;
+    const value=Number(e.state);
+    return Number.isFinite(value)&&value>=min&&value<=max&&Number.isInteger((value-min)/step)&&Number(a.min)===min&&Number(a.max)===max&&Number(a.step)===step?value:null;
+  };
+  const next=level=>action==='off'?0:Math.max(-3,Math.min(3,level+(action==='warmer'?1:-1)));
+  if(config.fault&&states?.[config.fault]?.state!=='off')return null;
+  if(status.status==='conflict'&&action!=='off')return null;
+  if(config.source==='feedback'){
+    const target=number(config.target,-3,3,1);
+    if(target===null)return null;
+    const base=status.level??target,level=next(base);
+    if(action!=='off'&&level===base)return null;
+    return {level,commands:[{entity_id:config.target,value:level}]};
+  }
+  if(config.source!=='request'||config.heat===config.vent)return null;
+  const step=config.step??1;
+  if(![1,2].includes(step))return null;
+  const h=number(config.heat,0,3*step,step),v=number(config.vent,0,3*step,step);
+  if(h===null||v===null)return null;
+  if(h>0&&v>0&&action!=='off')return null;
+  const base=h/step-v/step,level=next(base);
+  if(action!=='off'&&level===base)return null;
+  const commands=[];
+  // An adjacent step cannot cross directly between heat and ventilation.
+  // Only clear channels for Off; a positive command never runs opposite an active channel.
+  if(level===0){
+    if(h!==0)commands.push({entity_id:config.heat,value:0});
+    if(v!==0)commands.push({entity_id:config.vent,value:0});
+  }else if(level>0&&v===0)commands.push({entity_id:config.heat,value:level*step});
+  else if(level<0&&h===0)commands.push({entity_id:config.vent,value:-level*step});
+  else return null;
+  return commands.length?{level,commands}:null;
+}
 export function toDashboard(d){return {title:'Living UI preview',views:[{title:'Sprinter',path:'living-ui',type:'sections',max_columns:1,sections:[{type:'grid',cards:d.cards.map(c=>({type:'custom:living-ui',design:c,theme:d.theme,...(c.layout?{grid_options:{columns:c.layout.columns,rows:'auto'}}:{})}))}]}]};}
 export const demoDesign={schemaVersion:1,theme:structuredClone(defaultTheme),cards:[
 {id:'battery',label:'House battery',kind:'surface',mode:'proportional',fill:{entity:'sensor.house_battery_soc'},value:{entity:'sensor.house_battery_power'},role:'reserve',unit:'W',icon:'battery',low:20,critical:10,deadband:5,tap:{action:'more-info',entity:'sensor.house_battery_soc'}},
