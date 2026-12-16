@@ -1,6 +1,29 @@
 // Headerless local HA beta panel; maintenance controls are separate from driving UI.
 import { designErrors, VERSION, mergeTheme } from './model.mjs';
 const REFRESH_INTERVAL = 30_000;
+// Read the configured local sensors without sending any equipment commands.
+// Missing, unmetered and zero values are intentionally distinct.
+export function derivePowerBrief(bindings,states){
+  const reading=(key,units)=>{
+    const id=bindings?.[key],s=id&&states?.[id];
+    if(!s||s.state==null||['unknown','unavailable',''].includes(String(s.state)))return null;
+    const value=Number(s.state),unit=s.attributes?.unit_of_measurement;
+    return Number.isFinite(value)&&Object.hasOwn(units,unit)?value*units[unit]:null;
+  };
+  const watts={W:1,kW:1000},energy={Wh:.001,kWh:1};
+  const text=key=>{const s=states?.[bindings?.[key]]?.state;return s&&s!=='unknown'&&s!=='unavailable'?String(s):null;};
+  const sources=['solar','alternator','shore'].map(key=>{
+    const value=reading(key,watts);
+    return {key,value:value!==null&&value>=0?value:null,configured:!!bindings?.[key]};
+  });
+  const complete=sources.every(s=>s.value!==null);
+  const total=complete?sources.reduce((a,s)=>a+s.value,0):null;
+  const net=reading('net',watts),health=text('health');
+  const load=total!==null&&net!==null&&(!bindings?.health||health==='fresh')&&total-net>=-5?Math.max(0,total-net):null;
+  const soc=reading('soc',{'%':1});
+  return {soc:soc!==null&&soc>=0&&soc<=100?soc:null,net,energy:reading('energy',energy),capacity:reading('capacity',{Ah:1}),voltage:reading('voltage',{V:1}),current:reading('current',{A:1}),temperature:reading('temperature',{'°F':1,'°C':1}),temperatureUnit:states?.[bindings?.temperature]?.attributes?.unit_of_measurement,chargeAllowed:text('charge_allowed'),cellDelta:reading('cell_delta',{V:1000,mV:1}),health,sources,total,load,engine:text('engine'),chargeToday:reading('charge_today',energy),dischargeToday:reading('discharge_today',energy),solarToday:reading('solar_today',energy),alternatorToday:reading('alternator_today',energy),shoreToday:reading('shore_today',energy),solarRemaining:reading('solar_remaining',energy),solarTomorrow:reading('solar_tomorrow',energy),accounting:text('accounting')};
+}
+
 // Preserve the original 360:634 artwork; allow scrolling rather than tiny seats on short screens.
 export function floorplanWidth(width, remainingHeight, headerHeight, footerHeight){
   if(![width,remainingHeight,headerHeight,footerHeight].every(Number.isFinite)||width<=0)return null;
@@ -27,6 +50,25 @@ export class PublishedLivingUI extends HTMLElement {
       .admin-sheet .action{display:block;width:100%;min-height:48px;border:1px solid #ffffff26;border-radius:12px;text-align:left;padding:10px 14px;margin-top:8px}
       .admin-status{overflow-wrap:anywhere;line-height:1.45;color:#aebbc7;margin:0 0 12px}
       @media(min-width:600px){.admin-sheet{margin:auto;border-radius:24px}}
+      .power-sheet{width:min(calc(100% - 16px),460px);max-height:90dvh;overflow:auto;padding:18px 18px max(18px,env(safe-area-inset-bottom));background:radial-gradient(ellipse at top left,#293541,transparent 80%),#10161e}
+      .power-sheet .brief-block{border-top:1px solid #ffffff20;padding:12px 0 2px}
+      .power-sheet h3{font-size:13px;font-weight:600;letter-spacing:.04em;color:#aebbc7;margin:0 0 10px}
+      .power-sheet .brief-row{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:9px 0;line-height:1.35}
+      .power-sheet .brief-row strong{font-size:16px;font-weight:550;text-align:right;font-variant-numeric:tabular-nums}
+      .power-sheet .brief-row small{display:block;color:#aebbc7;font-size:11px}
+      .power-sheet .reserve{display:flex;justify-content:space-between;gap:12px;align-items:end;font-variant-numeric:tabular-nums;margin-bottom:10px}
+      .power-sheet .reserve strong{font-size:28px;font-weight:560}
+      .power-sheet .reserve small{display:block;color:#aebbc7;font-size:12px}
+      .power-sheet .meter{background:#ffffff15;height:8px;border-radius:6px;overflow:hidden;margin-bottom:10px}
+      .power-sheet .meter i{display:block;background:var(--lu-brief-reserve,#83c9a3);height:100%;border-radius:6px}
+      .power-sheet .brief-note{font-size:12px;color:#aebbc7;line-height:1.45;margin:8px 0 12px}
+      .power-sheet .brief-energy{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:8px 0 12px}
+      .power-sheet .brief-energy small{display:block;color:#aebbc7;font-size:11px;margin-bottom:4px}
+      .power-sheet .brief-energy strong{font-size:18px;font-weight:560;font-variant-numeric:tabular-nums}
+      .power-sheet .positive{color:#83c9a3}.power-sheet .warning{color:#e2bd79}
+      .power-sheet .sourcebar{height:4px;border-radius:3px;background:#ffffff18;overflow:hidden;margin:2px 0 8px}
+      .power-sheet .sourcebar i{display:block;height:100%;background:#83c9a3}
+
     `;
     this._page=node('div','page');
     this._grid=node('div','grid');
@@ -45,7 +87,12 @@ export class PublishedLivingUI extends HTMLElement {
     close.onclick=()=>sheet.close();
     sheet.onclick=e=>{const r=sheet.getBoundingClientRect();if(e.target===sheet&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))sheet.close();};
     sheet.append(heading,this._status,refresh,menu);
-    this._page.append(this._grid,this._empty,footer,sheet);this.shadowRoot.append(style,this._page);
+    const power=node('dialog','admin-sheet power-sheet');this._power=power;power.setAttribute('aria-label','Power brief');
+    const powerHeader=node('header',null,'Power brief');
+    const powerClose=node('button',null,'×');powerClose.type='button';powerClose.setAttribute('aria-label','Close power brief');powerClose.onclick=()=>power.close();powerHeader.append(powerClose);
+    this._powerBody=node('div');power.append(powerHeader,this._powerBody);
+    power.onclick=e=>{const r=power.getBoundingClientRect();if(e.target===power&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))power.close();};
+    this._page.append(this._grid,this._empty,footer,sheet,power);this.shadowRoot.append(style,this._page);
     this._onVisibility=()=>{if(document.visibilityState==='visible'){this._autoRefresh();this._queueFit();}};
     this._onResize=()=>this._queueFit();
   }
@@ -53,6 +100,7 @@ export class PublishedLivingUI extends HTMLElement {
   set hass(hass){
     this._hass=hass;
     for(const child of this._children)child.hass=hass;
+    if(this._power.open)this._renderPowerBrief();
     if(this.isConnected)this._start();
   }
   connectedCallback(){this._start();}
@@ -86,7 +134,7 @@ export class PublishedLivingUI extends HTMLElement {
     const width=floorplanWidth(this._grid.clientWidth,remaining,header?.getBoundingClientRect().height??0,footerHeight);
     if(width!==null&&card.style.maxWidth!==width+'px')card.style.maxWidth=width+'px';
   }
-  _busy(){return this._admin.open||this._children.some(child=>child.shadowRoot?.querySelector('dialog[open], :active, input:focus, select:focus, textarea:focus'));}
+  _busy(){return this._power.open||this._admin.open||this._children.some(child=>child.shadowRoot?.querySelector('dialog[open], :active, input:focus, select:focus, textarea:focus'));}
   _autoRefresh(){if(this.isConnected&&document.visibilityState==='visible'&&!this._refreshing&&!this._busy())this.refresh(true);}
   disconnectedCallback(){
     this._generation++;this._started=false;this._refreshing=false;
@@ -95,6 +143,46 @@ export class PublishedLivingUI extends HTMLElement {
     window.visualViewport?.removeEventListener('resize',this._onResize);
     if(this._fitFrame)cancelAnimationFrame(this._fitFrame);this._fitFrame=0;
     if(this._admin.open)this._admin.close();
+    if(this._power.open)this._power.close();
+  }
+  _renderPowerBrief(){
+    if(!this._powerBrief?.bindings)return;
+    const d=derivePowerBrief(this._powerBrief.bindings,this._hass?.states??{});
+    const signature=JSON.stringify(d);if(signature===this._powerSignature)return;this._powerSignature=signature;
+    const root=this._powerBody;root.replaceChildren();
+    const node=(tag,cls,value)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(value!==undefined)e.textContent=value;return e;};
+    const fmt=(value,unit,places=0)=>value===null?'—':value.toFixed(places)+' '+unit;
+    const row=(parent,label,value,sub,cls)=>{const r=node('div','brief-row');const name=node('div',null,label);if(sub)name.append(node('small',null,sub));r.append(name,node('strong',cls,value));parent.append(r);};
+    const block=label=>{const b=node('section','brief-block');b.append(node('h3',null,label));root.append(b);return b;};
+    const note=(parent,value)=>parent.append(node('p','brief-note',value));
+    const reserve=node('div','reserve'),left=node('div'),right=node('div');
+    left.append(node('small',null,'House battery'),node('strong',null,fmt(d.soc,'%')));
+    right.append(node('small',null,'Net battery power'),node('strong',d.net>0?'positive':'',d.net===null?'—':(d.net>0?'+':'')+fmt(d.net,'W')));
+    reserve.append(left,right);root.append(reserve);
+    if(d.soc!==null){const bar=node('div','meter'),fill=node('i');fill.style.width=d.soc+'%';bar.append(fill);root.append(bar);}
+    note(root,fmt(d.energy,'kWh',2)+' stored · '+fmt(d.capacity,'Ah')+' · '+fmt(d.voltage,'V',2)+' · '+fmt(d.current,'A',1));
+    if(d.health&&d.health!=='fresh')note(root,'Battery telemetry: '+d.health.replaceAll('_',' '));
+    const sourceBlock=block('Power sources');
+    const labels={solar:'Solar',alternator:'Alternator',shore:'Shore power'};
+    for(const s of d.sources){
+      const share=d.total>0&&s.value!==null?Math.round(s.value/d.total*100):null;
+      row(sourceBlock,labels[s.key],s.value===null?(s.configured?'Unavailable':'Unmetered'):fmt(s.value,'W'),s.key==='alternator'&&d.engine?d.engine.replaceAll('_',' '):share!==null?share+'% of measured input':null);
+      if(share!==null){const bar=node('div','sourcebar'),fill=node('i');fill.style.width=share+'%';bar.append(fill);sourceBlock.append(bar);}
+    }
+    row(sourceBlock,'Total input',fmt(d.total,'W'));
+    row(sourceBlock,'Estimated house load',fmt(d.load,'W'));
+    if(d.total===null)note(sourceBlock,'Incomplete source telemetry. Total input, source shares and house load cannot be calculated reliably.');
+    else if(d.load===null)note(sourceBlock,'Battery telemetry or power balance does not support a load estimate.');
+    const daily=block('Energy today'),tiles=node('div','brief-energy');
+    for(const [label,value] of [['Battery charged',d.chargeToday],['Battery discharged',d.dischargeToday],['Solar produced',d.solarToday],['Alternator supplied',d.alternatorToday],['Shore supplied',d.shoreToday],['Solar remaining',d.solarRemaining],['Tomorrow: solar forecast',d.solarTomorrow]]){
+      if(value===null&&['Solar produced','Alternator supplied','Shore supplied'].includes(label))continue;
+      const tile=node('div');tile.append(node('small',null,label),node('strong',null,fmt(value,'kWh',2)));tiles.append(tile);
+    }
+    daily.append(tiles);if(d.accounting)note(daily,'Accounting: '+d.accounting.replaceAll('_',' '));
+    const health=block('Battery condition');
+    row(health,'Temperature',fmt(d.temperature,d.temperatureUnit??'',1));
+    row(health,'Charging permitted',d.chargeAllowed==='on'?'Yes':d.chargeAllowed==='off'?'No':'—',null,d.chargeAllowed==='off'?'warning':'');
+    row(health,'Cell voltage difference',fmt(d.cellDelta,'mV'));
   }
   getCardSize(){return 8;}
   async refresh(automatic=false){
@@ -112,6 +200,7 @@ export class PublishedLivingUI extends HTMLElement {
       if(response.release.renderer_version!==VERSION||customElements.get('living-ui')?.version!==VERSION)throw Error('Renderer version mismatch');
       const design=response.release.design,errors=designErrors(design);
       if(errors.length)throw Error('Invalid local design');
+      this._powerBrief=response.power_brief??null;
       if(this._installed!==response.status.revision){
         const theme=mergeTheme(design.theme);
         let fitCard=null;
@@ -122,6 +211,11 @@ export class PublishedLivingUI extends HTMLElement {
           if(c.kind==='seats'&&index===design.cards.length-1&&(c.layout?.columns??12)===12){
             el.style.width='100%';el.style.margin='0 auto';fitCard=el;
           }
+          if(c.kind==='surface'&&c.role==='reserve')el.addEventListener('hass-more-info',e=>{
+            if(this._powerBrief?.card_id!==c.id)return;
+            e.stopPropagation();this._powerSignature=null;this._renderPowerBrief();
+            if(!this._power.open)this._power.showModal();
+          });
           el.hass=this._hass;return el;
         });
         this.style.setProperty('--lu-panel-background',theme.palette.background);

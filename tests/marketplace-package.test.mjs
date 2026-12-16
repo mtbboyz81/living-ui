@@ -13,7 +13,7 @@ test('Marketplace distribution is self-contained and isolates its element names'
   const manifest=JSON.parse(read(dir+'manifest.json'));
   assert.equal(manifest.domain,'living_ui_publish');
   assert.equal(manifest.config_flow,true);
-  assert.equal(manifest.version,'0.1.4');
+  assert.equal(manifest.version,'0.1.5');
   assert.equal(JSON.parse(read(base+'hacs.json')).homeassistant,'2026.12.0');
   assert.deepEqual(JSON.parse(read(dir+'strings.json')),JSON.parse(read(dir+'translations/en.json')));
   assert.ok(JSON.parse(read(dir+'design.schema.json')).properties.cards);
@@ -30,6 +30,10 @@ test('Marketplace distribution is self-contained and isolates its element names'
   assert.ok(js.includes("dialog[open], :active"));
   assert.ok(js.includes('clearInterval(this._timer)'));
   assert.ok(js.includes('floorplanWidth('));
+  assert.ok(js.includes('derivePowerBrief('));
+  assert.ok(js.includes("e.stopPropagation();this._powerSignature=null"));
+  assert.ok(read(dir+'__init__.py').includes('configure_power_brief'));
+  assert.ok(read(dir+'services.yaml').includes('configure_power_brief:'));
   assert.ok(js.includes('.finish::after'));
   assert.ok(js.includes('var(--lu-bevel,none)'));
   assert.ok(js.includes("bevel:t.depth==='inset'?"));
