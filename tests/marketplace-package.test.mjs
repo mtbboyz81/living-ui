@@ -13,7 +13,7 @@ test('Marketplace distribution is self-contained and isolates its element names'
   const manifest=JSON.parse(read(dir+'manifest.json'));
   assert.equal(manifest.domain,'living_ui_publish');
   assert.equal(manifest.config_flow,true);
-  assert.equal(manifest.version,'0.1.9');
+  assert.equal(manifest.version,'0.1.10');
   assert.equal(JSON.parse(read(base+'hacs.json')).homeassistant,'2026.12.0');
   assert.deepEqual(JSON.parse(read(dir+'strings.json')),JSON.parse(read(dir+'translations/en.json')));
   assert.ok(JSON.parse(read(dir+'design.schema.json')).properties.cards);
@@ -44,6 +44,11 @@ test('Marketplace distribution is self-contained and isolates its element names'
   assert.ok(js.includes(':host([data-cabin-floorplan]) .seat-header{display:none}'));
   assert.ok(js.includes('No controller binding has been configured for this seat.'));
   assert.ok(js.includes('derivePowerBrief('));
+  assert.ok(js.includes('hero-battery'));
+  assert.ok(js.includes('source-grid'));
+  assert.ok(js.includes('Shore / other · est.'));
+  assert.ok(js.includes('d.sources.filter(s=>s.value!==null)'));
+  assert.ok(js.includes('Solar outlook'));
   assert.ok(js.includes("e.stopPropagation();this._powerSignature=null"));
   assert.ok(read(dir+'__init__.py').includes('configure_power_brief'));
   assert.ok(read(dir+'services.yaml').includes('configure_power_brief:'));
