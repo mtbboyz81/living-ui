@@ -1,5 +1,6 @@
 import { seatKeys, seatState, seatSelection } from './model.mjs';
 import { seatArt } from './seat-art.mjs';
+import { iconPaths, svg } from './appearance.mjs';
 
 export const seatLayout = [
   ['driver', 'Driver', 'Cab', 106, 139],
@@ -10,7 +11,7 @@ export const seatLayout = [
   ['third-right', 'Passenger side', 'Row 3', 254, 391],
 ];
 export const seatStyles = `
-.overlay{aspect-ratio:360 / 634;background:radial-gradient(ellipse at 48% 5%,#40506044,transparent 74%),linear-gradient(135deg,#1d262f,#10161e 48%,#18202a);box-shadow:var(--lu-inset),inset 0 1px 0 #ffffff16;container-type:inline-size}
+.overlay{aspect-ratio:360 / 634;background:radial-gradient(ellipse at 48% 5%,var(--lu-base),transparent 74%),var(--lu-shell);box-shadow:var(--lu-inset),var(--lu-bevel),var(--lu-shadow);container-type:inline-size}
 .overlay::before{content:"";position:absolute;inset:0;z-index:-1;background-image:var(--lu-texture);background-size:var(--lu-texture-size);opacity:var(--lu-texture-opacity);mask-image:linear-gradient(115deg,#000,transparent 48%,#000)}
 .art{position:absolute;inset:0;pointer-events:none}
 .bench{position:absolute;width:64%;left:18%;top:72.1%;filter:brightness(.63) drop-shadow(0 2.1cqw 1.4cqw #000b)}
@@ -21,6 +22,8 @@ export const seatStyles = `
 .hotspot:is([data-mode=heat],[data-mode=vent])::after{content:"";position:absolute;inset:0 -38% -1%;z-index:-2;background:radial-gradient(ellipse,var(--tone),transparent 70%);opacity:.21;pointer-events:none}
 .hotspot::before{pointer-events:none}
 .hotspot img{height:94%;width:100%;object-fit:contain;position:absolute;inset:0;margin:auto;filter:drop-shadow(.9cqw 2.3cqw 1.4cqw #000a);pointer-events:none}
+.hotspot[data-mode=heat] img{filter:hue-rotate(var(--lu-heat-art-hue)) drop-shadow(.9cqw 2.3cqw 1.4cqw #000a)}
+.hotspot[data-mode=vent] img{filter:hue-rotate(var(--lu-vent-art-hue)) drop-shadow(.9cqw 2.3cqw 1.4cqw #000a)}
 .hotspot:active img{transform:scale(.96)}
 [data-view=plan] .hotspot img{width:87%}
 [data-view=plan] .bench img{transform:rotate(180deg)}
@@ -29,7 +32,7 @@ export const seatStyles = `
 .hotspot[data-mode=vent]{--tone:var(--vent)}
 .hotspot[data-mode=off] .badge{display:none}
 .hotspot[data-mode=missing] img{opacity:.43;filter:grayscale(1)}
-.badge{position:absolute;right:0;bottom:0;display:flex;align-items:center;justify-content:center;gap:clamp(4px,1.4cqw,6px);padding:1cqw 1.9cqw;background:linear-gradient(#232d36,#0b1118);color:var(--tone,#eef2f5);border:1px solid #75869877;box-shadow:0 2px 4px #0009;border-radius:5cqw;font-size:max(11px,3.2cqw);font-weight:590}
+.badge{position:absolute;right:0;bottom:0;display:flex;align-items:center;justify-content:center;gap:clamp(4px,1.4cqw,6px);padding:1cqw 1.9cqw;background:linear-gradient(var(--lu-base),var(--lu-bg));color:var(--tone,var(--lu-text));border:1px solid color-mix(in srgb,var(--lu-role-reserve) 50%,transparent);box-shadow:0 2px 4px #0009;border-radius:5cqw;font-size:max(11px,3.2cqw);font-weight:590}
 .badge svg{width:max(14px,4.7cqw);fill:currentColor}
 .badge .bars{width:max(13px,4.2cqw)}
 `;
@@ -44,22 +47,13 @@ export function appendBench(floor,art) {
 // The simulator also offers Sun and Waves. Only Flame ships as the live default.
 const mode = v => v === null ? 'missing' : v > 0 ? 'heat' : v < 0 ? 'vent' : 'off';
 const label = v => ({heat:'Heating',vent:'Ventilation',off:'Off',missing:'Unavailable'})[mode(v)];
-const heatShapes = {
-  flame: '<path fill-rule="evenodd" d="M-4-26C-3-10-22-6-19 10C-17 20-9 25 0 25C12 25 21 16 20 4C19-2 16-8 12-12C13-6 10-3 8-2C9-12 5-21-4-26ZM0 19C-5 19-9 15-8 10C-7 6-3 4 0-2C1 3 8 7 8 12C8 16 5 19 0 19Z"/>',
-  sun: '<circle r="12"/><path d="M0-24v5M0 19v5M-24 0h5M19 0h5M-17-17l4 4M13 13l4 4M-17 17l4-4M13-13l4-4" stroke="currentColor" stroke-width="5.5" stroke-linecap="round"/>',
-  waves: [-16,0,16].map(x=>'<path d="M'+x+' 20q7-10 0-20t0-20" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round"/>').join(''),
-};
-const fan = [0,90,180,270].map(a=>'<path d="M-5 -7Q-12 -19 1 -24Q17 -26 15 -16Q14 -9 5 -7Z" transform="rotate('+a+')"/>').join('')+'<circle r="5"/>';
-const icon = (v, shape='flame') => {
-  if (!v) return '';
-  return '<svg aria-hidden="true" viewBox="-27 -27 54 54" data-mode="'+mode(v)+'">'+(v>0?heatShapes[shape]:fan)+'</svg>';
-};
-function intensity(v,shape='flame') {
+const icon = v => !v?'':'<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+iconPaths[v>0?'flame':'fan']+'" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+function intensity(v) {
   if (!v) return '';
   const bars = [6,11,16].map((height,i)=>
     '<rect x="'+i*6+'" y="'+(16-height)+'" width="4" height="'+height+'" rx="1.3" fill="'+
-    (i<Math.abs(v)?'currentColor':'#52606e')+'"/>');
-  return icon(v,shape)+'<svg class="bars" aria-hidden="true" viewBox="0 0 16 16">'+bars.join('')+'</svg>';
+    (i<Math.abs(v)?'currentColor':'var(--lu-role-unavailable)')+'"/>');
+  return icon(v)+'<svg class="bars" aria-hidden="true" viewBox="0 0 16 16">'+bars.join('')+'</svg>';
 }
 
 const seatPanelStyles = `
@@ -71,18 +65,20 @@ const seatPanelStyles = `
 :host([data-cabin-floorplan]) .hotspot[data-state=pending] .badge{opacity:.55}
 .seat-header span{font-size:12px;color:var(--lu-muted);font-weight:500}
 .hotspot[data-state=pending]{cursor:default;opacity:1}
-.hotspot[data-state=pending] .badge{color:#c4cdd6}
+.hotspot[data-state=pending] .badge{color:var(--lu-muted)}
 .hotspot[data-state=fault] .badge,.hotspot[data-state=conflict] .badge{color:var(--fault);border-color:currentColor}
 .hotspot[data-mode=missing] .badge{right:50%;transform:translateX(50%);white-space:nowrap;padding-inline:1.2cqw;font-size:clamp(10px,3.2cqw,13px)}
 .hotspot[data-mode=missing] img{opacity:.58}
-.seat-sheet{width:min(100%,414px);max-width:100%;border-radius:24px 24px 0 0;border:1px solid #ffffff26;padding:18px 22px max(22px,env(safe-area-inset-bottom));margin:auto auto 0;background:radial-gradient(ellipse at top left,#293541,transparent 80%),#10161e;color:var(--lu-text);box-shadow:0 -12px 56px #0007}
-.seat-sheet::backdrop{background:#020509ad;backdrop-filter:blur(4px)}
-@media(min-width:600px){.seat-sheet{margin:auto;border-radius:24px}}
+.seat-sheet{width:min(100%,414px);max-width:100%;padding:var(--lu-padding) var(--lu-padding) max(var(--lu-padding),env(safe-area-inset-bottom));margin:auto auto 0}
+
+@media(min-width:600px){.seat-sheet{margin:auto}}
 .seat-sheet header{display:flex;align-items:center;justify-content:space-between;font-size:23px;font-weight:590}
 .seat-sheet small{color:var(--lu-muted);font-size:11px;letter-spacing:1.8px;text-transform:uppercase;display:block;margin-bottom:4px}
-.seat-sheet button{width:44px;height:44px;border-radius:50%;background:#ffffff09;border:1px solid #ffffff26;font-size:25px}
+.seat-sheet button{cursor:pointer}
 .seat-info{display:flex;align-items:center;gap:7%;padding-block:18px}
 .seat-info img{width:43%;height:clamp(125px,24svh,206px);object-fit:contain;filter:drop-shadow(2px 10px 7px #0009)}
+.seat-sheet[data-mode=heat] .seat-info img{filter:hue-rotate(var(--lu-heat-art-hue)) drop-shadow(2px 10px 7px #0009)}
+.seat-sheet[data-mode=vent] .seat-info img{filter:hue-rotate(var(--lu-vent-art-hue)) drop-shadow(2px 10px 7px #0009)}
 .seat-info b{font-size:19px;font-weight:570}
 .seat-info p,.seat-sheet footer{color:var(--lu-muted);font-size:14px;margin:5px 0 0;line-height:1.4}
 .seat-sheet footer{padding-top:12px;border-top:1px solid #ffffff22}
@@ -93,10 +89,10 @@ const seatPanelStyles = `
 .seat-level:empty{display:none}
 .seat-controls{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin:12px 0 4px}
 .seat-controls[hidden]{display:none}
-.seat-controls button{position:relative;width:100%;min-width:0;height:54px;border-radius:9px;display:flex;justify-content:center;align-items:center;gap:2px;font-size:12px;font-weight:600;padding:0;box-shadow:inset 0 3px 6px #0009,inset 0 -2px 0 #ffffff18}
-.seat-controls button[data-side=vent]{color:var(--vent);background:color-mix(in srgb,var(--vent) 12%,#202830);border-color:color-mix(in srgb,var(--vent) 35%,transparent)}
-.seat-controls button[data-side=heat]{color:var(--heat);background:color-mix(in srgb,var(--heat) 12%,#202830);border-color:color-mix(in srgb,var(--heat) 35%,transparent)}
-.seat-controls button[aria-pressed=true]{border:2px solid currentColor;background:color-mix(in srgb,currentColor 23%,#202830);box-shadow:inset 0 2px 5px #0008,inset 0 -2px 0 #ffffff25}
+.seat-controls button{position:relative;width:100%;min-width:0;height:54px;border-radius:var(--lu-control-radius);display:flex;justify-content:center;align-items:center;gap:2px;font-size:var(--lu-detail-size);font-weight:var(--lu-font-weight);padding:0}
+.seat-controls button[data-side=vent]{color:var(--vent);--lu-material-edge:var(--vent);--lu-base:color-mix(in srgb,var(--vent) 12%,var(--lu-shell))}
+.seat-controls button[data-side=heat]{color:var(--heat);--lu-material-edge:var(--heat);--lu-base:color-mix(in srgb,var(--heat) 12%,var(--lu-shell))}
+.seat-controls button[aria-pressed=true]{border-color:currentColor;background:linear-gradient(180deg,var(--lu-highlight),transparent 45%),color-mix(in srgb,currentColor 22%,var(--lu-shell))}
 .seat-controls button[data-pending=true]{outline:1px dashed currentColor;outline-offset:-4px}
 .seat-controls button:disabled{opacity:.38;cursor:default}
 .seat-controls button[aria-pressed=true]:disabled,.seat-controls button[data-pending=true]:disabled{opacity:1}
@@ -132,22 +128,22 @@ export function createSeatView(root,config,theme,node,sendIntent) {
   deck.src=seatArt.floor;
   floor.append(deck);
   appendBench(floor,seatArt);
-  const sheet = node('dialog','seat-sheet');
+  const sheet = node('dialog','seat-sheet lu-dialog');
   sheet.setAttribute('aria-labelledby','seat-name');
-  sheet.innerHTML = `<header><div><small></small><span id="seat-name"></span></div><button type="button" aria-label="Close">×</button></header>
+  sheet.innerHTML = `<header><div><small></small><span id="seat-name"></span></div><button class="lu-close" type="button" aria-label="Close"></button></header>
     <div class="seat-info"><img alt=""><div aria-live="polite"><div class="seat-level"></div><b></b><p></p></div></div><div class="seat-controls" role="group" aria-label="Seat comfort" hidden></div><p class="seat-command-status" role="status"></p><footer></footer>`;
   root.append(style,title,floor,sheet);
   let selected, latestStates={}, disposed=false;
   const find = selector => sheet.querySelector(selector);
   const close = () => { if(sheet.open) sheet.close(); };
-  find('button').onclick = close;
+  find('button').append(svg('close'));find('button').onclick = close;
   sheet.onclick = event => {
     const r=sheet.getBoundingClientRect();
     if(event.target===sheet && (event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom))close();
   };
   const strip=find('.seat-controls');
   for(let level=-3;level<=3;level++){
-    const button=node('button');button.type='button';button.dataset.level=String(level);
+    const button=node('button','lu-material');button.type='button';button.dataset.level=String(level);
     button.dataset.side=mode(level);
     button.setAttribute('aria-label',readingText(level));
     button.setAttribute('aria-pressed','false');
@@ -166,7 +162,7 @@ export function createSeatView(root,config,theme,node,sendIntent) {
     sheet.dataset.simple=String(simple);sheet.dataset.feedback=status;
     find('small').textContent=item.row+(sendIntent&&item.config?'':' · Read only');
     find('#seat-name').textContent=item.name;
-    find('img').src=seatArt['dial-'+(level?mode(level):'off')];
+    find('img').src=seatArt['dial-'+(level?mode(level):'off')];sheet.dataset.mode=mode(level);
     const mark=find('.seat-level');
     mark.dataset.mode=mode(level);
     mark.innerHTML=intensity(level);
