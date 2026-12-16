@@ -52,3 +52,6 @@ The front dashboard of the compact cabin floor plan embeds a theme-inherited the
 
 ## Content-focused surfaces and climate responsiveness (0.1.15)
 Unavailable cards retain a single inherited texture, with no hatch or activity glow. Power and climate dialog surfaces (including nested material controls) multiply the chosen theme texture opacity by 0.35; the rest of the UI retains full theme strength. Climate dialog rendering skips closed/unchanged content while continuing to acknowledge mode requests. Temperature steppers can update the desired target during the UI's own pending setpoint request; only the latest target is sent after confirmation, never concurrently. External pending writes, stale telemetry and unsupported modes remain guarded. No changes to OutEquip BLE timing, verification, or automation policies. Local GUI response and actual equipment acknowledgment remain distinct.
+
+## Preconditioning standby affordance (0.1.16)
+The front dashboard preconditioning control is slightly larger, with a brighter neutral icon, stronger outline and subtly lifted face when idle and available. All colors inherit the theme; active heat/cool illumination and restricted-state dimming remain unchanged. No changes to the controller contract or equipment commands.

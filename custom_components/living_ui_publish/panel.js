@@ -347,10 +347,14 @@ const badges = {pending:'Not fitted',unavailable:'No data',fault:'Fault',conflic
 export function createSeatView(root,config,theme,node,sendIntent,sendPrecondition) {
   const style = node('style');
   style.textContent = seatStyles + seatPanelStyles + `
-.precondition-control{position:absolute;left:50%;top:8.05%;transform:translate(-50%,-50%);width:max(44px,15.6cqw);height:44px;z-index:3;border:0;background:transparent;padding:0;display:grid;place-items:center;touch-action:manipulation;color:var(--lu-muted)}
+.precondition-control{position:absolute;left:50%;top:8.05%;transform:translate(-50%,-50%);width:max(48px,18cqw);height:44px;z-index:3;border:0;background:transparent;padding:0;display:grid;place-items:center;touch-action:manipulation;color:var(--lu-muted)}
 .precondition-control[hidden]{display:none}
-.precondition-control .precondition-face{width:100%;height:clamp(25px,9cqw,36px);display:flex;align-items:center;justify-content:center;gap:3px;border-radius:calc(var(--lu-radius)*.5);--lu-material-edge:var(--lu-muted);color:inherit}
+.precondition-control .precondition-face{width:100%;height:clamp(29px,10cqw,40px);display:flex;align-items:center;justify-content:center;gap:3px;border-radius:calc(var(--lu-radius)*.5);--lu-material-edge:var(--lu-muted);color:inherit}
 .precondition-control svg{width:clamp(16px,6cqw,24px);height:clamp(16px,6cqw,24px);flex:none}
+.precondition-control[data-mode=idle]:not(:disabled){color:color-mix(in srgb,var(--lu-text) 85%,var(--lu-muted))}
+.precondition-control[data-mode=idle]:not(:disabled) .precondition-face{border-color:color-mix(in srgb,var(--lu-role-reserve) 75%,var(--lu-text));--lu-base:color-mix(in srgb,var(--lu-role-reserve) 16%,var(--lu-shell))}
+.precondition-control[data-mode=idle]:not(:disabled) svg{stroke-width:2}
+.precondition-control[data-mode=idle]:not(:disabled) svg path{stroke-width:2}
 .precondition-control .precondition-time{font-size:clamp(9px,3cqw,11px);font-variant-numeric:tabular-nums;white-space:nowrap}
 .precondition-control .precondition-time:empty{display:none}
 .precondition-control[data-mode=heat]{color:var(--lu-role-heating)}
