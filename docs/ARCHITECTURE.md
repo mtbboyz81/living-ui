@@ -58,3 +58,7 @@ Product acceptance is stronger than passing a build: a request such as “make t
 Related: [ChatGPT-first direction](CHATGPT_FIRST.md), [Marketplace installation](MARKETPLACE.md), [testing](TESTING.md).
 
 Seat popup settings expose `seatIdleTint`, `seatSelectedTint` and `seatBorderMode` as inherited editable parameters. Defaults are 18% idle tint, 30% selected tint, and selected-only colored borders. Pending requests retain a distinct dashed outline. The selected-state signal remains the existing controller request/feedback contract; visual changes cannot change it.
+
+## Content popup appearance profile
+
+Power brief and cabin climate opt into the common content-popup profile. It defines label/title/value typography, border weight and contrast, radius, highlight/shadow strength and mobile bottom gap separately from floor-plan and seat settings. Rounded corners and safe-area-aware bottom spacing prevent clipped iOS edges; overflow remains scrollable. Nested material texture is half the popup background strength. `detailTextureStrength` defaults to 0.16. `popupClimateIdleTint` and `popupClimateSelectedTint` express available vs selected modes without changing confirmed-state semantics. `popupPowerEnergyLayout` switches Today between plain rows and tiles. All fields inherit from the global theme and accept scoped overrides via existing appearance patch services; no equipment binding or command changes. Seat and preconditioning styling are not opted into this profile in this release.
