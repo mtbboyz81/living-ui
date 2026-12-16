@@ -10,7 +10,7 @@ from homeassistant.core import SupportsResponse, callback
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers.service import async_register_admin_service
 from homeassistant.helpers.storage import Store
-from .revisions import empty, parse_release, transition, status
+from .revisions import empty, parse_release, transition, status, parse_power_brief
 
 DOMAIN = "living_ui_publish"
 PANEL = "living-ui-beta"
@@ -32,10 +32,17 @@ async def async_setup_entry(hass, entry):
     if state is None:
         state = empty()
     lock = asyncio.Lock()
+    brief_store = Store(hass, 1, DOMAIN + ".power_brief")
+    brief = await brief_store.async_load()
+    try:
+        brief = parse_power_brief(json.dumps(brief))
+    except (ValueError, TypeError):
+        brief = None
+    hass.data[DOMAIN + ".power_brief"] = brief
     await panel_custom.async_register_panel(
         hass, frontend_url_path=PANEL, webcomponent_name='living-ui-beta-panel',
         sidebar_title='Living UI Beta', sidebar_icon='mdi:view-dashboard-outline',
-        module_url=ASSET + '?v=0.1.4', require_admin=True,
+        module_url=ASSET + '?v=0.1.5', require_admin=True,
     )
     hass.data[DOMAIN] = state
 
@@ -65,6 +72,19 @@ async def async_setup_entry(hass, entry):
     async def get_status(call):
         return status(state)
 
+    async def configure_power_brief(call):
+        try:
+            candidate = parse_power_brief(call.data["binding_json"])
+            async with lock:
+                await brief_store.async_save(candidate)
+                hass.data[DOMAIN + ".power_brief"] = candidate
+        except (ValueError, TypeError, KeyError, RecursionError) as err:
+            raise ServiceValidationError(str(err)) from err
+        return {"power_brief": candidate}
+
+    async_register_admin_service(hass, DOMAIN, "configure_power_brief", configure_power_brief,
+        schema=probatio.Schema({probatio.Required("binding_json"): str}),
+        supports_response=SupportsResponse.OPTIONAL)
     expected = {probatio.Required("expected_revision"): str}
     async_register_admin_service(hass, DOMAIN, "publish_beta", publish,
         schema=probatio.Schema({**expected, probatio.Required("release_json"): str}),
@@ -76,10 +96,11 @@ async def async_setup_entry(hass, entry):
     return True
 
 async def async_unload_entry(hass, entry):
-    for name in ("publish_beta", "rollback_beta", "status"):
+    for name in ("publish_beta", "rollback_beta", "status", "configure_power_brief"):
         hass.services.async_remove(DOMAIN, name)
     frontend.async_remove_panel(hass, PANEL)
     hass.data.pop(DOMAIN, None)
+    hass.data.pop(DOMAIN + ".power_brief", None)
     return True
 
 @websocket_api.websocket_command({probatio.Required("type"): "living_ui_publish/get_beta"})
@@ -92,4 +113,4 @@ def ws_get_beta(hass, connection, msg):
     if state is None:
         connection.send_error(msg["id"], "not_ready", "Living UI is not configured")
         return
-    connection.send_result(msg["id"], {"status": status(state), "release": state["current"]})
+    connection.send_result(msg["id"], {"status": status(state), "release": state["current"], "power_brief": hass.data.get(DOMAIN + ".power_brief")})
