@@ -29,3 +29,7 @@ ChatGPT on web, iOS and desktop is the primary conversational interface for desi
 
 ## Current boundary
 This branch implements the transport-neutral service foundation, not a connected cloud plugin. Sites provisioning and end-to-end client tests are required before claiming availability.
+
+## Design revision first (2026-12-16)
+
+The architecture is explicit in [ARCHITECTURE.md](ARCHITECTURE.md). The renderer must expose visual decisions as bounded editable parameters rather than require a software release for tuning. Engine releases add capabilities or fix defects; the Sprinter controller thread owns policy and equipment. The local beta supports revision-protected appearance patches without a restart after the new capability is installed. Hosted schema/renderer deployment and synchronization are separate from the GitHub merge; the current hosted adapter still needs upgrading. A successful design iteration changes only the design revision and preserves the installed engine version, device bindings and safety behavior.
