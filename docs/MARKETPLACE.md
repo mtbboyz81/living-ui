@@ -76,3 +76,6 @@ Inside/outside climate readings now use the same material segments as power sour
 
 ## Shared appearance families (0.1.22)
 Power, climate and seat popups use shared popup, segment, button, selected-state, typography, icon and status roles. Appearance patches can set global fields such as `segmentEdgeWidth`, `buttonEdgeWidth`, `buttonRadius`, `selectedEdgeWidth`, `buttonIdleTint`, `buttonSelectedTint`, `readingScale` and `statusTextSize`; scope to a card only when intentional. Absent fields retain previous context defaults; clear an override to inherit. The seat popup joins the common safe-area profile. Precondition geometry and existing device bindings remain unchanged. See ARCHITECTURE.md for the complete contract.
+
+## Popup material parity (0.1.23)
+Fixes a CSS inheritance discrepancy between the power dialog (direct theme) and climate/seat dialogs (inherited theme). All common-profile popups use the same editable recessed bevel, reflection and shadow. `popupBevelStrength` is independently adjustable. The existing saved theme values and equipment behavior are preserved; the power popup now actually honors the popup profile settings.
