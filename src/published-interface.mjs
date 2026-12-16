@@ -69,45 +69,39 @@ export class PublishedLivingUI extends HTMLElement {
       button{font:inherit;color:inherit;cursor:pointer;background:transparent;touch-action:manipulation}
       .admin-trigger{border:0;width:44px;height:44px;display:grid;place-items:center;opacity:.38;border-radius:50%;font:24px system-ui}
       .admin-trigger:hover,.admin-trigger:focus-visible{opacity:1;background:#ffffff0d}
-      .admin-sheet{box-sizing:border-box;width:min(calc(100% - 24px),414px);max-width:100%;margin:auto auto 0;padding:var(--lu-padding) var(--lu-padding) max(var(--lu-padding),env(safe-area-inset-bottom));font:14px system-ui}
+
       
-      .admin-sheet header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px;font-size:19px;font-weight:600}
-      
-      .admin-sheet .action{display:block;width:100%;min-height:48px;text-align:left;padding:10px var(--lu-padding);margin-top:8px}
-      .start-page-note{color:var(--lu-muted);font-size:var(--lu-detail-size);margin:6px 2px 10px;line-height:1.4}
+      .admin-sheet .action{display:block;width:100%;text-align:left;padding:10px var(--lu-padding);margin-top:var(--lu-popup-header-gap)}
+      .start-page-note{color:var(--lu-muted);margin:6px 2px 10px;line-height:1.4}
       .start-page-note:empty{display:none}
       .admin-status{overflow-wrap:anywhere;line-height:1.45;color:var(--lu-muted);margin:0 0 12px}
-      @media(min-width:600px){.admin-sheet{margin:auto}}
-      .power-sheet{width:min(calc(100% - 16px),460px);max-height:90dvh;overflow:auto;padding:var(--lu-padding) var(--lu-padding) max(var(--lu-padding),env(safe-area-inset-bottom))}
-      .power-sheet header{font-size:18px;margin-bottom:8px}
-      .power-sheet .brief-block{margin-top:16px}
-      .power-sheet h3{font-size:var(--lu-detail-size);font-weight:600;letter-spacing:.045em;color:var(--lu-muted);margin:0 0 8px}
+
       .power-sheet .hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:var(--lu-segment-gap,var(--lu-spacing));padding:var(--lu-segment-padding,var(--lu-padding))}
       .power-sheet .hero-battery{height:102px;display:grid;place-items:center;position:relative}
       .power-sheet .hero:has(.hero-battery):not(:has(.hero-net)),.power-sheet .hero:has(.hero-net):not(:has(.hero-battery)){grid-template-columns:1fr}
       .power-sheet .hero-battery svg{width:100%;height:100%;overflow:visible}
-      .power-sheet .hero-battery .soc{position:absolute;--lu-primary-size:clamp(20px,7vw,calc(var(--lu-font-size) * 1.21));font-weight:600;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+      .power-sheet .hero-battery .soc{position:absolute;--lu-primary-size:clamp(20px,7vw,calc(var(--lu-font-size) * 1.21));font-weight:var(--lu-font-weight);letter-spacing:-.04em;font-variant-numeric:tabular-nums}
       .power-sheet .hero-net{text-align:center;min-width:0}
       .power-sheet .hero-net strong{display:block;--lu-primary-size:clamp(20px,6.7vw,calc(var(--lu-font-size) * 1.21));font-weight:var(--lu-font-weight);letter-spacing:-.035em;font-variant-numeric:tabular-nums;white-space:nowrap}
       .power-sheet .hero-net small,.power-sheet .hero-meta{color:var(--lu-muted);font-size:var(--lu-detail-size)}
       .power-sheet .hero-net svg{width:var(--lu-icon-size);height:var(--lu-icon-size)}
       .power-sheet .hero-meta{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px;padding-top:8px;border-top:1px solid #ffffff15;font-variant-numeric:tabular-nums}
       .power-sheet .hero-meta>span{display:flex;align-items:baseline;justify-content:space-between;gap:4px;flex-wrap:wrap}
-      .power-sheet .hero-meta strong{color:var(--lu-text);font-weight:600;white-space:nowrap}
+      .power-sheet .hero-meta strong{white-space:nowrap}
       .power-sheet .source-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(84px,1fr));gap:var(--lu-segment-gap,8px)}
-      .power-sheet .source-tile{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0;padding:var(--lu-segment-padding,12px) 5px;border-radius:var(--lu-segment-radius,var(--lu-control-radius))}
+      .power-sheet .source-tile{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0;padding:var(--lu-segment-padding,12px) 5px}
       .power-sheet .source-tile svg{width:var(--lu-icon-size);height:var(--lu-icon-size);color:var(--tone)}
       .power-sheet .source-tile strong{font-weight:var(--lu-font-weight);white-space:nowrap;font-variant-numeric:tabular-nums}
       .power-sheet .source-tile small{font-size:var(--lu-popup-label-size);color:var(--lu-muted);text-align:center;line-height:1.2}
       .power-sheet .source-tile[data-inactive=true]{opacity:.85}
       .power-sheet .source-tile[data-estimate=true]{border-style:dashed}
-      .power-sheet .brief-energy{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-      .power-sheet .energy-tile{display:flex;gap:8px;align-items:center;padding:10px 8px;background:color-mix(in srgb,var(--lu-base) 25%,transparent);border-radius:var(--lu-control-radius);min-width:0}
+      .power-sheet .brief-energy{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--lu-segment-gap,8px)}
+      .power-sheet .energy-tile{display:flex;gap:8px;align-items:center;padding:10px 8px;min-width:0}
       .power-sheet .energy-tile svg{width:calc(var(--lu-icon-size) * .88);height:calc(var(--lu-icon-size) * .88);flex:none;color:var(--tone,var(--lu-muted))}
       .power-sheet .energy-tile small{display:block;color:var(--lu-muted);font-size:var(--lu-popup-label-size);line-height:1.25}
       .power-sheet .energy-tile strong{display:block;font-weight:var(--lu-font-weight);white-space:nowrap;font-variant-numeric:tabular-nums}
       .power-sheet .brief-energy[data-layout=rows]{display:flex;flex-direction:column;gap:0}
-      .power-sheet .brief-energy[data-layout=rows] .energy-tile{background:none;border-radius:0;padding:8px 2px}
+      .power-sheet .brief-energy[data-layout=rows] .energy-tile{padding:8px 2px}
       .power-sheet .brief-energy[data-layout=rows] .energy-tile>div{display:flex;flex:1;align-items:baseline;justify-content:space-between;gap:8px;min-width:0}
       .power-sheet .brief-energy[data-layout=rows] .energy-tile small{order:-1}
       .power-sheet .condition{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;padding-top:12px;border-top:1px solid #ffffff18}
@@ -125,21 +119,21 @@ export class PublishedLivingUI extends HTMLElement {
     const trigger=node('button','admin-trigger','⋯');trigger.type='button';
     trigger.setAttribute('aria-label','Living UI administration');trigger.setAttribute('aria-haspopup','dialog');
     trigger.title='Administration';footer.append(trigger);
-    const sheet=node('dialog','admin-sheet lu-dialog');this._admin=sheet;sheet.setAttribute('aria-label','Living UI administration');
-    const heading=node('header',null,'Administration');
+    const sheet=node('dialog','admin-sheet lu-dialog');this._admin=sheet;sheet.setAttribute('data-popup-profile','');sheet.setAttribute('data-content-focus','');sheet.setAttribute('aria-label','Living UI administration');
+    const heading=node('header','lu-title','Administration');
     const close=node('button','lu-close');close.append(svg('close'));close.type='button';close.setAttribute('aria-label','Close administration');heading.append(close);
-    this._status=node('p','admin-status','Living UI — loading');this._status.setAttribute('role','status');
-    const refresh=node('button','action lu-material','Refresh design');refresh.type='button';refresh.onclick=()=>this.refresh();
-    const menu=node('button','action lu-material','Open Home Assistant menu');menu.type='button';menu.onclick=()=>{sheet.close();this.dispatchEvent(new CustomEvent('hass-toggle-menu',{bubbles:true,composed:true}));};
-    this._startPageButton=node('button','action lu-material','Make Living UI my start page');this._startPageButton.type='button';this._startPageButton.disabled=true;
-    this._startPageNote=node('p','start-page-note','');this._startPageNote.setAttribute('role','status');
+    this._status=node('p','admin-status lu-status','Living UI — loading');this._status.setAttribute('role','status');
+    const refresh=node('button','action lu-button lu-material','Refresh design');refresh.type='button';refresh.onclick=()=>this.refresh();
+    const menu=node('button','action lu-button lu-material','Open Home Assistant menu');menu.type='button';menu.onclick=()=>{sheet.close();this.dispatchEvent(new CustomEvent('hass-toggle-menu',{bubbles:true,composed:true}));};
+    this._startPageButton=node('button','action lu-button lu-material','Make Living UI my start page');this._startPageButton.type='button';this._startPageButton.disabled=true;
+    this._startPageNote=node('p','start-page-note lu-status','');this._startPageNote.setAttribute('role','status');
     this._startPageButton.onclick=()=>this._saveStartPage();
     trigger.onclick=()=>{if(!sheet.open){sheet.showModal();this._loadStartPage();}};
     close.onclick=()=>sheet.close();
     sheet.onclick=e=>{const r=sheet.getBoundingClientRect();if(e.target===sheet&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))sheet.close();};
     sheet.append(heading,this._status,refresh,this._startPageButton,this._startPageNote,menu);
     const power=node('dialog','admin-sheet power-sheet lu-dialog');this._power=power;power.setAttribute('data-content-focus','');power.setAttribute('data-popup-profile','');power.setAttribute('aria-label','Power brief');
-    const powerHeader=node('header',null,'Power brief');
+    const powerHeader=node('header','lu-title','Power brief');
     const powerClose=node('button','lu-close');powerClose.append(svg('close'));powerClose.type='button';powerClose.setAttribute('aria-label','Close power brief');powerClose.onclick=()=>power.close();powerHeader.append(powerClose);
     this._powerBody=node('div');power.append(powerHeader,this._powerBody);
     power.onclick=e=>{const r=power.getBoundingClientRect();if(e.target===power&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))power.close();};
@@ -203,7 +197,7 @@ export class PublishedLivingUI extends HTMLElement {
     const root=this._powerBody;root.replaceChildren();
     const node=(tag,cls,value)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(value!==undefined)e.textContent=value;return e;};
     const fmt=(v,u,p=0)=>v.toFixed(p)+' '+u;
-    const block=(label)=>{const b=node('section','brief-block');b.append(node('h3',null,label));root.append(b);return b;};
+    const block=(label)=>{const b=node('section','brief-block lu-section');b.append(node('h3','lu-section-title',label));root.append(b);return b;};
     const hero=node('div','hero lu-material lu-segment');hero.dataset.variant='hero';
     if(d.soc!==null){
       const gauge=node('div','hero-battery');
@@ -217,7 +211,7 @@ export class PublishedLivingUI extends HTMLElement {
     }
     if(d.net!==null){const n=node('div','hero-net'+(d.net>0?' positive':''));n.append(svg(d.net>0?'up':d.net<0?'down':'idle'),node('strong','lu-primary-value',(d.net>0?'+':'')+fmt(d.net,'W')),node('small','lu-label',d.net>0?'Charging':d.net<0?'Discharging':'Idle'));hero.append(n);}
     const meta=node('div','hero-meta');
-    for(const [v,u,p,label] of [[d.energy,'kWh',2,'Remaining'],[d.capacity,'Ah',0,'Capacity'],[d.voltage,'V',1,'Voltage'],[d.current,'A',1,'Current']])if(v!==null){const metric=node('span');metric.append(node('span',null,label),node('strong',null,fmt(v,u,p)));meta.append(metric);}
+    for(const [v,u,p,label] of [[d.energy,'kWh',2,'Remaining'],[d.capacity,'Ah',0,'Capacity'],[d.voltage,'V',1,'Voltage'],[d.current,'A',1,'Current']])if(v!==null){const metric=node('span');metric.append(node('span','lu-label',label),node('strong','lu-secondary-value',fmt(v,u,p)));meta.append(metric);}
     if(meta.childNodes.length)hero.append(meta);
     if(hero.childNodes.length)root.append(hero);
     const sourceTiles=d.sources.filter(s=>s.value!==null).map(s=>({...s,estimate:false}));
@@ -232,17 +226,17 @@ export class PublishedLivingUI extends HTMLElement {
         grid.append(tile);
       }
       b.append(grid);
-      if(d.shoreEstimate!==null)b.append(node('p','brief-note','Estimate from unexplained battery gain; not metered input.'));
+      if(d.shoreEstimate!==null)b.append(node('p','brief-note lu-label','Estimate from unexplained battery gain; not metered input.'));
       if(d.load!==null)b.append(node('p','brief-note','House load ~'+fmt(d.load,'W')+' · '+fmt(d.total,'W')+' input'));
     }
     const metrics=(label,items)=>{
       const valid=items.filter(x=>x[1]!==null);if(!valid.length)return;
       const section=block(label),tiles=node('div','brief-energy');tiles.dataset.layout=label==='Today'?(this._powerEnergyLayout??'rows'):'tiles';
-      for(const [name,value,icon,tone] of valid){const tile=node('div','energy-tile'),content=node('div');tile.style.setProperty('--tone',tone);content.append(node('strong','lu-value',fmt(value,'kWh',2)),node('small','lu-label',name));tile.append(svg(icon),content);tiles.append(tile);}section.append(tiles);
+      for(const [name,value,icon,tone] of valid){const tile=node('div','energy-tile lu-metric'),content=node('div');tile.dataset.surface=tiles.dataset.layout==='rows'?'plain':'soft';tile.style.setProperty('--tone',tone);content.append(node('strong','lu-value',fmt(value,'kWh',2)),node('small','lu-label',name));tile.append(svg(icon),content);tiles.append(tile);}section.append(tiles);
     };
     metrics('Today', [['Charged',d.chargeToday,'up','var(--lu-role-charging)'],['Discharged',d.dischargeToday,'down','var(--lu-role-reserve)'],['Solar',d.solarToday,'sun','var(--lu-role-light)'],['Alternator',d.alternatorToday>0?d.alternatorToday:null,'car','var(--lu-role-reserve)'],['Shore',d.shoreToday,'plug','var(--lu-role-charging)']]);
     metrics('Solar outlook',[['Today remaining',d.solarRemaining,'sun','var(--lu-role-light)'],['Tomorrow',d.solarTomorrow,'calendar','var(--lu-role-light)']]);
-    const condition=node('div','condition brief-block');
+    const condition=node('div','condition brief-block lu-section');
     const chip=(icon,value,label,tone)=>{const el=node('span','condition-chip lu-status');el.title=label;el.setAttribute('aria-label',label+': '+value);if(tone)el.style.setProperty('--tone',tone);el.append(svg(icon),node('span',null,value));condition.append(el);};
     if(d.temperature!==null)chip('thermometer',fmt(d.temperature,d.temperatureUnit??'',1),'Battery temperature');
     if(d.cellDelta!==null)chip('cells',fmt(d.cellDelta,'mV'),'Cell voltage difference');
