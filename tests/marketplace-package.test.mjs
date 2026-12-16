@@ -13,7 +13,7 @@ test('Marketplace distribution is self-contained and isolates its element names'
   const manifest=JSON.parse(read(dir+'manifest.json'));
   assert.equal(manifest.domain,'living_ui_publish');
   assert.equal(manifest.config_flow,true);
-  assert.equal(manifest.version,'0.1.24');
+  assert.equal(manifest.version,'0.1.25');
   assert.equal(JSON.parse(read(base+'hacs.json')).homeassistant,'2026.12.0');
   assert.deepEqual(JSON.parse(read(dir+'strings.json')),JSON.parse(read(dir+'translations/en.json')));
   assert.ok(JSON.parse(read(dir+'design.schema.json')).properties.cards);
@@ -137,5 +137,9 @@ test('Marketplace distribution is self-contained and isolates its element names'
   assert.ok(read(dir+'__init__.py').includes("?v="+manifest.version));
   assert.ok(read(dir+'__init__.py').includes('async_register_panel'));
   assert.ok(read(dir+'__init__.py').includes('require_admin=True'));
+  assert.ok(read(dir+'__init__.py').includes("sidebar_title='Mobile Dashboard'"));
+  assert.ok(read(dir+'__init__.py').includes('PANEL = "living-ui-beta"'));
+  assert.ok(js.includes("const START_PANEL = 'living-ui-beta'"));
+  assert.ok(js.includes('Make Mobile Dashboard my start page'));
   execFileSync(process.execPath,['--check',dir+'panel.js'],{cwd:root});
 });
