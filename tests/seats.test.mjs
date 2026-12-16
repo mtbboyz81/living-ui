@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {seatState,cardErrors,dependencies,designErrors,toDashboard,defaultTheme} from '../src/model.mjs';
+import {seatState,seatIntent,cardErrors,dependencies,designErrors,toDashboard,defaultTheme} from '../src/model.mjs';
 const request={heat:'number.heat',vent:'number.vent',step:2,source:'request'};
 const feedback={heat:'sensor.heat',vent:'sensor.vent',heatFresh:'binary_sensor.heating',ventFresh:'binary_sensor.ventilation',target:'number.target',fault:'binary_sensor.fault',source:'feedback'};
 const states=(c,h,v)=>({[c.heat]:{state:String(h)},[c.vent]:{state:String(v)}});
@@ -40,4 +40,25 @@ test('six-seat map validates, exports without actions and tracks only bound enti
   assert.ok(cardErrors({...c,tap:{action:'more-info'}}).length);
   assert.ok(cardErrors({...c,seats:{thirdRight:{...feedback,step:0}}}).length);
   assert.ok(cardErrors({...c,seats:{driver:{...request,heat:'bad id'}}}).length);
+});
+
+const num=(v,min,max,step)=>({state:String(v),attributes:{min,max,step}});
+test('Audi comfort intent steps through off, never simultaneously enables both channels',()=>{
+ const state=(h,v)=>({[request.heat]:num(h,0,6,2),[request.vent]:num(v,0,6,2)});
+ assert.deepEqual(seatIntent(request,state(0,0),'warmer'),{level:1,commands:[{entity_id:request.heat,value:2}]});
+ assert.deepEqual(seatIntent(request,state(2,0),'colder'),{level:0,commands:[{entity_id:request.heat,value:0}]});
+ assert.deepEqual(seatIntent(request,state(0,0),'colder'),{level:-1,commands:[{entity_id:request.vent,value:2}]});
+ assert.equal(seatIntent(request,state(6,0),'warmer'),null);
+ assert.equal(seatIntent(request,state(2,2),'warmer'),null);
+ assert.deepEqual(seatIntent(request,state(2,2),'off').commands,[{entity_id:request.heat,value:0},{entity_id:request.vent,value:0}]);
+ assert.equal(seatIntent(request,{...state(0,0),[request.vent]:num(0,0,6,1)},'warmer'),null);
+});
+test('BMW uses actual feedback when known, target otherwise, and refuses faults',()=>{
+ const s={...fresh,[feedback.target]:num(-2,-3,3,1)};
+ assert.deepEqual(seatIntent(feedback,s,'warmer'),{level:1,commands:[{entity_id:feedback.target,value:1}]});
+ const missing={...s,[feedback.heatFresh]:{state:'off'},[feedback.ventFresh]:{state:'off'}};
+ assert.equal(seatIntent(feedback,missing,'warmer').level,-1);
+ assert.equal(seatIntent(feedback,missing,'off').level,0);
+ assert.equal(seatIntent(feedback,{...s,[feedback.fault]:{state:'on'}},'warmer'),null);
+ assert.equal(seatIntent(undefined,s,'warmer'),null);
 });
