@@ -13,7 +13,7 @@ test('Marketplace distribution is self-contained and isolates its element names'
   const manifest=JSON.parse(read(dir+'manifest.json'));
   assert.equal(manifest.domain,'living_ui_publish');
   assert.equal(manifest.config_flow,true);
-  assert.equal(manifest.version,'0.1.16');
+  assert.equal(manifest.version,'0.1.17');
   assert.equal(JSON.parse(read(base+'hacs.json')).homeassistant,'2026.12.0');
   assert.deepEqual(JSON.parse(read(dir+'strings.json')),JSON.parse(read(dir+'translations/en.json')));
   assert.ok(JSON.parse(read(dir+'design.schema.json')).properties.cards);
@@ -26,7 +26,7 @@ test('Marketplace distribution is self-contained and isolates its element names'
   assert.ok(js.includes("node('button','admin-trigger','⋯')"));
   assert.ok(js.includes("node('dialog','admin-sheet lu-dialog')"));
   assert.ok(!js.includes("toolbar.append("));
-  assert.ok(js.includes('REFRESH_INTERVAL = 30_000'));
+  assert.ok(js.includes('REFRESH_INTERVAL = 5_000'));
   assert.ok(js.includes("dialog[open], :active"));
   assert.ok(js.includes('clearInterval(this._timer)'));
   assert.ok(js.includes('floorplanWidth('));
@@ -44,7 +44,7 @@ test('Marketplace distribution is self-contained and isolates its element names'
   assert.ok(js.includes(':host([data-cabin-floorplan]) .seat-header{display:none}'));
   assert.ok(js.includes('No controller binding has been configured for this seat.'));
   assert.ok(js.includes('derivePowerBrief('));
-  assert.ok(js.includes('.lu-dialog[data-content-focus]{--lu-content-texture-strength:.35}'));
+  assert.ok(js.includes('.lu-dialog[data-content-focus]{--lu-content-texture-strength:var(--lu-detail-texture-strength,.35)}'));
   assert.ok(js.includes('calc(var(--lu-material-texture-opacity) * var(--lu-content-texture-strength,1))'));
   assert.ok(js.includes("power.setAttribute('data-content-focus','')"));
   assert.ok(js.includes("sheet.setAttribute('data-content-focus','')"));
@@ -54,9 +54,9 @@ test('Marketplace distribution is self-contained and isolates its element names'
   assert.ok(js.includes('if(!force&&sig===this._sheetSignature)return;'));
   assert.ok(js.includes('if(this._sent!==null&&!d.commandPending&&d.target!==null'));
   assert.ok(js.includes('precondition-control'));
-  assert.ok(js.includes('width:max(48px,18cqw);height:44px'));
+  assert.ok(js.includes('width:max(48px,var(--lu-precondition-width));height:44px'));
   assert.ok(js.includes('.precondition-control[data-mode=idle]:not(:disabled) .precondition-face'));
-  assert.ok(js.includes('.precondition-control[data-mode=idle]:not(:disabled) svg path{stroke-width:2}'));
+  assert.ok(js.includes('.precondition-control[data-mode=idle]:not(:disabled) svg path{stroke-width:var(--lu-precondition-idle-stroke)}'));
   assert.ok(js.includes('.precondition-control:disabled[data-mode=idle]{opacity:.5}'));
   assert.ok(js.includes("callService('script','turn_on',{entity_id,variables:{request}})"));
   assert.ok(js.includes('prepButton.hidden=!d.visible'));
@@ -84,6 +84,11 @@ test('Marketplace distribution is self-contained and isolates its element names'
   assert.ok(js.includes('Solar outlook'));
   assert.ok(js.includes("e.stopPropagation();this._powerSignature=null"));
   assert.ok(read(dir+'__init__.py').includes('configure_power_brief'));
+  assert.ok(read(dir+'__init__.py').includes('"patch_beta_appearance", edit_appearance'));
+  assert.ok(read(dir+'__init__.py').includes('"read_beta_design", read_design'));
+  assert.ok(read(dir+'services.yaml').includes('patch_beta_appearance:'));
+  assert.ok(js.includes('top:max(22px,min(var(--lu-precondition-y),calc(12.6% - 22px)))'));
+  assert.ok(js.includes('theme.preconditionIdleIcon'));
   assert.ok(read(dir+'services.yaml').includes('configure_power_brief:'));
   assert.ok(js.includes('.finish::after'));
   assert.ok(js.includes('var(--lu-bevel,none)'));
