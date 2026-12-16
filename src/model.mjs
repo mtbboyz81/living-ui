@@ -177,3 +177,18 @@ export function climateState(c,states){
  return {mode,current,target,min,max,step,activity,adjustable,statusLabel,commandPending:a.command_pending===true};
 }
 export function nextSetpoint(d,value,direction){if(!d.adjustable||!Number.isFinite(value)||![-1,1].includes(direction))return null;return Number(Math.min(d.max,Math.max(d.min,d.min+Math.round((value-d.min)/d.step+direction)*d.step)).toFixed(6));}
+
+// Only explicit, supported climate modes; no inferred activity or fan commands.
+export function climateModeIntent(c,states,mode){
+ const e=states?.[c.climateEntity],a=e?.attributes;
+ if(!e||['unknown','unavailable'].includes(e.state)||a?.state_fresh===false||a?.command_pending===true||!['heat','cool','off'].includes(mode)||!Array.isArray(a?.hvac_modes)||!a.hvac_modes.includes(mode)||e.state===mode)return null;
+ return {entity_id:c.climateEntity,hvac_mode:mode};
+}
+export function climateOutside(states,unit){
+ // Home weather is not a vehicle-mounted sensor or a location-aware reading.
+ const w=states?.['weather.home'],a=w?.attributes;
+ if(!w||['unknown','unavailable'].includes(w.state)||!['°F','°C'].includes(a?.temperature_unit)||!['°F','°C'].includes(unit))return null;
+ const v=numeric({ok:a.temperature!=null,raw:a.temperature});
+ if(v===null)return null;
+ return a.temperature_unit===unit?v:unit==='°F'?v*9/5+32:(v-32)*5/9;
+}
