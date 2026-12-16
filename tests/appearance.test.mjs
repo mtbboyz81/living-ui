@@ -74,3 +74,11 @@ test('popup profile is independently editable and preserves floor-plan parameter
  assert.ok(sharedMaterialCSS.includes('env(safe-area-inset-bottom)'));
  assert.ok(sharedMaterialCSS.includes('border-radius:var(--lu-popup-radius)'));
 });
+
+test('popup segments retain shared texture and adjustable ambient material',()=>{
+ assert.equal(mergeTheme().popupAmbientStyle,'segments');
+ assert.equal(resolve()['--lu-popup-segment-texture-strength'],.5);
+ assert.equal(resolve({},patchAppearance({}, {popupSegmentTextureStrength:.75,popupAmbientStyle:'plain'}))['--lu-popup-segment-texture-strength'],.75);
+ assert.throws(()=>patchAppearance({}, {popupSegmentTextureStrength:2}));
+ assert.throws(()=>patchAppearance({}, {popupAmbientStyle:'unknown'}));
+});
