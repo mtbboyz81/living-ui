@@ -79,3 +79,6 @@ Power, climate and seat popups use shared popup, segment, button, selected-state
 
 ## Popup material parity (0.1.23)
 Fixes a CSS inheritance discrepancy between the power dialog (direct theme) and climate/seat dialogs (inherited theme). All common-profile popups use the same editable recessed bevel, reflection and shadow. `popupBevelStrength` is independently adjustable. The existing saved theme values and equipment behavior are preserved; the power popup now actually honors the popup profile settings.
+
+## Unified popup appearance (0.1.24)
+All four popup types adopt the shared frame, typography and control states. Removed legacy seat selection and per-dialog frame styles; matched bevel radius to actual face geometry. Existing data stays intact. New editable fields cover frame size, spacing, close control, typography, disabled opacity, soft metrics and a separately scoped preconditioning shadow. Seat artwork and hardware behavior remain separate. Actual iOS rendering still requires acceptance.
