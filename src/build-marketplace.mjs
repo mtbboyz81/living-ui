@@ -19,9 +19,7 @@ const isolated=renderer.replace(legacyRegistration,"if(!customElements.get('livi
 const panel=get('src/published-interface.mjs').replace(/^import .*?;\n/m,'')
   .replaceAll("'living-ui'","'living-ui-beta-card'")
   .replaceAll("'living-ui-published'","'living-ui-beta-panel'")
-  .replace("toolbar.append(this._status,refresh);",`const menu=document.createElement('button');menu.type='button';menu.setAttribute('aria-label','Open Home Assistant menu');menu.textContent='☰';menu.onclick=()=>this.dispatchEvent(new CustomEvent('hass-toggle-menu',{bubbles:true,composed:true}));toolbar.append(menu,this._status,refresh);`)
-  .replace("    this._hass=hass;","    this._hass=hass;")
-  .replace("if(!response.release){this._status.textContent='Living UI Beta — no published design';return;}","if(!response.release){this._grid.replaceChildren();this._children=[];this._installed=null;this._status.textContent='Living UI Beta — no published design';return;}");
+  ;
 fs.writeFileSync(new URL('panel.js',integration),isolated+'\n'+panel);
 for(const name of ['README.md','hacs.json'])fs.copyFileSync(new URL('marketplace/'+name,root),new URL(name,target));
 console.log('Marketplace distribution built: dist/marketplace/');
