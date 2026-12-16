@@ -15,7 +15,7 @@ export function spatialPlacement(slot,width){
   if(slot==='dashboard')return {region:'dashboard'};
   const [x,y]=spatialSlots[slot];return {region:'floor',x:x/360*100,y:y/634*100};
 }
-export const defaultTheme = { palette, material:'glass', texture:'topographic', texturePlacement:'fill', textureOpacity:0.13, textureScale:1, opacity:0.72, fillOpacity:0.66, radius:16, edgeWidth:1, edgeGlow:0.12, depth:'inset', shadow:0.45, highlight:0.20, density:'standard', fontSize:28, fontWeight:550, padding:14, detailTextureStrength:.35, iconScale:1, iconStroke:1.65, preconditionX:50, preconditionY:8.05, preconditionWidth:18, preconditionHeight:10, preconditionIconScale:1, preconditionIdleContrast:.85, preconditionEdgeContrast:.25, preconditionFaceLift:.16, preconditionIdleStroke:2, preconditionIdleIcon:'thermometer', preconditionSlot:'console-3', seatIdleTint:.18, seatSelectedTint:.30, seatBorderMode:'selected-only' };
+export const defaultTheme = { palette, material:'glass', texture:'topographic', texturePlacement:'fill', textureOpacity:0.13, textureScale:1, opacity:0.72, fillOpacity:0.66, radius:16, edgeWidth:1, edgeGlow:0.12, depth:'inset', shadow:0.45, highlight:0.20, density:'standard', fontSize:28, fontWeight:550, padding:14, detailTextureStrength:.16, iconScale:1, iconStroke:1.65, preconditionX:50, preconditionY:8.05, preconditionWidth:18, preconditionHeight:10, preconditionIconScale:1, preconditionIdleContrast:.85, preconditionEdgeContrast:.25, preconditionFaceLift:.16, preconditionIdleStroke:2, preconditionIdleIcon:'thermometer', preconditionSlot:'console-3', seatIdleTint:.18, seatSelectedTint:.30, seatBorderMode:'selected-only', popupLabelSize:14, popupTitleSize:19, popupValueSize:19, popupEdgeWidth:1.25, popupEdgeContrast:.32, popupRadius:20, popupHighlightStrength:.45, popupShadowStrength:.55, popupBottomGap:12, popupClimateIdleTint:.18, popupClimateSelectedTint:.30, popupPowerEnergyLayout:'rows' };
 export const presets = {
   'Smoked glass': defaultTheme,
   'Brushed titanium': {...defaultTheme,material:'metal',texture:'brushed',opacity:1,depth:'raised',palette:{...palette,surface:'#505d68',reserve:'#95a9b5'},highlight:0.32},
@@ -29,7 +29,7 @@ const str={type:'string',minLength:1,maxLength:180};
 const color={type:'string',pattern:'^#[0-9a-fA-F]{6}$'};
 const obj=(properties,required=[])=>({type:'object',properties,required,additionalProperties:false});
 const paletteSchema=obj(Object.fromEntries(Object.keys(palette).map(k=>[k,color])));
-export const themeSchema=obj({palette:paletteSchema,material:enumOf('glass','metal','matte'),texture:enumOf('none','topographic','brushed','grain','weave','frosted'),texturePlacement:enumOf('fill','background','both'),textureOpacity:num(0,0.5),textureScale:num(0.5,3),opacity:num(0.2,1),fillOpacity:num(0.15,1),radius:num(0,40),edgeWidth:num(0,4),edgeGlow:num(0,0.5),depth:enumOf('flat','raised','inset'),shadow:num(0,1),highlight:num(0,0.5),density:enumOf('compact','standard','large'),fontSize:num(14,40),fontWeight:num(400,800),padding:num(4,24),detailTextureStrength:num(0,1),iconScale:num(.75,1.5),iconStroke:num(1,3),preconditionX:num(35,65),preconditionY:num(5,10),preconditionWidth:num(12,24),preconditionHeight:num(7,14),preconditionIconScale:num(.75,1.5),preconditionIdleContrast:num(0,1),preconditionEdgeContrast:num(0,1),preconditionFaceLift:num(0,.5),preconditionIdleStroke:num(1,3),preconditionIdleIcon:enumOf('thermometer','power','calendar'),preconditionSlot:enumOf('dashboard',...Object.keys(spatialSlots)),seatIdleTint:num(0,.5),seatSelectedTint:num(0,.65),seatBorderMode:enumOf('selected-only','all')});
+export const themeSchema=obj({palette:paletteSchema,material:enumOf('glass','metal','matte'),texture:enumOf('none','topographic','brushed','grain','weave','frosted'),texturePlacement:enumOf('fill','background','both'),textureOpacity:num(0,0.5),textureScale:num(0.5,3),opacity:num(0.2,1),fillOpacity:num(0.15,1),radius:num(0,40),edgeWidth:num(0,4),edgeGlow:num(0,0.5),depth:enumOf('flat','raised','inset'),shadow:num(0,1),highlight:num(0,0.5),density:enumOf('compact','standard','large'),fontSize:num(14,40),fontWeight:num(400,800),padding:num(4,24),detailTextureStrength:num(0,1),iconScale:num(.75,1.5),iconStroke:num(1,3),preconditionX:num(35,65),preconditionY:num(5,10),preconditionWidth:num(12,24),preconditionHeight:num(7,14),preconditionIconScale:num(.75,1.5),preconditionIdleContrast:num(0,1),preconditionEdgeContrast:num(0,1),preconditionFaceLift:num(0,.5),preconditionIdleStroke:num(1,3),preconditionIdleIcon:enumOf('thermometer','power','calendar'),preconditionSlot:enumOf('dashboard',...Object.keys(spatialSlots)),seatIdleTint:num(0,.5),seatSelectedTint:num(0,.65),seatBorderMode:enumOf('selected-only','all'),popupLabelSize:num(12,20),popupTitleSize:num(16,26),popupValueSize:num(16,28),popupEdgeWidth:num(.5,3),popupEdgeContrast:num(.1,.8),popupRadius:num(8,32),popupHighlightStrength:num(0,1),popupShadowStrength:num(0,1),popupBottomGap:num(4,24),popupClimateIdleTint:num(0,.5),popupClimateSelectedTint:num(0,.65),popupPowerEnergyLayout:enumOf('rows','tiles')});
 const binding=obj({entity:{type:'string',pattern:'^[a-z_][a-z0-9_]*\\.[a-z0-9_]+$'},attribute:str},['entity']);
 const action=obj({action:enumOf('none','more-info','navigate'),entity:binding.properties.entity,path:{type:'string',pattern:'^(#[-a-zA-Z0-9_]+|/[a-zA-Z0-9_/#.-]*)$'}},['action']);
 const hotspot=obj({id:str,label:str,x:num(0,100),y:num(0,100),binding,kind:enumOf('dot','chip'),role:enumOf('active','heating','cooling','light','charging'),tap:action},['id','label','x','y','binding']);
@@ -234,7 +234,7 @@ function hueOffset(color,baseline){
  const hue=hex=>{const [r,g,b]=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255),max=Math.max(r,g,b),min=Math.min(r,g,b),d=max-min;if(!d)return 0;return 60*(max===r?(g-b)/d:max===g?2+(b-r)/d:4+(r-g)/d);};
  return hue(color)-hue(baseline);
 }
-export function themeVars(el,t){const p=t.palette;const set=(k,v)=>el.style.setProperty('--lu-'+k,v);for(const [key,value] of Object.entries(p))set('role-'+key,value);for(const [k,v] of Object.entries({'icon-size':Math.max(12,Math.min(40,Math.max(16,Math.min(32,t.fontSize*.86))*t.iconScale))+'px','icon-stroke':t.iconStroke,'detail-texture-strength':t.detailTextureStrength,'seat-idle-tint':t.seatIdleTint*100+'%','seat-selected-tint':t.seatSelectedTint*100+'%','precondition-x':t.preconditionX+'%','precondition-y':t.preconditionY+'%','precondition-width':t.preconditionWidth+'cqw','precondition-height':t.preconditionHeight+'cqw','precondition-icon-min':16*t.preconditionIconScale*t.iconScale+'px','precondition-icon-size':6*t.preconditionIconScale*t.iconScale+'cqw','precondition-icon-max':24*t.preconditionIconScale*t.iconScale+'px','precondition-idle-contrast':t.preconditionIdleContrast*100+'%','precondition-edge-contrast':t.preconditionEdgeContrast*100+'%','precondition-face-lift':t.preconditionFaceLift*100+'%','precondition-idle-stroke':t.preconditionIdleStroke,'detail-size':Math.max(11,Math.round(t.fontSize*.43))+'px','control-radius':Math.max(4,t.radius*.65)+'px','dialog-radius':Math.max(0,t.radius*1.5)+'px','spacing':Math.max(6,Math.round(t.padding*.8))+'px','material-edge':p.reserve,'shell':'color-mix(in srgb, '+p.surface+' 28%, '+p.background+')','material-texture-opacity':t.textureOpacity,'heat-art-hue':hueOffset(p.heating,'#ff8859')+'deg','vent-art-hue':hueOffset(p.cooling,'#74d0ff')+'deg',bg:p.background,base:p.surface,text:p.text,muted:p.muted,opacity:t.opacity,'fill-opacity':t.fillOpacity,radius:t.radius+'px','edge-width':t.edgeWidth+'px','texture-opacity':t.textureOpacity,'bg-texture-opacity':t.texturePlacement==='background'||t.texturePlacement==='both'?t.textureOpacity:0,'fill-texture-opacity':t.texturePlacement==='background'?0:t.textureOpacity,texture:textures[t.texture],'texture-size':(t.texture==='topographic'?400:t.texture==='brushed'?8:8)*t.textureScale+'px auto',height:({compact:48,standard:64,large:88})[t.density]+'px','font-size':t.fontSize+'px','font-weight':t.fontWeight,padding:t.padding+'px',highlight:`rgba(255,255,255,${t.highlight*(t.material==='matte'?.45:t.material==='metal'?1.1:1)})`,shadow:t.depth==='raised'?`0 5px 10px rgba(0,0,0,${t.shadow})`:'none',bevel:t.depth==='inset'?[`inset 0 ${2+4*t.shadow}px ${1+2*t.shadow}px rgba(0,0,0,${.35+.45*t.shadow})`,`inset ${1+2*t.shadow}px 0 2px rgba(0,0,0,${.2+.25*t.shadow})`,`inset 0 -${2+3*t.shadow}px 2px rgba(255,255,255,${.06+.55*t.highlight})`,`inset -${1+2*t.shadow}px 0 2px rgba(255,255,255,${.03+.3*t.highlight})`,`inset 0 0 0 1px rgba(255,255,255,${.08+.25*t.highlight})`].join(','):'none',inset:t.depth==='inset'?`inset 0 3px 7px rgba(0,0,0,${t.shadow}),inset 0 -1px 0 #ffffff1a`:'none'}))set(k,v);}
+export function themeVars(el,t){const p=t.palette;const set=(k,v)=>el.style.setProperty('--lu-'+k,v);for(const [key,value] of Object.entries(p))set('role-'+key,value);for(const [k,v] of Object.entries({'icon-size':Math.max(12,Math.min(40,Math.max(16,Math.min(32,t.fontSize*.86))*t.iconScale))+'px','icon-stroke':t.iconStroke,'detail-texture-strength':t.detailTextureStrength,'popup-label-size':t.popupLabelSize+'px','popup-title-size':t.popupTitleSize+'px','popup-value-size':t.popupValueSize+'px','popup-edge-width':t.popupEdgeWidth+'px','popup-edge-contrast':t.popupEdgeContrast*100+'%','popup-radius':t.popupRadius+'px','popup-highlight':`rgba(255,255,255,${t.highlight*t.popupHighlightStrength*(t.material==='matte'?.45:t.material==='metal'?1.1:1)})`,'popup-inset':`inset 0 2px 5px rgba(0,0,0,${t.shadow*t.popupShadowStrength})`,'popup-bottom-gap':t.popupBottomGap+'px','popup-climate-idle-tint':t.popupClimateIdleTint*100+'%','popup-climate-selected-tint':t.popupClimateSelectedTint*100+'%','seat-idle-tint':t.seatIdleTint*100+'%','seat-selected-tint':t.seatSelectedTint*100+'%','precondition-x':t.preconditionX+'%','precondition-y':t.preconditionY+'%','precondition-width':t.preconditionWidth+'cqw','precondition-height':t.preconditionHeight+'cqw','precondition-icon-min':16*t.preconditionIconScale*t.iconScale+'px','precondition-icon-size':6*t.preconditionIconScale*t.iconScale+'cqw','precondition-icon-max':24*t.preconditionIconScale*t.iconScale+'px','precondition-idle-contrast':t.preconditionIdleContrast*100+'%','precondition-edge-contrast':t.preconditionEdgeContrast*100+'%','precondition-face-lift':t.preconditionFaceLift*100+'%','precondition-idle-stroke':t.preconditionIdleStroke,'detail-size':Math.max(11,Math.round(t.fontSize*.43))+'px','control-radius':Math.max(4,t.radius*.65)+'px','dialog-radius':Math.max(0,t.radius*1.5)+'px','spacing':Math.max(6,Math.round(t.padding*.8))+'px','material-edge':p.reserve,'shell':'color-mix(in srgb, '+p.surface+' 28%, '+p.background+')','material-texture-opacity':t.textureOpacity,'heat-art-hue':hueOffset(p.heating,'#ff8859')+'deg','vent-art-hue':hueOffset(p.cooling,'#74d0ff')+'deg',bg:p.background,base:p.surface,text:p.text,muted:p.muted,opacity:t.opacity,'fill-opacity':t.fillOpacity,radius:t.radius+'px','edge-width':t.edgeWidth+'px','texture-opacity':t.textureOpacity,'bg-texture-opacity':t.texturePlacement==='background'||t.texturePlacement==='both'?t.textureOpacity:0,'fill-texture-opacity':t.texturePlacement==='background'?0:t.textureOpacity,texture:textures[t.texture],'texture-size':(t.texture==='topographic'?400:t.texture==='brushed'?8:8)*t.textureScale+'px auto',height:({compact:48,standard:64,large:88})[t.density]+'px','font-size':t.fontSize+'px','font-weight':t.fontWeight,padding:t.padding+'px',highlight:`rgba(255,255,255,${t.highlight*(t.material==='matte'?.45:t.material==='metal'?1.1:1)})`,shadow:t.depth==='raised'?`0 5px 10px rgba(0,0,0,${t.shadow})`:'none',bevel:t.depth==='inset'?[`inset 0 ${2+4*t.shadow}px ${1+2*t.shadow}px rgba(0,0,0,${.35+.45*t.shadow})`,`inset ${1+2*t.shadow}px 0 2px rgba(0,0,0,${.2+.25*t.shadow})`,`inset 0 -${2+3*t.shadow}px 2px rgba(255,255,255,${.06+.55*t.highlight})`,`inset -${1+2*t.shadow}px 0 2px rgba(255,255,255,${.03+.3*t.highlight})`,`inset 0 0 0 1px rgba(255,255,255,${.08+.25*t.highlight})`].join(','):'none',inset:t.depth==='inset'?`inset 0 3px 7px rgba(0,0,0,${t.shadow}),inset 0 -1px 0 #ffffff1a`:'none'}))set(k,v);}
 
 // The same lighting, topology, bevel and semantic roles serve cards and nested surfaces.
 // Unfilled surfaces use the theme texture over their face.
@@ -244,14 +244,21 @@ export const sharedMaterialCSS = `
 .lu-material::before,.lu-dialog::before{content:'';position:absolute;inset:0;border-radius:inherit;z-index:-1;pointer-events:none;background-image:var(--lu-texture);background-size:var(--lu-texture-size);opacity:calc(var(--lu-material-texture-opacity) * var(--lu-content-texture-strength,1))}
 .lu-material::after,.lu-dialog::after{content:'';position:absolute;inset:var(--lu-edge-width);border-radius:max(0px,calc(var(--lu-radius) - var(--lu-edge-width)));pointer-events:none;box-shadow:var(--lu-bevel);background:linear-gradient(180deg,var(--lu-highlight),transparent 46%,#00000012);z-index:-1}
 .lu-icon-path{stroke-width:var(--lu-icon-stroke,1.65)}
-.lu-dialog[data-content-focus]{--lu-content-texture-strength:var(--lu-detail-texture-strength,.35)}
+.lu-dialog[data-content-focus]{--lu-content-texture-strength:var(--lu-detail-texture-strength,.16)}
 .lu-dialog{background:radial-gradient(ellipse at top left,color-mix(in srgb,var(--lu-base) 75%,transparent),transparent 78%),var(--lu-shell);border-radius:var(--lu-dialog-radius) var(--lu-dialog-radius) 0 0;box-shadow:0 -12px 56px #0007,var(--lu-inset);font-family:system-ui,-apple-system,BlinkMacSystemFont,sans-serif}
 .lu-dialog::after{border-radius:max(0px,calc(var(--lu-dialog-radius) - var(--lu-edge-width))) max(0px,calc(var(--lu-dialog-radius) - var(--lu-edge-width))) 0 0}
 .lu-dialog::backdrop{background:color-mix(in srgb,var(--lu-bg) 75%,#0008);backdrop-filter:blur(4px)}
 .lu-dialog .lu-close{width:44px;height:44px;display:grid;place-items:center;border:1px solid color-mix(in srgb,var(--lu-role-muted) 25%,transparent);border-radius:50%;background:color-mix(in srgb,var(--lu-base) 45%,transparent);color:var(--lu-text);padding:0}
 .lu-dialog .lu-close svg{width:var(--lu-icon-size);height:var(--lu-icon-size)}
 .lu-dialog .lu-close:focus-visible{outline:2px solid var(--lu-role-reserve);outline-offset:2px}
-@media(min-width:600px){.lu-dialog{border-radius:var(--lu-dialog-radius)}}
+/* Content popups share an independently adjustable profile; the floor plan stays unchanged. */
+.lu-dialog[data-popup-profile]{--lu-edge-width:var(--lu-popup-edge-width);--lu-detail-size:var(--lu-popup-label-size);--lu-highlight:var(--lu-popup-highlight);--lu-inset:var(--lu-popup-inset);--lu-bevel:none;--lu-content-texture-strength:var(--lu-detail-texture-strength,.16);box-sizing:border-box;border-radius:var(--lu-popup-radius);border:var(--lu-edge-width) solid color-mix(in srgb,var(--lu-role-reserve) var(--lu-popup-edge-contrast),transparent);max-height:calc(100dvh - max(12px,env(safe-area-inset-top)) - var(--lu-popup-bottom-gap) - env(safe-area-inset-bottom));overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;margin:auto auto calc(var(--lu-popup-bottom-gap) + env(safe-area-inset-bottom));padding-bottom:var(--lu-padding)}
+.lu-dialog[data-popup-profile]::after{border-radius:max(0px,calc(var(--lu-popup-radius) - var(--lu-edge-width)))}
+.lu-dialog[data-popup-profile] .lu-material{border-color:color-mix(in srgb,var(--lu-material-edge) var(--lu-popup-edge-contrast),transparent)}
+.lu-dialog[data-popup-profile] .lu-material::before{opacity:calc(var(--lu-material-texture-opacity) * var(--lu-content-texture-strength,.16) * .5)}
+.lu-dialog[data-popup-profile] header{font-size:var(--lu-popup-title-size)}
+.lu-dialog[data-popup-profile] .lu-close{flex:none}
+@media(min-width:600px){.lu-dialog{border-radius:var(--lu-dialog-radius)}.lu-dialog[data-popup-profile]{margin:auto;border-radius:var(--lu-popup-radius)}}
 `;
 
 
@@ -691,25 +698,25 @@ export class LivingUI extends HTMLElement {
 .climate-sheet .set-reading strong{font-size:calc(var(--lu-font-size) * 1.5);font-weight:var(--lu-font-weight);letter-spacing:-.045em;font-variant-numeric:tabular-nums;white-space:nowrap}
 .climate-sheet small{font-size:var(--lu-detail-size);color:var(--lu-muted)}
 .climate-sheet .ambient{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:var(--lu-spacing);margin-top:var(--lu-spacing)}
-.climate-sheet .ambient>div{display:grid;justify-items:center;padding:8px;gap:2px}
+.climate-sheet .ambient>div{display:grid;justify-items:center;padding:8px;gap:2px;text-align:center;min-width:0}
 .climate-sheet .ambient strong{font-size:calc(var(--lu-font-size) * .9);font-weight:var(--lu-font-weight);font-variant-numeric:tabular-nums}
 .climate-sheet [hidden]{display:none!important}
 .climate-sheet .mode-strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--lu-spacing);margin-top:var(--lu-spacing)}
-.climate-sheet .mode-strip button{min-width:0;min-height:60px;border-radius:var(--lu-control-radius);display:grid;justify-items:center;align-content:center;gap:4px;color:var(--lu-muted);font-size:var(--lu-detail-size);padding:6px}
+.climate-sheet .mode-strip button{min-width:0;min-height:60px;border-radius:var(--lu-control-radius);display:grid;justify-items:center;align-content:center;gap:4px;color:var(--mode-tone);--lu-base:color-mix(in srgb,var(--mode-tone) var(--lu-popup-climate-idle-tint),var(--lu-shell));font-size:var(--lu-detail-size);padding:6px}
 .climate-sheet .mode-strip button svg{width:var(--lu-icon-size);height:var(--lu-icon-size)}
-.climate-sheet .mode-strip button[aria-pressed=true]{color:var(--mode-tone);border-color:var(--mode-tone);--lu-base:color-mix(in srgb,var(--mode-tone) 14%,var(--lu-shell))}
+.climate-sheet .mode-strip button[aria-pressed=true]{color:var(--mode-tone);border-color:var(--mode-tone);--lu-base:color-mix(in srgb,var(--mode-tone) var(--lu-popup-climate-selected-tint),var(--lu-shell))}
 .climate-sheet .mode-strip button[data-pending=true]{outline:1px dashed var(--mode-tone);outline-offset:-5px}
 .climate-sheet button:disabled{cursor:default;opacity:.45}.climate-sheet button[aria-pressed=true]:disabled,.climate-sheet button[data-pending=true]:disabled{opacity:1}
 .climate-sheet .climate-notice{color:var(--lu-muted);font-size:var(--lu-detail-size);margin:var(--lu-spacing) 2px 0;text-align:center}
 .climate-sheet .climate-notice:empty{display:none}
 `;root.append(style);
-    const sheet=node('dialog','climate-sheet lu-dialog');this._climateSheet=sheet;sheet.setAttribute('data-content-focus','');sheet.setAttribute('aria-label','Cabin climate');
+    const sheet=node('dialog','climate-sheet lu-dialog');this._climateSheet=sheet;sheet.setAttribute('data-content-focus','');sheet.setAttribute('data-popup-profile','');sheet.setAttribute('aria-label','Cabin climate');
     const heading=node('header',null,'Cabin climate'),close=node('button','lu-close');close.type='button';close.setAttribute('aria-label','Close climate');close.append(svg('close'));close.onclick=()=>sheet.close();heading.append(close);
     const thermostat=node('div','thermostat lu-material'),set=node('div','set-reading');
     this._sheetTarget=node('strong');set.append(this._sheetTarget,node('small',null,'Set temperature'));
     const tempButton=(dir)=>{const b=node('button','lu-material');b.type='button';b.append(svg(dir<0?'down':'up'));b.setAttribute('aria-label',dir<0?'Decrease set temperature':'Increase set temperature');b.onclick=()=>this.adjustClimate(dir);return b;};
     this._sheetDown=tempButton(-1);this._sheetUp=tempButton(1);thermostat.append(this._sheetDown,set,this._sheetUp);
-    const ambient=node('div','ambient'),inside=node('div'),outside=node('div');this._sheetInside=node('strong');this._sheetOutside=node('strong');this._sheetOutsideTile=outside;this._sheetInsideTile=inside;inside.append(this._sheetInside,node('small',null,'Inside'));outside.append(this._sheetOutside,node('small',null,'Outside · home weather'));ambient.append(inside,outside);
+    const ambient=node('div','ambient'),inside=node('div'),outside=node('div');this._sheetInside=node('strong');this._sheetOutside=node('strong');this._sheetOutsideTile=outside;this._sheetInsideTile=inside;inside.append(this._sheetInside,node('small',null,'Inside'));outside.append(this._sheetOutside,node('small',null,'Outside'),node('small','weather-source','Home weather'));ambient.append(inside,outside);
     const strip=node('div','mode-strip');this._modeButtons=new Map();
     for(const [mode,label,icon,role] of [['heat','Heat','flame','heating'],['cool','Cool','snow','cooling'],['off','Off','power','muted']]){
       const b=node('button','lu-material');b.type='button';b.style.setProperty('--mode-tone','var(--lu-role-'+role+')');b.append(svg(icon),node('span',null,label));b.setAttribute('aria-pressed','false');b.onclick=()=>this.requestClimateMode(mode);strip.append(b);this._modeButtons.set(mode,b);
@@ -844,24 +851,30 @@ export class PublishedLivingUI extends HTMLElement {
       .power-sheet .hero-net strong{display:block;font-size:clamp(20px,6.7vw,calc(var(--lu-font-size) * 1.21));font-weight:var(--lu-font-weight);letter-spacing:-.035em;font-variant-numeric:tabular-nums;white-space:nowrap}
       .power-sheet .hero-net small,.power-sheet .hero-meta{color:var(--lu-muted);font-size:var(--lu-detail-size)}
       .power-sheet .hero-net svg{width:var(--lu-icon-size);height:var(--lu-icon-size)}
-      .power-sheet .hero-meta{grid-column:1/-1;display:flex;justify-content:center;flex-wrap:wrap;gap:4px 10px;padding-top:8px;border-top:1px solid #ffffff15;font-variant-numeric:tabular-nums}
+      .power-sheet .hero-meta{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px;padding-top:8px;border-top:1px solid #ffffff15;font-variant-numeric:tabular-nums}
+      .power-sheet .hero-meta>span{display:flex;align-items:baseline;justify-content:space-between;gap:4px;flex-wrap:wrap}
+      .power-sheet .hero-meta strong{color:var(--lu-text);font-weight:600;white-space:nowrap}
       .power-sheet .source-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(84px,1fr));gap:8px}
       .power-sheet .source-tile{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0;padding:12px 5px;border-radius:var(--lu-control-radius)}
       .power-sheet .source-tile svg{width:var(--lu-icon-size);height:var(--lu-icon-size);color:var(--tone)}
-      .power-sheet .source-tile strong{font-size:calc(var(--lu-font-size) * .72);font-weight:var(--lu-font-weight);white-space:nowrap;font-variant-numeric:tabular-nums}
-      .power-sheet .source-tile small{font-size:11px;color:var(--lu-muted);text-align:center;line-height:1.2}
-      .power-sheet .source-tile[data-inactive=true]{opacity:.65}
+      .power-sheet .source-tile strong{font-size:var(--lu-popup-value-size);font-weight:var(--lu-font-weight);white-space:nowrap;font-variant-numeric:tabular-nums}
+      .power-sheet .source-tile small{font-size:var(--lu-popup-label-size);color:var(--lu-muted);text-align:center;line-height:1.2}
+      .power-sheet .source-tile[data-inactive=true]{opacity:.85}
       .power-sheet .source-tile[data-estimate=true]{border-style:dashed}
       .power-sheet .brief-energy{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
       .power-sheet .energy-tile{display:flex;gap:8px;align-items:center;padding:10px 8px;background:color-mix(in srgb,var(--lu-base) 25%,transparent);border-radius:var(--lu-control-radius);min-width:0}
       .power-sheet .energy-tile svg{width:calc(var(--lu-icon-size) * .88);height:calc(var(--lu-icon-size) * .88);flex:none;color:var(--tone,var(--lu-muted))}
-      .power-sheet .energy-tile small{display:block;color:var(--lu-muted);font-size:11px;line-height:1.25}
-      .power-sheet .energy-tile strong{display:block;font-size:18px;font-weight:var(--lu-font-weight);white-space:nowrap;font-variant-numeric:tabular-nums}
+      .power-sheet .energy-tile small{display:block;color:var(--lu-muted);font-size:var(--lu-popup-label-size);line-height:1.25}
+      .power-sheet .energy-tile strong{display:block;font-size:var(--lu-popup-value-size);font-weight:var(--lu-font-weight);white-space:nowrap;font-variant-numeric:tabular-nums}
+      .power-sheet .brief-energy[data-layout=rows]{display:flex;flex-direction:column;gap:0}
+      .power-sheet .brief-energy[data-layout=rows] .energy-tile{background:none;border-radius:0;padding:8px 2px}
+      .power-sheet .brief-energy[data-layout=rows] .energy-tile>div{display:flex;flex:1;align-items:baseline;justify-content:space-between;gap:8px;min-width:0}
+      .power-sheet .brief-energy[data-layout=rows] .energy-tile small{order:-1}
       .power-sheet .condition{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;padding-top:12px;border-top:1px solid #ffffff18}
       .power-sheet .condition-chip{display:flex;align-items:center;gap:5px;font-size:var(--lu-detail-size);color:var(--lu-muted);white-space:nowrap;padding:4px 6px}
       .power-sheet .condition-chip svg{width:calc(var(--lu-icon-size) * .72);height:calc(var(--lu-icon-size) * .72);color:var(--tone,var(--lu-muted))}
       .power-sheet .positive{color:var(--lu-role-charging)}.power-sheet .warning{color:var(--lu-role-warning)}
-      .power-sheet .brief-note{font-size:11px;color:var(--lu-muted);line-height:1.35;margin:6px 2px 0}
+      .power-sheet .brief-note{font-size:var(--lu-popup-label-size);color:var(--lu-muted);line-height:1.35;margin:6px 2px 0}
       .power-sheet .brief-alert{display:flex;gap:6px;align-items:center;font-size:var(--lu-detail-size);color:var(--lu-role-warning);margin-top:8px}
       .power-sheet .brief-alert svg{width:16px;height:16px;flex:none}
     `+sharedMaterialCSS;
@@ -885,7 +898,7 @@ export class PublishedLivingUI extends HTMLElement {
     close.onclick=()=>sheet.close();
     sheet.onclick=e=>{const r=sheet.getBoundingClientRect();if(e.target===sheet&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))sheet.close();};
     sheet.append(heading,this._status,refresh,this._startPageButton,this._startPageNote,menu);
-    const power=node('dialog','admin-sheet power-sheet lu-dialog');this._power=power;power.setAttribute('data-content-focus','');power.setAttribute('aria-label','Power brief');
+    const power=node('dialog','admin-sheet power-sheet lu-dialog');this._power=power;power.setAttribute('data-content-focus','');power.setAttribute('data-popup-profile','');power.setAttribute('aria-label','Power brief');
     const powerHeader=node('header',null,'Power brief');
     const powerClose=node('button','lu-close');powerClose.append(svg('close'));powerClose.type='button';powerClose.setAttribute('aria-label','Close power brief');powerClose.onclick=()=>power.close();powerHeader.append(powerClose);
     this._powerBody=node('div');power.append(powerHeader,this._powerBody);
@@ -964,7 +977,7 @@ export class PublishedLivingUI extends HTMLElement {
     }
     if(d.net!==null){const n=node('div','hero-net'+(d.net>0?' positive':''));n.append(svg(d.net>0?'up':d.net<0?'down':'idle'),node('strong',null,(d.net>0?'+':'')+fmt(d.net,'W')),node('small',null,d.net>0?'Charging':d.net<0?'Discharging':'Idle'));hero.append(n);}
     const meta=node('div','hero-meta');
-    for(const [v,u,p] of [[d.energy,'kWh',2],[d.capacity,'Ah',0],[d.voltage,'V',1],[d.current,'A',1]])if(v!==null)meta.append(node('span',null,fmt(v,u,p)));
+    for(const [v,u,p,label] of [[d.energy,'kWh',2,'Remaining'],[d.capacity,'Ah',0,'Capacity'],[d.voltage,'V',1,'Voltage'],[d.current,'A',1,'Current']])if(v!==null){const metric=node('span');metric.append(node('span',null,label),node('strong',null,fmt(v,u,p)));meta.append(metric);}
     if(meta.childNodes.length)hero.append(meta);
     if(hero.childNodes.length)root.append(hero);
     const sourceTiles=d.sources.filter(s=>s.value!==null).map(s=>({...s,estimate:false}));
@@ -984,7 +997,7 @@ export class PublishedLivingUI extends HTMLElement {
     }
     const metrics=(label,items)=>{
       const valid=items.filter(x=>x[1]!==null);if(!valid.length)return;
-      const section=block(label),tiles=node('div','brief-energy');
+      const section=block(label),tiles=node('div','brief-energy');tiles.dataset.layout=label==='Today'?(this._powerEnergyLayout??'rows'):'tiles';
       for(const [name,value,icon,tone] of valid){const tile=node('div','energy-tile'),content=node('div');tile.style.setProperty('--tone',tone);content.append(node('strong',null,fmt(value,'kWh',2)),node('small',null,name));tile.append(svg(icon),content);tiles.append(tile);}section.append(tiles);
     };
     metrics('Today', [['Charged',d.chargeToday,'up','var(--lu-role-charging)'],['Discharged',d.dischargeToday,'down','var(--lu-role-reserve)'],['Solar',d.solarToday,'sun','var(--lu-role-light)'],['Alternator',d.alternatorToday>0?d.alternatorToday:null,'car','var(--lu-role-reserve)'],['Shore',d.shoreToday,'plug','var(--lu-role-charging)']]);
@@ -1038,6 +1051,7 @@ export class PublishedLivingUI extends HTMLElement {
       this._powerBrief=response.power_brief??null;
       const powerCard=design.cards.find(c=>c.id===this._powerBrief?.card_id);
       themeVars(this._power,mergeTheme(design.theme,powerCard?.theme));
+      this._powerEnergyLayout=mergeTheme(design.theme,powerCard?.theme).popupPowerEnergyLayout;
       if(this._installed!==response.status.revision){
         const theme=mergeTheme(design.theme);
         themeVars(this,theme);

@@ -273,6 +273,68 @@
             "selected-only",
             "all"
           ]
+        },
+        "popupLabelSize": {
+          "type": "number",
+          "minimum": 12,
+          "maximum": 20
+        },
+        "popupTitleSize": {
+          "type": "number",
+          "minimum": 16,
+          "maximum": 26
+        },
+        "popupValueSize": {
+          "type": "number",
+          "minimum": 16,
+          "maximum": 28
+        },
+        "popupEdgeWidth": {
+          "type": "number",
+          "minimum": 0.5,
+          "maximum": 3
+        },
+        "popupEdgeContrast": {
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 0.8
+        },
+        "popupRadius": {
+          "type": "number",
+          "minimum": 8,
+          "maximum": 32
+        },
+        "popupHighlightStrength": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "popupShadowStrength": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "popupBottomGap": {
+          "type": "number",
+          "minimum": 4,
+          "maximum": 24
+        },
+        "popupClimateIdleTint": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 0.5
+        },
+        "popupClimateSelectedTint": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 0.65
+        },
+        "popupPowerEnergyLayout": {
+          "type": "string",
+          "enum": [
+            "rows",
+            "tiles"
+          ]
         }
       },
       "required": [],
@@ -1050,6 +1112,68 @@
                 "enum": [
                   "selected-only",
                   "all"
+                ]
+              },
+              "popupLabelSize": {
+                "type": "number",
+                "minimum": 12,
+                "maximum": 20
+              },
+              "popupTitleSize": {
+                "type": "number",
+                "minimum": 16,
+                "maximum": 26
+              },
+              "popupValueSize": {
+                "type": "number",
+                "minimum": 16,
+                "maximum": 28
+              },
+              "popupEdgeWidth": {
+                "type": "number",
+                "minimum": 0.5,
+                "maximum": 3
+              },
+              "popupEdgeContrast": {
+                "type": "number",
+                "minimum": 0.1,
+                "maximum": 0.8
+              },
+              "popupRadius": {
+                "type": "number",
+                "minimum": 8,
+                "maximum": 32
+              },
+              "popupHighlightStrength": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "popupShadowStrength": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "popupBottomGap": {
+                "type": "number",
+                "minimum": 4,
+                "maximum": 24
+              },
+              "popupClimateIdleTint": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 0.5
+              },
+              "popupClimateSelectedTint": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 0.65
+              },
+              "popupPowerEnergyLayout": {
+                "type": "string",
+                "enum": [
+                  "rows",
+                  "tiles"
                 ]
               }
             },
