@@ -56,3 +56,5 @@ Product acceptance is stronger than passing a build: a request such as “make t
 - Maintain independent local vehicle controller authority and an explicit beta-to-production boundary.
 
 Related: [ChatGPT-first direction](CHATGPT_FIRST.md), [Marketplace installation](MARKETPLACE.md), [testing](TESTING.md).
+
+Seat popup settings expose `seatIdleTint`, `seatSelectedTint` and `seatBorderMode` as inherited editable parameters. Defaults are 18% idle tint, 30% selected tint, and selected-only colored borders. Pending requests retain a distinct dashed outline. The selected-state signal remains the existing controller request/feedback contract; visual changes cannot change it.
