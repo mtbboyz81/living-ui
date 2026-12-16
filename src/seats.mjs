@@ -1,4 +1,4 @@
-import { seatKeys, seatState, seatIntent } from './model.mjs';
+import { seatKeys, seatState, seatSelection } from './model.mjs';
 import { seatArt } from './seat-art.mjs';
 
 export const seatLayout = [
@@ -91,13 +91,22 @@ const seatPanelStyles = `
 .seat-level[data-mode=heat]{color:var(--heat)}
 .seat-level[data-mode=vent]{color:var(--vent)}
 .seat-level:empty{display:none}
-.seat-controls{display:grid;grid-template-columns:1fr .85fr 1fr;gap:8px;margin:4px 0 14px}
+.seat-controls{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin:12px 0 4px}
 .seat-controls[hidden]{display:none}
-.seat-controls button{width:100%;height:58px;border-radius:12px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:3px;font-size:13px;font-weight:600}
-.seat-controls button span{font-size:22px;line-height:1}
-.seat-controls button[data-intent=warmer]{color:var(--heat);border-color:color-mix(in srgb,var(--heat) 40%,transparent)}
-.seat-controls button[data-intent=colder]{color:var(--vent);border-color:color-mix(in srgb,var(--vent) 40%,transparent)}
-.seat-controls button:disabled{opacity:.35;cursor:default}
+.seat-controls button{position:relative;width:100%;min-width:0;height:54px;border-radius:9px;display:flex;justify-content:center;align-items:center;gap:2px;font-size:12px;font-weight:600;padding:0;box-shadow:inset 0 3px 6px #0009,inset 0 -2px 0 #ffffff18}
+.seat-controls button[data-side=vent]{color:var(--vent);background:color-mix(in srgb,var(--vent) 12%,#202830);border-color:color-mix(in srgb,var(--vent) 35%,transparent)}
+.seat-controls button[data-side=heat]{color:var(--heat);background:color-mix(in srgb,var(--heat) 12%,#202830);border-color:color-mix(in srgb,var(--heat) 35%,transparent)}
+.seat-controls button[aria-pressed=true]{border:2px solid currentColor;background:color-mix(in srgb,currentColor 23%,#202830);box-shadow:inset 0 2px 5px #0008,inset 0 -2px 0 #ffffff25}
+.seat-controls button[data-pending=true]{outline:1px dashed currentColor;outline-offset:-4px}
+.seat-controls button:disabled{opacity:.38;cursor:default}
+.seat-controls button[aria-pressed=true]:disabled,.seat-controls button[data-pending=true]:disabled{opacity:1}
+.seat-controls .strip-bars{display:flex;align-items:flex-end;gap:2px;height:25px}
+.seat-controls .strip-bars i{display:block;width:4px;border-radius:1.5px;background:currentColor}
+.seat-sheet[data-simple=true] header{justify-content:flex-end;position:absolute;top:10px;right:10px;z-index:2}
+.seat-sheet[data-simple=true] header>div,.seat-sheet[data-simple=true] .seat-info>div{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.seat-sheet[data-simple=true] .seat-info{justify-content:center;padding:8px 0 0}
+.seat-sheet[data-simple=true] .seat-info img{width:76%;height:clamp(160px,34svh,300px)}
+.seat-sheet[data-simple=true] footer[hidden]{display:none}
 .seat-command-status{font-size:12px;color:var(--lu-muted);margin:0 0 12px;line-height:1.35}
 .seat-command-status:empty{display:none}
 `;
@@ -124,7 +133,7 @@ export function createSeatView(root,config,theme,node,sendIntent) {
   const sheet = node('dialog','seat-sheet');
   sheet.setAttribute('aria-labelledby','seat-name');
   sheet.innerHTML = `<header><div><small></small><span id="seat-name"></span></div><button type="button" aria-label="Close">×</button></header>
-    <div class="seat-info"><img alt=""><div aria-live="polite"><div class="seat-level"></div><b></b><p></p></div></div><div class="seat-controls" hidden><button type="button" data-intent="colder"><span aria-hidden="true">❄</span>Colder</button><button type="button" data-intent="off"><span aria-hidden="true">⏻</span>Off</button><button type="button" data-intent="warmer"><span aria-hidden="true">♨</span>Warmer</button></div><p class="seat-command-status" role="status"></p><footer></footer>`;
+    <div class="seat-info"><img alt=""><div aria-live="polite"><div class="seat-level"></div><b></b><p></p></div></div><div class="seat-controls" role="group" aria-label="Seat comfort" hidden></div><p class="seat-command-status" role="status"></p><footer></footer>`;
   root.append(style,title,floor,sheet);
   let selected, latestStates={}, disposed=false;
   const find = selector => sheet.querySelector(selector);
@@ -134,9 +143,25 @@ export function createSeatView(root,config,theme,node,sendIntent) {
     const r=sheet.getBoundingClientRect();
     if(event.target===sheet && (event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom))close();
   };
-  const controls=()=>Array.from(sheet.querySelectorAll('[data-intent]'));
+  const strip=find('.seat-controls');
+  for(let level=-3;level<=3;level++){
+    const button=node('button');button.type='button';button.dataset.level=String(level);
+    button.dataset.side=mode(level);
+    button.setAttribute('aria-label',readingText(level));
+    button.setAttribute('aria-pressed','false');
+    if(level===0)button.textContent='Off';
+    else{
+      const bars=node('span','strip-bars');bars.setAttribute('aria-hidden','true');
+      for(let i=0;i<Math.abs(level);i++){const bar=node('i');bar.style.height=9+i*7+'px';bars.append(bar);}
+      button.append(bars);
+    }
+    strip.append(button);
+  }
+  const controls=()=>Array.from(strip.querySelectorAll('[data-level]'));
   function showDetails(item) {
     const {level,status,heat,vent,target} = item.state;
+    const simple=!!sendIntent;
+    sheet.dataset.simple=String(simple);
     find('small').textContent=item.row+(sendIntent&&item.config?'':' · Read only');
     find('#seat-name').textContent=item.name;
     find('img').src=seatArt['dial-'+(level?mode(level):'off')];
@@ -156,16 +181,23 @@ export function createSeatView(root,config,theme,node,sendIntent) {
     }
     if(item.config?.target) notes.push('Requested setting: '+readingText(target));
     find('footer').textContent=notes.join(' ');
-    find('footer').hidden=!notes.length;
-    find('.seat-controls').hidden=!sendIntent||!item.config;
-    for(const button of controls())button.disabled=!!item.pending||!seatIntent(item.config,latestStates,button.dataset.intent);
-    find('.seat-command-status').textContent=item.pending?'Sending request…':item.message||'';
+    const exceptional=status==='pending'||status==='fault'||status==='conflict'||status==='unavailable';
+    find('footer').hidden=simple||!notes.length;
+    strip.hidden=!sendIntent||!item.config;
+    for(const button of controls()){
+      const desired=Number(button.dataset.level);
+      const plan=seatSelection(item.config,latestStates,desired);
+      button.disabled=!!item.pending||!plan||!plan.commands.length;
+      button.setAttribute('aria-pressed',String(level===desired));
+      button.dataset.pending=String(item.pending?.plan.level===desired||(!item.pending&&item.message==='Requested · awaiting seat feedback'&&target===desired&&level!==desired));
+    }
+    find('.seat-command-status').textContent=item.pending?'':item.message||(simple&&exceptional?({pending:'Not configured',fault:'Controller fault',conflict:'Conflicting feedback',unavailable:'Seat feedback unavailable'})[status]:'');
   }
-  async function request(action){
+  async function request(level){
     const item=selected;
     if(!sendIntent||!item?.config||item.pending||disposed)return;
-    const plan=seatIntent(item.config,latestStates,action);
-    if(!plan)return;
+    const plan=seatSelection(item.config,latestStates,level);
+    if(!plan?.commands.length)return;
     const pending={plan,sent:false,timer:null};
     item.pending=pending;item.message='';showDetails(item);
     const finish=message=>{
@@ -179,21 +211,36 @@ export function createSeatView(root,config,theme,node,sendIntent) {
     try{
       for(const command of plan.commands){
         if(disposed||item.pending!==pending)return;
+        // Revalidate each step against the newest state. Clear and acknowledge
+        // the opposite channel before energizing a new Audi climate channel.
+        const current=seatSelection(item.config,latestStates,level);
+        if(!current)throw Error('Seat state changed');
+        if(!current.commands.some(c=>c.entity_id===command.entity_id&&c.value===command.value))continue;
+        if(item.config.source==='request'&&command.value>0&&current.commands.some(c=>c.value===0))throw Error('Opposite channel not cleared');
         await sendIntent(command);
+        if(item.config.source==='request'&&command.value===0&&level!==0){
+          while(item.pending===pending&&!disposed&&!acknowledged(command)){
+            await new Promise(resolve=>setTimeout(resolve,80));
+          }
+        }
       }
       if(disposed||item.pending!==pending)return;
       pending.sent=true;
       confirm(item);
     }catch{finish('Request failed. Check the seat and try again.');}
   }
+  function acknowledged(c){
+    const v=latestStates[c.entity_id]?.state;
+    return v!=null&&String(v).trim()!==''&&Number(v)===c.value;
+  }
   function confirm(item){
     const p=item.pending;
     if(!p?.sent)return;
-    if(p.plan.commands.every(c=>{const v=latestStates[c.entity_id]?.state;return v!=null&&String(v).trim()!==''&&Number(v)===c.value;})){
+    if(p.plan.commands.every(acknowledged)){
       p.finish(item.config.source==='feedback'&&item.state.level!==p.plan.level?'Requested · awaiting seat feedback':'');
     }
   }
-  for(const button of controls())button.onclick=()=>request(button.dataset.intent);
+  for(const button of controls())button.onclick=()=>request(Number(button.dataset.level));
   const items = seatLayout.map(([,name,row,x,y],index)=>{
     const binding=config.seats[seatKeys[index]];
     const button=node('button','hotspot');
