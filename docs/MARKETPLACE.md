@@ -16,3 +16,6 @@ Check actual HA setup, authentication, MCP action visibility, source revision, l
 
 ## Headerless interface (0.1.2)
 The normal panel has no title bar or revision controls. The low-contrast ellipsis below the cards opens an administration sheet with revision status, manual refresh and Home Assistant navigation. The panel checks the saved design every 30 seconds while visible and on foregrounding; automatic refresh defers during open dialogs or active controls. Existing HA administrator authorization still applies; the sheet is not a new authentication boundary. The upgrade preserves the saved design, local rollback state and all card bindings. Installation still requires live iPhone acceptance.
+
+## Responsive floor plan (0.1.3)
+A full-width seat card at the end of the beta design now explicitly fills its grid column up to the available viewport-height budget, maintaining the original 360:634 aspect ratio. The sizing accounts for the card heading, admin footer and page spacing and recalculates when the viewport or preceding cards change. It may scroll on short screens rather than shrink below 200 CSS pixels when space permits. Standalone cards and saved design bindings are unchanged. Actual iPhone sizing and popup behavior require visual acceptance.
