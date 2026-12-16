@@ -1,12 +1,15 @@
-# Marketplace distribution — v0.1.1
+# Living UI Marketplace integration migration
 
-The main living-ui repository remains the engineering source and original dashboard card distribution. Home Assistant Marketplace supports one item type per repository, so the beta publishing integration must use a separate public distribution repository, proposed name living-ui-ha. This avoids changing the existing card's update channel. No vehicle-specific data belongs in either public repository.
+The original mtbboyz81/living-ui repository is now the single engineering and distribution repository. The Marketplace supports one category per repository. New integration releases use custom_components/living_ui_publish with all frontend assets bundled. The old standalone dashboard card release tags and root JS file remain available, but are no longer the intended Marketplace update channel.
 
-## Build and distribution
-Run npm test, npm run build, and node src/build-marketplace.mjs. The dist/marketplace directory is the root of a self-contained integration repository. CI creates a living-ui-marketplace artifact. Copy its CONTENTS into the root of a dedicated public GitHub repository; do not put dist/marketplace itself in that repository. The distribution contains bundled frontend code and schema inside custom_components/living_ui_publish plus hacs.json and README.md. Use releases with manifest-matching versions for updates. No catalog submission required.
+## Existing card users
+Back up HA, the dashboard configuration and its existing frontend JS resource. Removing a Marketplace dashboard item may delete the resource file or its registration. If a legacy dashboard still uses it, first copy the exact currently installed JS to a separate local path such as /config/www/living-ui-legacy/living-ui.js, and change its existing resource URL to /local/living-ui-legacy/living-ui.js (JavaScript module). Reload and verify the old dashboard. Then remove the old dashboard-category entry from Marketplace only if required to add the same repository as Integration. Do not uninstall or modify unrelated cards. A new beta card namespace prevents collisions with the existing renderer.
 
 ## Install
-Add the distribution repository URL in Settings > Marketplace > Add from link as an integration. Install; restart HA when prompted while parked. In Settings > Devices & services add Living UI Beta. Setup automatically registers a separate administrator-only Living UI Beta sidebar panel, served from the local integration folder. No YAML or Lovelace resource edits. Existing dashboards and legacy custom element names remain untouched. Removing the config entry removes the sidebar and services but retains the local design store.
+Add https://github.com/mtbboyz81/living-ui from Marketplace as Integration. Choose the new integration release v0.1.1 (pre-release; enable pre-releases). Do not install an older dashboard-card tag as an integration. Restart if requested while parked, then add Living UI Beta via Devices & services. The integration creates an admin-only sidebar panel automatically. No new dashboard YAML or resource registration.
 
-## Test and limitations
-Follow the acceptance checklist in HA_BETA_PUBLISH.md, substituting automatic sidebar setup for the old manual card installation. Initial beta deliberately restricts read and publish access to administrators. CI checks the assembled package and local schema/rollback logic. Real HA setup, sidebar navigation, authenticated websocket, MCP admin action access, offline restart, and iPhone rendering require live acceptance. Do not use beta as the sole control interface. The renderer still receives live HA data, but private drafts and publishing snapshots remain separate from the generic code.
+## Build
+npm test; npm run build; node src/build-marketplace.mjs. The generated schema and panel are included in integration release source and release ZIP. The workflow tests the source and build before publishing. Public releases contain no vehicle credentials, private mappings, or telemetry. The previous design is retained locally for rollback.
+
+## Acceptance
+Check actual HA setup, authentication, MCP action visibility, source revision, live bindings, iPhone panel refresh, rollback and offline behavior. Automated packaging and local revision tests are not a substitute for installed HA testing. See HA_BETA_PUBLISH.md for action payload and acceptance details; use the automatic sidebar in place of manual installation. No production publishing is implemented.
