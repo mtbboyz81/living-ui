@@ -15,7 +15,7 @@ export function spatialPlacement(slot,width){
   if(slot==='dashboard')return {region:'dashboard'};
   const [x,y]=spatialSlots[slot];return {region:'floor',x:x/360*100,y:y/634*100};
 }
-export const defaultTheme = { palette, material:'glass', texture:'topographic', texturePlacement:'fill', textureOpacity:0.13, textureScale:1, opacity:0.72, fillOpacity:0.66, radius:16, edgeWidth:1, edgeGlow:0.12, depth:'inset', shadow:0.45, highlight:0.20, density:'standard', fontSize:28, fontWeight:550, padding:14, detailTextureStrength:.16, iconScale:1, iconStroke:1.65, preconditionX:50, preconditionY:8.05, preconditionWidth:18, preconditionHeight:10, preconditionIconScale:1, preconditionIdleContrast:.85, preconditionEdgeContrast:.25, preconditionFaceLift:.16, preconditionIdleStroke:2, preconditionIdleIcon:'thermometer', preconditionSlot:'console-3', seatIdleTint:.18, seatSelectedTint:.30, seatBorderMode:'selected-only', popupLabelSize:14, popupTitleSize:19, popupValueSize:19, popupEdgeWidth:1.25, popupEdgeContrast:.32, popupRadius:20, popupHighlightStrength:.45, popupShadowStrength:.55, popupBottomGap:12, popupClimateIdleTint:.18, popupClimateSelectedTint:.30, popupPowerEnergyLayout:'rows', popupAmbientStyle:'segments', popupSegmentTextureStrength:.5, popupBevelStrength:1 };
+export const defaultTheme = { palette, material:'glass', texture:'topographic', texturePlacement:'fill', textureOpacity:0.13, textureScale:1, opacity:0.72, fillOpacity:0.66, radius:16, edgeWidth:1, edgeGlow:0.12, depth:'inset', shadow:0.45, highlight:0.20, density:'standard', fontSize:28, fontWeight:550, padding:14, detailTextureStrength:.16, iconScale:1, iconStroke:1.65, preconditionX:50, preconditionY:8.05, preconditionWidth:18, preconditionHeight:10, preconditionIconScale:1, preconditionIdleContrast:.85, preconditionEdgeContrast:.25, preconditionFaceLift:.16, preconditionIdleStroke:2, preconditionIdleIcon:'thermometer', preconditionSlot:'console-3', seatIdleTint:.18, seatSelectedTint:.30, seatBorderMode:'selected-only', popupLabelSize:14, popupTitleSize:19, popupValueSize:19, popupEdgeWidth:1.25, popupEdgeContrast:.32, popupRadius:20, popupHighlightStrength:.45, popupShadowStrength:.55, popupBottomGap:12, popupClimateIdleTint:.18, popupClimateSelectedTint:.30, popupPowerEnergyLayout:'rows', popupAmbientStyle:'segments', popupSegmentTextureStrength:.5, popupBevelStrength:1, popupMaxWidth:460, popupSideGap:8, popupHeaderGap:8, popupSectionGap:16, popupTitleWeight:600, popupCloseSize:44, popupCloseContrast:.25, buttonDisabledOpacity:.45, metricSurfaceOpacity:.25 };
 export const presets = {
   'Smoked glass': defaultTheme,
   'Brushed titanium': {...defaultTheme,material:'metal',texture:'brushed',opacity:1,depth:'raised',palette:{...palette,surface:'#505d68',reserve:'#95a9b5'},highlight:0.32},
@@ -29,7 +29,7 @@ const str={type:'string',minLength:1,maxLength:180};
 const color={type:'string',pattern:'^#[0-9a-fA-F]{6}$'};
 const obj=(properties,required=[])=>({type:'object',properties,required,additionalProperties:false});
 const paletteSchema=obj(Object.fromEntries(Object.keys(palette).map(k=>[k,color])));
-export const themeSchema=obj({palette:paletteSchema,material:enumOf('glass','metal','matte'),texture:enumOf('none','topographic','brushed','grain','weave','frosted'),texturePlacement:enumOf('fill','background','both'),textureOpacity:num(0,0.5),textureScale:num(0.5,3),opacity:num(0.2,1),fillOpacity:num(0.15,1),radius:num(0,40),edgeWidth:num(0,4),edgeGlow:num(0,0.5),depth:enumOf('flat','raised','inset'),shadow:num(0,1),highlight:num(0,0.5),density:enumOf('compact','standard','large'),fontSize:num(14,40),fontWeight:num(400,800),padding:num(4,24),detailTextureStrength:num(0,1),iconScale:num(.75,1.5),iconStroke:num(1,3),preconditionX:num(35,65),preconditionY:num(5,10),preconditionWidth:num(12,24),preconditionHeight:num(7,14),preconditionIconScale:num(.75,1.5),preconditionIdleContrast:num(0,1),preconditionEdgeContrast:num(0,1),preconditionFaceLift:num(0,.5),preconditionIdleStroke:num(1,3),preconditionIdleIcon:enumOf('thermometer','power','calendar'),preconditionSlot:enumOf('dashboard',...Object.keys(spatialSlots)),seatIdleTint:num(0,.5),seatSelectedTint:num(0,.65),seatBorderMode:enumOf('selected-only','all'),popupLabelSize:num(12,20),popupTitleSize:num(16,26),popupValueSize:num(16,28),popupEdgeWidth:num(.5,3),popupEdgeContrast:num(.1,.8),popupRadius:num(8,32),popupHighlightStrength:num(0,1),popupShadowStrength:num(0,1),popupBottomGap:num(4,24),popupClimateIdleTint:num(0,.5),popupClimateSelectedTint:num(0,.65),popupPowerEnergyLayout:enumOf('rows','tiles'),popupAmbientStyle:enumOf('segments','plain'),popupSegmentTextureStrength:num(0,1),popupBevelStrength:num(0,1),segmentEdgeWidth:num(.5,3),segmentEdgeContrast:num(.1,.8),segmentRadius:num(4,32),segmentPadding:num(6,24),segmentGap:num(4,20),buttonEdgeWidth:num(.5,3),buttonEdgeContrast:num(.1,.8),buttonRadius:num(4,24),buttonMinHeight:num(44,68),buttonTextureStrength:num(0,1),buttonIdleTint:num(0,.5),buttonSelectedTint:num(0,.65),selectedEdgeWidth:num(.5,4),selectedEdgeContrast:num(.3,1),buttonIconScale:num(.75,1.5),statusTextSize:num(12,20),statusPendingOpacity:num(.35,1),readingScale:num(.85,1.2)});
+export const themeSchema=obj({palette:paletteSchema,material:enumOf('glass','metal','matte'),texture:enumOf('none','topographic','brushed','grain','weave','frosted'),texturePlacement:enumOf('fill','background','both'),textureOpacity:num(0,0.5),textureScale:num(0.5,3),opacity:num(0.2,1),fillOpacity:num(0.15,1),radius:num(0,40),edgeWidth:num(0,4),edgeGlow:num(0,0.5),depth:enumOf('flat','raised','inset'),shadow:num(0,1),highlight:num(0,0.5),density:enumOf('compact','standard','large'),fontSize:num(14,40),fontWeight:num(400,800),padding:num(4,24),detailTextureStrength:num(0,1),iconScale:num(.75,1.5),iconStroke:num(1,3),preconditionX:num(35,65),preconditionY:num(5,10),preconditionWidth:num(12,24),preconditionHeight:num(7,14),preconditionIconScale:num(.75,1.5),preconditionIdleContrast:num(0,1),preconditionEdgeContrast:num(0,1),preconditionFaceLift:num(0,.5),preconditionIdleStroke:num(1,3),preconditionIdleIcon:enumOf('thermometer','power','calendar'),preconditionSlot:enumOf('dashboard',...Object.keys(spatialSlots)),seatIdleTint:num(0,.5),seatSelectedTint:num(0,.65),seatBorderMode:enumOf('selected-only','all'),popupLabelSize:num(12,20),popupTitleSize:num(16,26),popupValueSize:num(16,28),popupEdgeWidth:num(.5,3),popupEdgeContrast:num(.1,.8),popupRadius:num(8,32),popupHighlightStrength:num(0,1),popupShadowStrength:num(0,1),popupBottomGap:num(4,24),popupClimateIdleTint:num(0,.5),popupClimateSelectedTint:num(0,.65),popupPowerEnergyLayout:enumOf('rows','tiles'),popupAmbientStyle:enumOf('segments','plain'),popupSegmentTextureStrength:num(0,1),popupBevelStrength:num(0,1),segmentEdgeWidth:num(.5,3),segmentEdgeContrast:num(.1,.8),segmentRadius:num(4,32),segmentPadding:num(6,24),segmentGap:num(4,20),buttonEdgeWidth:num(.5,3),buttonEdgeContrast:num(.1,.8),buttonRadius:num(4,24),buttonMinHeight:num(44,68),buttonTextureStrength:num(0,1),buttonIdleTint:num(0,.5),buttonSelectedTint:num(0,.65),selectedEdgeWidth:num(.5,4),selectedEdgeContrast:num(.3,1),buttonIconScale:num(.75,1.5),statusTextSize:num(12,20),statusPendingOpacity:num(.35,1),readingScale:num(.85,1.2),popupMaxWidth:num(320,640),popupSideGap:num(4,24),popupHeaderGap:num(4,20),popupSectionGap:num(8,28),popupTitleWeight:num(400,800),popupCloseSize:num(44,56),popupCloseContrast:num(.1,.8),buttonDisabledOpacity:num(.3,.65),metricSurfaceOpacity:num(0,.5),preconditionFaceShadow:num(0,1)});
 const binding=obj({entity:{type:'string',pattern:'^[a-z_][a-z0-9_]*\\.[a-z0-9_]+$'},attribute:str},['entity']);
 const action=obj({action:enumOf('none','more-info','navigate'),entity:binding.properties.entity,path:{type:'string',pattern:'^(#[-a-zA-Z0-9_]+|/[a-zA-Z0-9_/#.-]*)$'}},['action']);
 const hotspot=obj({id:str,label:str,x:num(0,100),y:num(0,100),binding,kind:enumOf('dot','chip'),role:enumOf('active','heating','cooling','light','charging'),tap:action},['id','label','x','y','binding']);
@@ -70,7 +70,7 @@ export function patchAppearance(theme={},patch={},clear=[]){
 }
 // Optional group tokens fall back to the existing theme, not a second competing palette.
 export function appearanceGroupDefaults(t){
- return {segmentEdgeWidth:t.popupEdgeWidth,segmentEdgeContrast:t.popupEdgeContrast,segmentRadius:Math.max(4,t.radius*.65),segmentPadding:t.padding,segmentGap:Math.max(6,Math.round(t.padding*.8)),buttonEdgeWidth:t.popupEdgeWidth,buttonEdgeContrast:t.popupEdgeContrast,buttonRadius:Math.max(4,t.radius*.65),buttonMinHeight:44,buttonTextureStrength:t.popupSegmentTextureStrength,buttonIdleTint:t.popupClimateIdleTint,buttonSelectedTint:t.popupClimateSelectedTint,selectedEdgeWidth:t.popupEdgeWidth,selectedEdgeContrast:1,buttonIconScale:1,statusTextSize:t.popupLabelSize,statusPendingOpacity:1,readingScale:1};
+ return {segmentEdgeWidth:t.popupEdgeWidth,segmentEdgeContrast:t.popupEdgeContrast,segmentRadius:Math.max(4,t.radius*.65),segmentPadding:t.padding,segmentGap:Math.max(6,Math.round(t.padding*.8)),buttonEdgeWidth:t.popupEdgeWidth,buttonEdgeContrast:t.popupEdgeContrast,buttonRadius:Math.max(4,t.radius*.65),buttonMinHeight:44,buttonTextureStrength:t.popupSegmentTextureStrength,buttonIdleTint:t.popupClimateIdleTint,buttonSelectedTint:t.popupClimateSelectedTint,selectedEdgeWidth:t.popupEdgeWidth,selectedEdgeContrast:1,buttonIconScale:1,statusTextSize:t.popupLabelSize,statusPendingOpacity:1,readingScale:1,preconditionFaceShadow:t.shadow};
 }
 export function mergeTheme(...themes){return themes.reduce((a,b)=>({...a,...b,palette:{...a.palette,...b?.palette}}),structuredClone(defaultTheme));}
 export function readBinding(binding,states){if(!binding)return {ok:false,raw:null};const s=states?.[binding.entity];if(!s||['unknown','unavailable'].includes(s.state))return {ok:false,raw:null};const raw=binding.attribute?s.attributes?.[binding.attribute]:s.state;return {ok:raw!==undefined&&raw!==null&&raw!==''&&!['unknown','unavailable'].includes(raw),raw};}
@@ -247,10 +247,12 @@ function materialBevel(t,strength=1){
 }
 function materialInset(t,strength=1){return t.depth==='inset'&&strength>0?`inset 0 3px 7px rgba(0,0,0,${t.shadow*strength}),inset 0 -1px 0 rgba(255,255,255,${.102*strength})`:'none';}
 export function themeVars(el,t){const p=t.palette;const profile=el.hasAttribute?.('data-popup-profile')===true;const set=(k,v)=>{if(profile&&popupOwnedTokens.has(k)){el.style.removeProperty?.('--lu-'+k);return;}el.style.setProperty('--lu-'+k,v);};
+ const face=t.preconditionFaceShadow===undefined?null:{...t,shadow:t.preconditionFaceShadow};
+ for(const [k,v] of Object.entries({'precondition-face-inset':face?materialInset(face):null,'precondition-face-bevel':face?materialBevel(face):null,'precondition-face-shadow':face?(face.depth==='raised'?`0 5px 10px rgba(0,0,0,${face.shadow})`:'none'):null})) {if(v===null)el.style.removeProperty?.('--lu-'+k);else set(k,v);}
  // Explicit group overrides are optional; CSS falls back to the current material context.
  const groupProps={segmentEdgeWidth:['segment-edge-width','px'],segmentEdgeContrast:['segment-edge-contrast','%'],segmentRadius:['segment-radius','px'],segmentPadding:['segment-padding','px'],segmentGap:['segment-gap','px'],buttonEdgeWidth:['button-edge-width','px'],buttonEdgeContrast:['button-edge-contrast','%'],buttonRadius:['button-radius','px'],buttonMinHeight:['button-min-height','px'],buttonTextureStrength:['button-texture-strength',''],buttonIdleTint:['button-idle-tint','%'],buttonSelectedTint:['button-selected-tint','%'],selectedEdgeWidth:['selected-edge-width','px'],selectedEdgeContrast:['selected-edge-contrast','%'],buttonIconScale:['button-icon-scale',''],statusTextSize:['status-text-size','px'],statusPendingOpacity:['status-pending-opacity',''],readingScale:['reading-scale','']};
  for(const [key,[name,unit]] of Object.entries(groupProps)){if(t[key]!==undefined)set(name,(unit==='%'?t[key]*100:t[key])+unit);else el.style.removeProperty?.('--lu-'+name);}
- for(const [key,value] of Object.entries(p))set('role-'+key,value);for(const [k,v] of Object.entries({'icon-size':Math.max(12,Math.min(40,Math.max(16,Math.min(32,t.fontSize*.86))*t.iconScale))+'px','icon-stroke':t.iconStroke,'detail-texture-strength':t.detailTextureStrength,'popup-label-size':t.popupLabelSize+'px','popup-title-size':t.popupTitleSize+'px','popup-value-size':t.popupValueSize+'px','popup-edge-width':t.popupEdgeWidth+'px','popup-segment-texture-strength':t.popupSegmentTextureStrength,'popup-edge-contrast':t.popupEdgeContrast*100+'%','popup-radius':t.popupRadius+'px','popup-highlight':`rgba(255,255,255,${t.highlight*t.popupHighlightStrength*(t.material==='matte'?.45:t.material==='metal'?1.1:1)})`,'popup-inset':materialInset(t,t.popupShadowStrength),'popup-bevel':materialBevel(t,t.popupBevelStrength),'popup-bottom-gap':t.popupBottomGap+'px','popup-climate-idle-tint':t.popupClimateIdleTint*100+'%','popup-climate-selected-tint':t.popupClimateSelectedTint*100+'%','seat-idle-tint':t.seatIdleTint*100+'%','seat-selected-tint':t.seatSelectedTint*100+'%','precondition-x':t.preconditionX+'%','precondition-y':t.preconditionY+'%','precondition-width':t.preconditionWidth+'cqw','precondition-height':t.preconditionHeight+'cqw','precondition-icon-min':16*t.preconditionIconScale*t.iconScale*(t.buttonIconScale??1)+'px','precondition-icon-size':6*t.preconditionIconScale*t.iconScale*(t.buttonIconScale??1)+'cqw','precondition-icon-max':24*t.preconditionIconScale*t.iconScale*(t.buttonIconScale??1)+'px','precondition-idle-contrast':t.preconditionIdleContrast*100+'%','precondition-edge-contrast':t.preconditionEdgeContrast*100+'%','precondition-face-lift':t.preconditionFaceLift*100+'%','precondition-idle-stroke':t.preconditionIdleStroke,'detail-size':Math.max(11,Math.round(t.fontSize*.43))+'px','control-radius':Math.max(4,t.radius*.65)+'px','dialog-radius':Math.max(0,t.radius*1.5)+'px','spacing':Math.max(6,Math.round(t.padding*.8))+'px','material-edge':p.reserve,'shell':'color-mix(in srgb, '+p.surface+' 28%, '+p.background+')','material-texture-opacity':t.textureOpacity,'heat-art-hue':hueOffset(p.heating,'#ff8859')+'deg','vent-art-hue':hueOffset(p.cooling,'#74d0ff')+'deg',bg:p.background,base:p.surface,text:p.text,muted:p.muted,opacity:t.opacity,'fill-opacity':t.fillOpacity,radius:t.radius+'px','edge-width':t.edgeWidth+'px','base-edge-width':t.edgeWidth+'px','texture-opacity':t.textureOpacity,'bg-texture-opacity':t.texturePlacement==='background'||t.texturePlacement==='both'?t.textureOpacity:0,'fill-texture-opacity':t.texturePlacement==='background'?0:t.textureOpacity,texture:textures[t.texture],'texture-size':(t.texture==='topographic'?400:t.texture==='brushed'?8:8)*t.textureScale+'px auto',height:({compact:48,standard:64,large:88})[t.density]+'px','font-size':t.fontSize+'px','font-weight':t.fontWeight,padding:t.padding+'px',highlight:`rgba(255,255,255,${t.highlight*(t.material==='matte'?.45:t.material==='metal'?1.1:1)})`,shadow:t.depth==='raised'?`0 5px 10px rgba(0,0,0,${t.shadow})`:'none',bevel:materialBevel(t),inset:materialInset(t)}))set(k,v);}
+ for(const [key,value] of Object.entries(p))set('role-'+key,value);for(const [k,v] of Object.entries({'icon-size':Math.max(12,Math.min(40,Math.max(16,Math.min(32,t.fontSize*.86))*t.iconScale))+'px','icon-stroke':t.iconStroke,'detail-texture-strength':t.detailTextureStrength,'popup-label-size':t.popupLabelSize+'px','popup-title-size':t.popupTitleSize+'px','popup-value-size':t.popupValueSize+'px','popup-edge-width':t.popupEdgeWidth+'px','popup-segment-texture-strength':t.popupSegmentTextureStrength,'popup-edge-contrast':t.popupEdgeContrast*100+'%','popup-radius':t.popupRadius+'px','popup-max-width':t.popupMaxWidth+'px','popup-side-gap':t.popupSideGap+'px','popup-header-gap':t.popupHeaderGap+'px','popup-section-gap':t.popupSectionGap+'px','popup-title-weight':t.popupTitleWeight,'popup-close-size':t.popupCloseSize+'px','popup-close-contrast':t.popupCloseContrast*100+'%','button-disabled-opacity':t.buttonDisabledOpacity,'metric-surface-opacity':t.metricSurfaceOpacity*100+'%','popup-highlight':`rgba(255,255,255,${t.highlight*t.popupHighlightStrength*(t.material==='matte'?.45:t.material==='metal'?1.1:1)})`,'popup-inset':materialInset(t,t.popupShadowStrength),'popup-bevel':materialBevel(t,t.popupBevelStrength),'popup-bottom-gap':t.popupBottomGap+'px','popup-climate-idle-tint':t.popupClimateIdleTint*100+'%','popup-climate-selected-tint':t.popupClimateSelectedTint*100+'%','seat-idle-tint':t.seatIdleTint*100+'%','seat-selected-tint':t.seatSelectedTint*100+'%','precondition-x':t.preconditionX+'%','precondition-y':t.preconditionY+'%','precondition-width':t.preconditionWidth+'cqw','precondition-height':t.preconditionHeight+'cqw','precondition-icon-min':16*t.preconditionIconScale*t.iconScale*(t.buttonIconScale??1)+'px','precondition-icon-size':6*t.preconditionIconScale*t.iconScale*(t.buttonIconScale??1)+'cqw','precondition-icon-max':24*t.preconditionIconScale*t.iconScale*(t.buttonIconScale??1)+'px','precondition-idle-contrast':t.preconditionIdleContrast*100+'%','precondition-edge-contrast':t.preconditionEdgeContrast*100+'%','precondition-face-lift':t.preconditionFaceLift*100+'%','precondition-idle-stroke':t.preconditionIdleStroke,'detail-size':Math.max(11,Math.round(t.fontSize*.43))+'px','control-radius':Math.max(4,t.radius*.65)+'px','dialog-radius':Math.max(0,t.radius*1.5)+'px','spacing':Math.max(6,Math.round(t.padding*.8))+'px','material-edge':p.reserve,'shell':'color-mix(in srgb, '+p.surface+' 28%, '+p.background+')','material-texture-opacity':t.textureOpacity,'heat-art-hue':hueOffset(p.heating,'#ff8859')+'deg','vent-art-hue':hueOffset(p.cooling,'#74d0ff')+'deg',bg:p.background,base:p.surface,text:p.text,muted:p.muted,opacity:t.opacity,'fill-opacity':t.fillOpacity,radius:t.radius+'px','edge-width':t.edgeWidth+'px','base-edge-width':t.edgeWidth+'px','texture-opacity':t.textureOpacity,'bg-texture-opacity':t.texturePlacement==='background'||t.texturePlacement==='both'?t.textureOpacity:0,'fill-texture-opacity':t.texturePlacement==='background'?0:t.textureOpacity,texture:textures[t.texture],'texture-size':(t.texture==='topographic'?400:t.texture==='brushed'?8:8)*t.textureScale+'px auto',height:({compact:48,standard:64,large:88})[t.density]+'px','font-size':t.fontSize+'px','font-weight':t.fontWeight,padding:t.padding+'px',highlight:`rgba(255,255,255,${t.highlight*(t.material==='matte'?.45:t.material==='metal'?1.1:1)})`,shadow:t.depth==='raised'?`0 5px 10px rgba(0,0,0,${t.shadow})`:'none',bevel:materialBevel(t),inset:materialInset(t)}))set(k,v);}
 
 // The same lighting, topology, bevel and semantic roles serve cards and nested surfaces.
 // Unfilled surfaces use the theme texture over their face.
@@ -258,45 +260,53 @@ export const sharedMaterialCSS = `
 .lu-material,.lu-dialog{isolation:isolate;color:var(--lu-text);border:var(--lu-edge-width) solid color-mix(in srgb,var(--lu-material-edge) 48%,transparent);background:linear-gradient(180deg,var(--lu-highlight),transparent 45%),color-mix(in srgb,var(--lu-base) calc(var(--lu-opacity) * 100%),var(--lu-bg));box-shadow:var(--lu-shadow),var(--lu-inset);border-radius:var(--lu-radius)}
 .lu-material{position:relative;overflow:hidden}
 .lu-material::before,.lu-dialog::before{content:'';position:absolute;inset:0;border-radius:inherit;z-index:-1;pointer-events:none;background-image:var(--lu-texture);background-size:var(--lu-texture-size);opacity:calc(var(--lu-material-texture-opacity) * var(--lu-content-texture-strength,1))}
-.lu-material::after,.lu-dialog::after{content:'';position:absolute;inset:var(--lu-edge-width);border-radius:max(0px,calc(var(--lu-radius) - var(--lu-edge-width)));pointer-events:none;box-shadow:var(--lu-bevel);background:linear-gradient(180deg,var(--lu-highlight),transparent 46%,#00000012);z-index:-1}
+.lu-material::after,.lu-dialog::after{content:'';position:absolute;inset:var(--lu-edge-width);border-radius:max(0px,calc(var(--lu-face-radius,var(--lu-radius)) - var(--lu-edge-width)));pointer-events:none;box-shadow:var(--lu-face-bevel,var(--lu-bevel));background:linear-gradient(180deg,var(--lu-highlight),transparent 46%,#00000012);z-index:-1}
 .lu-icon-path{stroke-width:var(--lu-icon-stroke,1.65)}
 .lu-dialog[data-content-focus]{--lu-content-texture-strength:var(--lu-detail-texture-strength,.16)}
 .lu-dialog{background:radial-gradient(ellipse at top left,color-mix(in srgb,var(--lu-base) 75%,transparent),transparent 78%),var(--lu-shell);border-radius:var(--lu-dialog-radius) var(--lu-dialog-radius) 0 0;box-shadow:0 -12px 56px #0007,var(--lu-inset);font-family:system-ui,-apple-system,BlinkMacSystemFont,sans-serif}
 .lu-dialog::after{border-radius:max(0px,calc(var(--lu-dialog-radius) - var(--lu-edge-width))) max(0px,calc(var(--lu-dialog-radius) - var(--lu-edge-width))) 0 0}
 .lu-dialog::backdrop{background:color-mix(in srgb,var(--lu-bg) 75%,#0008);backdrop-filter:blur(4px)}
-.lu-dialog .lu-close{width:44px;height:44px;display:grid;place-items:center;border:1px solid color-mix(in srgb,var(--lu-role-muted) 25%,transparent);border-radius:50%;background:color-mix(in srgb,var(--lu-base) 45%,transparent);color:var(--lu-text);padding:0}
+.lu-dialog .lu-close{width:var(--lu-popup-close-size);height:var(--lu-popup-close-size);display:grid;place-items:center;border:1px solid color-mix(in srgb,var(--lu-role-muted) var(--lu-popup-close-contrast),transparent);border-radius:50%;background:color-mix(in srgb,var(--lu-base) 45%,transparent);color:var(--lu-text);padding:0}
 .lu-dialog .lu-close svg{width:var(--lu-icon-size);height:var(--lu-icon-size)}
 .lu-dialog .lu-close:focus-visible{outline:2px solid var(--lu-role-reserve);outline-offset:2px}
 /* Content popups share an independently adjustable profile; the floor plan stays unchanged. */
-.lu-dialog[data-popup-profile]{--lu-edge-width:var(--lu-popup-edge-width);--lu-detail-size:var(--lu-popup-label-size);--lu-highlight:var(--lu-popup-highlight);--lu-inset:var(--lu-popup-inset);--lu-bevel:var(--lu-popup-bevel);--lu-content-texture-strength:var(--lu-detail-texture-strength,.16);box-sizing:border-box;border-radius:var(--lu-popup-radius);border:var(--lu-edge-width) solid color-mix(in srgb,var(--lu-role-reserve) var(--lu-popup-edge-contrast),transparent);max-height:calc(100dvh - max(12px,env(safe-area-inset-top)) - var(--lu-popup-bottom-gap) - env(safe-area-inset-bottom));overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;margin:auto auto calc(var(--lu-popup-bottom-gap) + env(safe-area-inset-bottom));padding-bottom:var(--lu-padding)}
+.lu-dialog[data-popup-profile]{--lu-edge-width:var(--lu-popup-edge-width);--lu-detail-size:var(--lu-popup-label-size);--lu-highlight:var(--lu-popup-highlight);--lu-inset:var(--lu-popup-inset);--lu-bevel:var(--lu-popup-bevel);--lu-content-texture-strength:var(--lu-detail-texture-strength,.16);box-sizing:border-box;width:min(calc(100% - 2 * var(--lu-popup-side-gap)),var(--lu-popup-max-width));max-width:100%;padding:var(--lu-padding);font:var(--lu-popup-label-size) system-ui,-apple-system,BlinkMacSystemFont,sans-serif;border-radius:var(--lu-popup-radius);border:var(--lu-edge-width) solid color-mix(in srgb,var(--lu-role-reserve) var(--lu-popup-edge-contrast),transparent);max-height:calc(100dvh - max(12px,env(safe-area-inset-top)) - var(--lu-popup-bottom-gap) - env(safe-area-inset-bottom));overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;margin:auto auto calc(var(--lu-popup-bottom-gap) + env(safe-area-inset-bottom));padding-bottom:var(--lu-padding)}
 .lu-dialog[data-popup-profile]::after{border-radius:max(0px,calc(var(--lu-popup-radius) - var(--lu-edge-width)))}
 .lu-dialog[data-popup-profile] .lu-material{border-color:color-mix(in srgb,var(--lu-material-edge) var(--lu-popup-edge-contrast),transparent)}
 .lu-dialog[data-popup-profile] .lu-material::before{opacity:calc(var(--lu-material-texture-opacity) * var(--lu-content-texture-strength,.16) * var(--lu-popup-segment-texture-strength,.5))}
 /* Shared roles: layout and behavior remain with the component, appearance lives here. */
-.lu-segment{--lu-edge-width:var(--lu-segment-edge-width,var(--lu-popup-edge-width));border-radius:var(--lu-segment-radius,var(--lu-control-radius))}
-.lu-segment[data-variant=hero]{border-radius:var(--lu-segment-radius,var(--lu-radius))}
+.lu-segment{--lu-edge-width:var(--lu-segment-edge-width,var(--lu-popup-edge-width));--lu-face-radius:var(--lu-segment-radius,var(--lu-control-radius));border-radius:var(--lu-face-radius)}
+.lu-segment[data-variant=hero]{--lu-face-radius:var(--lu-segment-radius,var(--lu-radius))}
 .lu-dialog[data-popup-profile] .lu-segment.lu-material{border-color:color-mix(in srgb,var(--lu-material-edge) var(--lu-segment-edge-contrast,var(--lu-popup-edge-contrast)),transparent)}
 .lu-segment-grid{gap:var(--lu-segment-gap,var(--lu-spacing))}
-.lu-button{min-height:var(--lu-button-min-height,44px)}
-.lu-button.lu-material{--lu-edge-width:var(--lu-button-edge-width,var(--lu-popup-edge-width));border-radius:var(--lu-button-radius,var(--lu-control-radius))}
+.lu-button{min-height:max(44px,var(--lu-button-min-height,var(--lu-button-default-height,54px)));font:inherit;font-weight:var(--lu-font-weight);cursor:pointer}
+.lu-button[data-size=step]{--lu-button-default-height:48px}
+.lu-button:disabled{opacity:var(--lu-button-disabled-opacity);cursor:default}
+.lu-button:is([aria-pressed=true],[data-pending=true]):disabled{opacity:1}
+.lu-button.lu-material{--lu-edge-width:var(--lu-button-edge-width,var(--lu-popup-edge-width));--lu-face-radius:var(--lu-button-radius,var(--lu-control-radius));border-radius:var(--lu-face-radius)}
 .lu-button-face{--lu-edge-width:var(--lu-button-edge-width,var(--lu-base-edge-width))}
 .lu-button-face{border-color:color-mix(in srgb,var(--lu-material-edge) var(--lu-button-edge-contrast,48%),transparent)}
 .lu-button.lu-material[data-tone]{--lu-base:color-mix(in srgb,var(--lu-selection-tone,currentColor) var(--lu-button-idle-tint,var(--lu-local-idle-tint,18%)),var(--lu-shell))}
-.lu-button.lu-selectable[data-tone][aria-pressed=true]{--lu-base:color-mix(in srgb,var(--lu-selection-tone,currentColor) var(--lu-button-selected-tint,var(--lu-local-selected-tint,30%)),var(--lu-shell))}
+.lu-button.lu-selectable[aria-pressed=true]{--lu-base:color-mix(in srgb,var(--lu-selection-tone,currentColor) var(--lu-button-selected-tint,var(--lu-local-selected-tint,30%)),var(--lu-shell))}
 .lu-dialog[data-popup-profile] .lu-button.lu-material{border-color:color-mix(in srgb,var(--lu-material-edge) var(--lu-button-edge-contrast,var(--lu-popup-edge-contrast)),transparent)}
 .lu-dialog[data-popup-profile] .lu-button.lu-material::before{opacity:calc(var(--lu-material-texture-opacity) * var(--lu-content-texture-strength,.16) * var(--lu-button-texture-strength,var(--lu-popup-segment-texture-strength,.5)))}
 .lu-dialog .lu-button .lu-icon,.lu-dialog .lu-close .lu-icon{width:calc(var(--lu-icon-size) * var(--lu-button-icon-scale,1));height:calc(var(--lu-icon-size) * var(--lu-button-icon-scale,1))}
 .lu-dialog .lu-button.lu-selectable[aria-pressed=true]{--lu-edge-width:var(--lu-selected-edge-width,var(--lu-button-edge-width,var(--lu-popup-edge-width)));border-color:color-mix(in srgb,var(--lu-selection-tone,currentColor) var(--lu-selected-edge-contrast,100%),transparent)}
 .lu-dialog .lu-button.lu-selectable[data-pending=true]{outline:1px dashed var(--lu-selection-tone,currentColor);outline-offset:var(--lu-pending-offset,-4px);opacity:var(--lu-status-pending-opacity,1)}
 .lu-status{font-size:var(--lu-status-text-size,var(--lu-popup-label-size));line-height:1.35}
-.lu-dialog .lu-title{font-size:var(--lu-popup-title-size)}
-.lu-dialog .lu-label{font-size:var(--lu-popup-label-size)}
+.lu-dialog .lu-title{font-size:var(--lu-popup-title-size);font-weight:var(--lu-popup-title-weight)}
+.lu-dialog .lu-label{font-size:var(--lu-popup-label-size);color:var(--lu-muted);line-height:1.3}
+.lu-dialog .lu-secondary-value{font-size:var(--lu-popup-label-size);font-weight:var(--lu-popup-title-weight);color:var(--lu-text);font-variant-numeric:tabular-nums}
+.lu-dialog .lu-section-title{font-size:var(--lu-popup-label-size);font-weight:var(--lu-popup-title-weight);letter-spacing:.045em;color:var(--lu-muted);margin:0 0 var(--lu-popup-header-gap)}
+.lu-dialog .lu-section{margin-top:var(--lu-popup-section-gap)}
+.lu-dialog .lu-metric{background:color-mix(in srgb,var(--lu-base) var(--lu-metric-surface-opacity),transparent);border-radius:var(--lu-segment-radius,var(--lu-control-radius))}
+.lu-dialog .lu-metric[data-surface=plain]{background:none;border-radius:0}
 .lu-dialog .lu-value{font-size:calc(var(--lu-popup-value-size) * var(--lu-reading-scale,1));font-variant-numeric:tabular-nums}
 .lu-dialog .lu-primary-value{font-size:calc(var(--lu-primary-size,var(--lu-font-size)) * var(--lu-reading-scale,1));font-variant-numeric:tabular-nums}
 
 .lu-dialog[data-popup-profile] .popup-segment[data-surface=plain]{border-color:transparent;background:none;box-shadow:none}
 .lu-dialog[data-popup-profile] .popup-segment[data-surface=plain]::before,.lu-dialog[data-popup-profile] .popup-segment[data-surface=plain]::after{display:none}
-.lu-dialog[data-popup-profile] header{font-size:var(--lu-popup-title-size)}
+.lu-dialog[data-popup-profile] header{display:flex;align-items:center;justify-content:space-between;gap:var(--lu-popup-header-gap);margin-bottom:var(--lu-popup-header-gap);font-size:var(--lu-popup-title-size);font-weight:var(--lu-popup-title-weight)}
 .lu-dialog[data-popup-profile] .lu-close{flex:none}
 @media(min-width:600px){.lu-dialog{border-radius:var(--lu-dialog-radius)}.lu-dialog[data-popup-profile]{margin:auto;border-radius:var(--lu-popup-radius)}}
 `;
@@ -373,31 +383,26 @@ const seatPanelStyles = `
 
 @media(min-width:600px){.seat-sheet{margin:auto}}
 .seat-sheet header{display:flex;align-items:center;justify-content:space-between;font-size:23px;font-weight:590}
-.seat-sheet small{color:var(--lu-muted);font-size:var(--lu-popup-label-size);letter-spacing:1.8px;text-transform:uppercase;display:block;margin-bottom:4px}
-.seat-sheet button{cursor:pointer}
+.seat-sheet small{display:block;margin-bottom:4px}
 .seat-info{display:flex;align-items:center;gap:7%;padding-block:18px}
 .seat-info img{width:43%;height:clamp(125px,24svh,206px);object-fit:contain;filter:drop-shadow(2px 10px 7px #0009)}
 .seat-sheet[data-mode=heat] .seat-info img{filter:hue-rotate(var(--lu-heat-art-hue)) drop-shadow(2px 10px 7px #0009)}
 .seat-sheet[data-mode=vent] .seat-info img{filter:hue-rotate(var(--lu-vent-art-hue)) drop-shadow(2px 10px 7px #0009)}
-.seat-info b{font-size:19px;font-weight:570}
-.seat-info p,.seat-sheet footer{color:var(--lu-muted);font-size:var(--lu-popup-label-size);margin:5px 0 0;line-height:1.4}
+.seat-info p,.seat-sheet footer{margin:5px 0 0}
 .seat-sheet footer{padding-top:12px;border-top:1px solid #ffffff22}
 .seat-level{display:flex;gap:9px;align-items:center;margin-bottom:10px}
 .seat-level svg{width:32px;fill:currentColor}
 .seat-level[data-mode=heat]{color:var(--heat)}
 .seat-level[data-mode=vent]{color:var(--vent)}
 .seat-level:empty{display:none}
-.seat-controls{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:var(--lu-segment-gap,4px);margin:12px 0 4px}
+.seat-controls{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:clamp(2px,calc((100% - 308px)/6),var(--lu-segment-gap,4px));margin:var(--lu-popup-header-gap) 0 4px}
 .seat-controls[hidden]{display:none}
-.seat-controls button{position:relative;width:100%;min-width:0;height:max(54px,var(--lu-button-min-height,44px));border-radius:var(--lu-button-radius,var(--lu-control-radius));display:flex;justify-content:center;align-items:center;gap:2px;font-size:var(--lu-detail-size);font-weight:var(--lu-font-weight);padding:0}
+.seat-controls button{position:relative;width:100%;min-width:0;display:flex;justify-content:center;align-items:center;gap:2px;padding:0}
 .seat-controls button[data-side=vent]{color:var(--vent);--lu-selection-tone:var(--vent)}
 .seat-controls button[data-side=heat]{color:var(--heat);--lu-selection-tone:var(--heat)}
 .seat-sheet[data-border-mode=all] .seat-controls button:is([data-side=heat],[data-side=vent]){--lu-material-edge:currentColor}
 .seat-controls button{--lu-local-idle-tint:var(--lu-seat-idle-tint);--lu-local-selected-tint:var(--lu-seat-selected-tint)}
-.seat-controls button[aria-pressed=true]{background:linear-gradient(180deg,var(--lu-highlight),transparent 45%),color-mix(in srgb,currentColor var(--lu-button-selected-tint,var(--lu-seat-selected-tint)),var(--lu-shell))}
 
-.seat-controls button:disabled{opacity:.38;cursor:default}
-.seat-controls button[aria-pressed=true]:disabled{opacity:1}
 .seat-controls .strip-bars{display:flex;align-items:flex-end;gap:2px;height:25px}
 .seat-controls .strip-bars i{display:block;width:4px;border-radius:1.5px;background:currentColor}
 .seat-sheet[data-simple=true] header{justify-content:flex-end;position:absolute;top:10px;right:10px;z-index:2}
@@ -406,7 +411,6 @@ const seatPanelStyles = `
 .seat-sheet[data-simple=true] .seat-info img{width:76%;height:clamp(160px,34svh,300px)}
 .seat-sheet[data-simple=true] footer[hidden]{display:none}
 .seat-sheet[data-simple=true]:is([data-feedback=unavailable],[data-feedback=pending],[data-feedback=fault],[data-feedback=conflict]) .seat-info img{opacity:.5}
-.seat-sheet[data-simple=true]{box-sizing:border-box;width:min(calc(100% - 12px),414px);padding-inline:10px;max-height:90dvh;overflow:auto}
 .seat-command-status{color:var(--lu-muted);margin:0 0 12px;line-height:1.35}
 .seat-command-status:empty{display:none}
 `;
@@ -461,7 +465,7 @@ export function createSeatView(root,config,theme,node,sendIntent,sendPreconditio
 .spatial-control[data-placement=floor] .precondition-face:has(.precondition-time:not(:empty)){gap:1px}
 .spatial-control[data-placement=floor] .precondition-face:has(.precondition-time:not(:empty)) svg{width:min(15px,var(--lu-precondition-icon-max));height:min(15px,var(--lu-precondition-icon-max))}
 .precondition-control[hidden]{display:none}
-.precondition-control .precondition-face{width:100%;height:clamp(29px,var(--lu-precondition-height),40px);display:flex;align-items:center;justify-content:center;gap:3px;border-radius:var(--lu-button-radius,calc(var(--lu-radius)*.5));--lu-material-edge:var(--lu-muted);color:inherit}
+.precondition-control .precondition-face{width:100%;height:clamp(29px,var(--lu-precondition-height),40px);display:flex;align-items:center;justify-content:center;gap:3px;--lu-face-radius:var(--lu-button-radius,calc(var(--lu-radius)*.5));border-radius:var(--lu-face-radius);--lu-face-bevel:var(--lu-precondition-face-bevel,var(--lu-bevel));box-shadow:var(--lu-precondition-face-shadow,var(--lu-shadow)),var(--lu-precondition-face-inset,var(--lu-inset));--lu-material-edge:var(--lu-muted);color:inherit}
 .precondition-control svg{width:clamp(var(--lu-precondition-icon-min),var(--lu-precondition-icon-size),var(--lu-precondition-icon-max));height:clamp(var(--lu-precondition-icon-min),var(--lu-precondition-icon-size),var(--lu-precondition-icon-max));flex:none}
 .precondition-control[data-mode=idle]:not(:disabled){color:color-mix(in srgb,var(--lu-text) var(--lu-precondition-idle-contrast),var(--lu-muted))}
 .precondition-control[data-mode=idle]:not(:disabled) .precondition-face{border-color:color-mix(in srgb,var(--lu-text) var(--lu-button-edge-contrast,var(--lu-precondition-edge-contrast)),var(--lu-role-reserve));--lu-base:color-mix(in srgb,var(--lu-role-reserve) var(--lu-precondition-face-lift),var(--lu-shell))}
@@ -471,7 +475,7 @@ export function createSeatView(root,config,theme,node,sendIntent,sendPreconditio
 .precondition-control .precondition-time:empty{display:none}
 .precondition-control[data-mode=heat]{color:var(--lu-role-heating)}
 .precondition-control[data-mode=cool]{color:var(--lu-role-cooling)}
-.precondition-control:is([data-mode=heat],[data-mode=cool]) .precondition-face{--lu-edge-width:var(--lu-selected-edge-width,var(--lu-button-edge-width,var(--lu-base-edge-width)));--lu-material-edge:currentColor;border-color:color-mix(in srgb,currentColor var(--lu-selected-edge-contrast,100%),transparent);box-shadow:var(--lu-inset),0 0 12px color-mix(in srgb,currentColor 30%,transparent)}
+.precondition-control:is([data-mode=heat],[data-mode=cool]) .precondition-face{--lu-edge-width:var(--lu-selected-edge-width,var(--lu-button-edge-width,var(--lu-base-edge-width)));--lu-material-edge:currentColor;border-color:color-mix(in srgb,currentColor var(--lu-selected-edge-contrast,100%),transparent);box-shadow:var(--lu-precondition-face-inset,var(--lu-inset)),0 0 12px color-mix(in srgb,currentColor 30%,transparent)}
 .precondition-control[data-pending=true] .precondition-face{border-style:dashed}
 .precondition-control:disabled{cursor:default}
 .precondition-control:disabled[data-mode=idle]{opacity:.5}
@@ -523,8 +527,8 @@ export function createSeatView(root,config,theme,node,sendIntent,sendPreconditio
   const sheet = node('dialog','seat-sheet lu-dialog');
   sheet.setAttribute('data-popup-profile','');sheet.setAttribute('data-content-focus','');
   sheet.setAttribute('aria-labelledby','seat-name');
-  sheet.innerHTML = `<header><div><small></small><span id="seat-name"></span></div><button class="lu-close" type="button" aria-label="Close"></button></header>
-    <div class="seat-info"><img alt=""><div aria-live="polite"><div class="seat-level"></div><b></b><p></p></div></div><div class="seat-controls" role="group" aria-label="Seat comfort" hidden></div><p class="seat-command-status lu-status" role="status"></p><footer></footer>`;
+  sheet.innerHTML = `<header><div><small class="lu-label"></small><span class="lu-title" id="seat-name"></span></div><button class="lu-close" type="button" aria-label="Close"></button></header>
+    <div class="seat-info"><img alt=""><div aria-live="polite"><div class="seat-level"></div><b class="lu-value"></b><p class="lu-label"></p></div></div><div class="seat-controls" role="group" aria-label="Seat comfort" hidden></div><p class="seat-command-status lu-status" role="status"></p><footer class="lu-label"></footer>`;
   root.append(style,title,floor,tray,sheet);spatial.layout();
   let selected, latestStates={}, disposed=false;
   const find = selector => sheet.querySelector(selector);
@@ -730,23 +734,18 @@ export class LivingUI extends HTMLElement {
   buildClimate(root){const c=this._c;const style=node('style');style.textContent=`:host{container-type:inline-size;min-width:0}.climate{cursor:default;gap:8px;padding:6px 8px;min-height:var(--lu-height)}.climate:active{transform:none}.climate .base,.climate .fill,.climate .texture,.climate .finish,.climate .edge{z-index:-1}.climate-info{display:flex;align-items:center;gap:7px;background:none;border:0;min-width:0;flex:1;min-height:44px;padding:0 4px;text-align:left}.climate-info>span:last-child{min-width:0;flex:1}.climate-info .reading{display:block;font-size:clamp(18px,9cqi,var(--lu-font-size));line-height:1.1}.climate-icon svg{width:var(--lu-icon-size);height:var(--lu-icon-size)}.climate-icon{font-size:23px;color:var(--lu-edge);width:26px;text-align:center;flex:none}.stepper{display:flex;align-items:center;background:#11161c99;border-radius:calc(var(--lu-radius) * .65);border:1px solid #ffffff22;flex:none;max-width:100%}.stepper button{width:44px;height:44px;min-width:44px;background:transparent;border:0;font-size:25px;line-height:1;color:var(--lu-text)}.stepper button:disabled{opacity:.28;cursor:default}.stepper .target{position:relative;min-width:42px;padding:0 3px;white-space:nowrap;text-align:center;font-variant-numeric:tabular-nums;font-size:20px;color:var(--lu-text)}.stepper .target::before,.stepper .target::after{content:"";position:absolute;top:50%;width:1px;height:20px;transform:translateY(-50%);background:currentColor;opacity:.18;pointer-events:none}.stepper .target::before{left:-6px}.stepper .target::after{right:-6px}.stepper button:active:not(:disabled){background:#ffffff18}.climate-state{font-size:11px;color:var(--lu-muted);font-weight:600;display:block;line-height:1.15;overflow-wrap:anywhere}.climate[data-activity=cooling] .climate-state,.climate[data-activity=heating] .climate-state{color:var(--lu-edge);font-weight:700}.climate[data-pending=true] .edge{border-style:dashed}.climate[data-error=true] .edge{border-color:var(--lu-warning)}.climate[data-error=true] .climate-state{color:var(--lu-warning)}@container (max-width:329px){.climate{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;justify-items:stretch}.climate-info{width:100%;gap:7px}.climate-info .reading{font-size:var(--lu-font-size)}.stepper{justify-content:space-between;width:100%}.stepper .target{flex:1}}@container (max-width:169px){.stepper{display:grid;grid-template-columns:1fr 1fr;justify-items:center}.stepper .target{grid-row:1;grid-column:1/-1;padding:3px}.stepper .target::before,.stepper .target::after{display:none}.climate-info .reading{font-size:clamp(18px,17cqi,var(--lu-font-size))}}:host([data-cabin-compact]) .climate{display:flex;align-items:center;justify-content:space-between;gap:0;padding:5px 4px;min-height:var(--lu-height);height:var(--lu-height)}:host([data-cabin-compact]) .climate-info{flex:1;min-width:0;width:auto;padding:0 2px;justify-content:center;text-align:center;gap:0}:host([data-cabin-compact]) .climate-icon{display:none}:host([data-cabin-compact]) .climate-info>span:last-child{display:grid;justify-items:center;min-width:0}:host([data-cabin-compact]) .climate-info .reading{font-size:clamp(17px,13cqi,26px);line-height:1.1}:host([data-cabin-compact]) .climate-state{font-size:10px;line-height:1.2;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}:host([data-cabin-compact]) .stepper{display:contents}:host([data-cabin-compact]) .stepper button{width:44px;min-width:44px;height:44px;border-radius:8px;background:#11161c66;z-index:1}:host([data-cabin-compact]) .stepper button:first-child{order:-1}:host([data-cabin-compact]) .stepper button:last-child{order:1}:host([data-cabin-compact]) .stepper .target{display:none}`;root.append(style);const b=node('div','surface climate');this._button=b;for(const k of ['base','texture-bg','fill','texture','finish','edge'])b.append(node('span',k));const info=node('button','climate-info');info.type='button';this._climateIcon=node('span','climate-icon');this._climateIcon.setAttribute('aria-hidden','true');const content=node('span');this._climateCurrent=node('span','reading');this._climateStatus=node('span','climate-state');content.append(this._climateCurrent,this._climateStatus);info.append(this._climateIcon,content);info.addEventListener('click',()=>{if(this._climateSheet){if(!this._climateSheet.open){this.renderClimateSheet(true);this._climateSheet.showModal();}}else this.action(c.tap||{action:'more-info'},c.climateEntity,c.label);});this._climateInfo=info;b.append(info);const stepper=node('div','stepper');this._down=node('button');this._up=node('button');for(const [btn,dir] of [[this._down,-1],[this._up,1]]){btn.type='button';const chevron=svg('none');chevron.firstChild.setAttribute('d',dir<0?'M6 9l6 6 6-6':'M6 15l6-6 6 6');chevron.style.cssText='width:22px;height:22px;display:block;margin:auto';btn.append(chevron);btn.setAttribute('aria-label',dir<0?'Decrease setpoint':'Increase setpoint');btn.addEventListener('click',()=>this.adjustClimate(dir));}this._climateTarget=node('span','target');this._climateTarget.setAttribute('aria-live','polite');stepper.append(this._down,this._climateTarget,this._up);b.append(stepper);root.append(b);if(this.hasAttribute('data-cabin-compact')&&!c.tap)this.buildClimateSheet(root);}
   buildClimateSheet(root){
     const style=node('style');style.textContent=`
-.climate-sheet{box-sizing:border-box;width:min(calc(100% - 16px),414px);max-width:100%;max-height:90dvh;overflow:auto;margin:auto auto 0;padding:var(--lu-padding) var(--lu-padding) max(var(--lu-padding),env(safe-area-inset-bottom))}
-@media(min-width:600px){.climate-sheet{margin:auto}}
-.climate-sheet header{display:flex;align-items:center;justify-content:space-between;font-size:19px;font-weight:var(--lu-font-weight);margin-bottom:var(--lu-spacing)}
 .climate-sheet .thermostat{display:grid;grid-template-columns:48px minmax(0,1fr) 48px;align-items:center;padding:var(--lu-segment-padding,var(--lu-padding));gap:6px}
-.climate-sheet .thermostat button{width:48px;height:max(48px,var(--lu-button-min-height,44px));display:grid;place-items:center;border-radius:var(--lu-button-radius,var(--lu-control-radius));padding:0}
+.climate-sheet .thermostat button{width:48px;display:grid;place-items:center;padding:0}
 
 .climate-sheet .set-reading{display:grid;justify-items:center;gap:2px}
 .climate-sheet .set-reading strong{--lu-primary-size:calc(var(--lu-font-size) * 1.5);font-weight:var(--lu-font-weight);letter-spacing:-.045em;font-variant-numeric:tabular-nums;white-space:nowrap}
-.climate-sheet small{font-size:var(--lu-detail-size);color:var(--lu-muted)}
 .climate-sheet .ambient{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:var(--lu-segment-gap,var(--lu-spacing));margin-top:var(--lu-spacing)}
 .climate-sheet .ambient>div{display:grid;justify-items:center;align-content:center;padding:var(--lu-segment-padding,12px) 5px;gap:4px;text-align:center;min-width:0}
 .climate-sheet .ambient strong{--lu-primary-size:calc(var(--lu-font-size) * .9);font-weight:var(--lu-font-weight);font-variant-numeric:tabular-nums}
 .climate-sheet [hidden]{display:none!important}
 .climate-sheet .mode-strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--lu-segment-gap,var(--lu-spacing));margin-top:var(--lu-spacing)}
-.climate-sheet .mode-strip button{min-width:0;min-height:max(60px,var(--lu-button-min-height,44px));border-radius:var(--lu-button-radius,var(--lu-control-radius));display:grid;justify-items:center;align-content:center;gap:4px;color:var(--mode-tone);--lu-selection-tone:var(--mode-tone);--lu-local-idle-tint:var(--lu-popup-climate-idle-tint);--lu-local-selected-tint:var(--lu-popup-climate-selected-tint);--lu-pending-offset:-5px;font-size:var(--lu-detail-size);padding:6px}
+.climate-sheet .mode-strip button{min-width:0;display:grid;justify-items:center;align-content:center;gap:4px;color:var(--mode-tone);--lu-selection-tone:var(--mode-tone);--lu-local-idle-tint:var(--lu-popup-climate-idle-tint);--lu-local-selected-tint:var(--lu-popup-climate-selected-tint);padding:6px}
 
-.climate-sheet button:disabled{cursor:default;opacity:.45}.climate-sheet button[aria-pressed=true]:disabled{opacity:1}
 .climate-sheet .climate-notice{color:var(--lu-muted);margin:var(--lu-spacing) 2px 0;text-align:center}
 .climate-sheet .climate-notice:empty{display:none}
 `;root.append(style);
@@ -754,7 +753,7 @@ export class LivingUI extends HTMLElement {
     const heading=node('header','lu-title','Cabin climate'),close=node('button','lu-close');close.type='button';close.setAttribute('aria-label','Close climate');close.append(svg('close'));close.onclick=()=>sheet.close();heading.append(close);
     const thermostat=node('div','thermostat lu-material lu-segment');thermostat.dataset.variant='hero';const set=node('div','set-reading');
     this._sheetTarget=node('strong','lu-primary-value');set.append(this._sheetTarget,node('small','lu-label','Set temperature'));
-    const tempButton=(dir)=>{const b=node('button','lu-button lu-material');b.type='button';b.append(svg(dir<0?'down':'up'));b.setAttribute('aria-label',dir<0?'Decrease set temperature':'Increase set temperature');b.onclick=()=>this.adjustClimate(dir);return b;};
+    const tempButton=(dir)=>{const b=node('button','lu-button lu-material');b.dataset.size='step';b.type='button';b.append(svg(dir<0?'down':'up'));b.setAttribute('aria-label',dir<0?'Decrease set temperature':'Increase set temperature');b.onclick=()=>this.adjustClimate(dir);return b;};
     this._sheetDown=tempButton(-1);this._sheetUp=tempButton(1);thermostat.append(this._sheetDown,set,this._sheetUp);
     const ambient=node('div','ambient lu-segment-grid'),inside=node('div','popup-segment lu-material lu-segment'),outside=node('div','popup-segment lu-material lu-segment');for(const tile of [inside,outside])tile.dataset.surface=this._t.popupAmbientStyle==='plain'?'plain':'material';this._sheetInside=node('strong','lu-primary-value');this._sheetOutside=node('strong','lu-primary-value');this._sheetOutsideTile=outside;this._sheetInsideTile=inside;inside.append(this._sheetInside,node('small','lu-label','Inside'));outside.append(this._sheetOutside,node('small','lu-label','Outside'),node('small','weather-source lu-label','Home weather'));ambient.append(inside,outside);
     const strip=node('div','mode-strip lu-segment-grid');this._modeButtons=new Map();
@@ -869,45 +868,39 @@ export class PublishedLivingUI extends HTMLElement {
       button{font:inherit;color:inherit;cursor:pointer;background:transparent;touch-action:manipulation}
       .admin-trigger{border:0;width:44px;height:44px;display:grid;place-items:center;opacity:.38;border-radius:50%;font:24px system-ui}
       .admin-trigger:hover,.admin-trigger:focus-visible{opacity:1;background:#ffffff0d}
-      .admin-sheet{box-sizing:border-box;width:min(calc(100% - 24px),414px);max-width:100%;margin:auto auto 0;padding:var(--lu-padding) var(--lu-padding) max(var(--lu-padding),env(safe-area-inset-bottom));font:14px system-ui}
+
       
-      .admin-sheet header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px;font-size:19px;font-weight:600}
-      
-      .admin-sheet .action{display:block;width:100%;min-height:48px;text-align:left;padding:10px var(--lu-padding);margin-top:8px}
-      .start-page-note{color:var(--lu-muted);font-size:var(--lu-detail-size);margin:6px 2px 10px;line-height:1.4}
+      .admin-sheet .action{display:block;width:100%;text-align:left;padding:10px var(--lu-padding);margin-top:var(--lu-popup-header-gap)}
+      .start-page-note{color:var(--lu-muted);margin:6px 2px 10px;line-height:1.4}
       .start-page-note:empty{display:none}
       .admin-status{overflow-wrap:anywhere;line-height:1.45;color:var(--lu-muted);margin:0 0 12px}
-      @media(min-width:600px){.admin-sheet{margin:auto}}
-      .power-sheet{width:min(calc(100% - 16px),460px);max-height:90dvh;overflow:auto;padding:var(--lu-padding) var(--lu-padding) max(var(--lu-padding),env(safe-area-inset-bottom))}
-      .power-sheet header{font-size:18px;margin-bottom:8px}
-      .power-sheet .brief-block{margin-top:16px}
-      .power-sheet h3{font-size:var(--lu-detail-size);font-weight:600;letter-spacing:.045em;color:var(--lu-muted);margin:0 0 8px}
+
       .power-sheet .hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:var(--lu-segment-gap,var(--lu-spacing));padding:var(--lu-segment-padding,var(--lu-padding))}
       .power-sheet .hero-battery{height:102px;display:grid;place-items:center;position:relative}
       .power-sheet .hero:has(.hero-battery):not(:has(.hero-net)),.power-sheet .hero:has(.hero-net):not(:has(.hero-battery)){grid-template-columns:1fr}
       .power-sheet .hero-battery svg{width:100%;height:100%;overflow:visible}
-      .power-sheet .hero-battery .soc{position:absolute;--lu-primary-size:clamp(20px,7vw,calc(var(--lu-font-size) * 1.21));font-weight:600;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+      .power-sheet .hero-battery .soc{position:absolute;--lu-primary-size:clamp(20px,7vw,calc(var(--lu-font-size) * 1.21));font-weight:var(--lu-font-weight);letter-spacing:-.04em;font-variant-numeric:tabular-nums}
       .power-sheet .hero-net{text-align:center;min-width:0}
       .power-sheet .hero-net strong{display:block;--lu-primary-size:clamp(20px,6.7vw,calc(var(--lu-font-size) * 1.21));font-weight:var(--lu-font-weight);letter-spacing:-.035em;font-variant-numeric:tabular-nums;white-space:nowrap}
       .power-sheet .hero-net small,.power-sheet .hero-meta{color:var(--lu-muted);font-size:var(--lu-detail-size)}
       .power-sheet .hero-net svg{width:var(--lu-icon-size);height:var(--lu-icon-size)}
       .power-sheet .hero-meta{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px;padding-top:8px;border-top:1px solid #ffffff15;font-variant-numeric:tabular-nums}
       .power-sheet .hero-meta>span{display:flex;align-items:baseline;justify-content:space-between;gap:4px;flex-wrap:wrap}
-      .power-sheet .hero-meta strong{color:var(--lu-text);font-weight:600;white-space:nowrap}
+      .power-sheet .hero-meta strong{white-space:nowrap}
       .power-sheet .source-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(84px,1fr));gap:var(--lu-segment-gap,8px)}
-      .power-sheet .source-tile{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0;padding:var(--lu-segment-padding,12px) 5px;border-radius:var(--lu-segment-radius,var(--lu-control-radius))}
+      .power-sheet .source-tile{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0;padding:var(--lu-segment-padding,12px) 5px}
       .power-sheet .source-tile svg{width:var(--lu-icon-size);height:var(--lu-icon-size);color:var(--tone)}
       .power-sheet .source-tile strong{font-weight:var(--lu-font-weight);white-space:nowrap;font-variant-numeric:tabular-nums}
       .power-sheet .source-tile small{font-size:var(--lu-popup-label-size);color:var(--lu-muted);text-align:center;line-height:1.2}
       .power-sheet .source-tile[data-inactive=true]{opacity:.85}
       .power-sheet .source-tile[data-estimate=true]{border-style:dashed}
-      .power-sheet .brief-energy{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-      .power-sheet .energy-tile{display:flex;gap:8px;align-items:center;padding:10px 8px;background:color-mix(in srgb,var(--lu-base) 25%,transparent);border-radius:var(--lu-control-radius);min-width:0}
+      .power-sheet .brief-energy{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--lu-segment-gap,8px)}
+      .power-sheet .energy-tile{display:flex;gap:8px;align-items:center;padding:10px 8px;min-width:0}
       .power-sheet .energy-tile svg{width:calc(var(--lu-icon-size) * .88);height:calc(var(--lu-icon-size) * .88);flex:none;color:var(--tone,var(--lu-muted))}
       .power-sheet .energy-tile small{display:block;color:var(--lu-muted);font-size:var(--lu-popup-label-size);line-height:1.25}
       .power-sheet .energy-tile strong{display:block;font-weight:var(--lu-font-weight);white-space:nowrap;font-variant-numeric:tabular-nums}
       .power-sheet .brief-energy[data-layout=rows]{display:flex;flex-direction:column;gap:0}
-      .power-sheet .brief-energy[data-layout=rows] .energy-tile{background:none;border-radius:0;padding:8px 2px}
+      .power-sheet .brief-energy[data-layout=rows] .energy-tile{padding:8px 2px}
       .power-sheet .brief-energy[data-layout=rows] .energy-tile>div{display:flex;flex:1;align-items:baseline;justify-content:space-between;gap:8px;min-width:0}
       .power-sheet .brief-energy[data-layout=rows] .energy-tile small{order:-1}
       .power-sheet .condition{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;padding-top:12px;border-top:1px solid #ffffff18}
@@ -925,21 +918,21 @@ export class PublishedLivingUI extends HTMLElement {
     const trigger=node('button','admin-trigger','⋯');trigger.type='button';
     trigger.setAttribute('aria-label','Living UI administration');trigger.setAttribute('aria-haspopup','dialog');
     trigger.title='Administration';footer.append(trigger);
-    const sheet=node('dialog','admin-sheet lu-dialog');this._admin=sheet;sheet.setAttribute('aria-label','Living UI administration');
-    const heading=node('header',null,'Administration');
+    const sheet=node('dialog','admin-sheet lu-dialog');this._admin=sheet;sheet.setAttribute('data-popup-profile','');sheet.setAttribute('data-content-focus','');sheet.setAttribute('aria-label','Living UI administration');
+    const heading=node('header','lu-title','Administration');
     const close=node('button','lu-close');close.append(svg('close'));close.type='button';close.setAttribute('aria-label','Close administration');heading.append(close);
-    this._status=node('p','admin-status','Living UI — loading');this._status.setAttribute('role','status');
-    const refresh=node('button','action lu-material','Refresh design');refresh.type='button';refresh.onclick=()=>this.refresh();
-    const menu=node('button','action lu-material','Open Home Assistant menu');menu.type='button';menu.onclick=()=>{sheet.close();this.dispatchEvent(new CustomEvent('hass-toggle-menu',{bubbles:true,composed:true}));};
-    this._startPageButton=node('button','action lu-material','Make Living UI my start page');this._startPageButton.type='button';this._startPageButton.disabled=true;
-    this._startPageNote=node('p','start-page-note','');this._startPageNote.setAttribute('role','status');
+    this._status=node('p','admin-status lu-status','Living UI — loading');this._status.setAttribute('role','status');
+    const refresh=node('button','action lu-button lu-material','Refresh design');refresh.type='button';refresh.onclick=()=>this.refresh();
+    const menu=node('button','action lu-button lu-material','Open Home Assistant menu');menu.type='button';menu.onclick=()=>{sheet.close();this.dispatchEvent(new CustomEvent('hass-toggle-menu',{bubbles:true,composed:true}));};
+    this._startPageButton=node('button','action lu-button lu-material','Make Living UI my start page');this._startPageButton.type='button';this._startPageButton.disabled=true;
+    this._startPageNote=node('p','start-page-note lu-status','');this._startPageNote.setAttribute('role','status');
     this._startPageButton.onclick=()=>this._saveStartPage();
     trigger.onclick=()=>{if(!sheet.open){sheet.showModal();this._loadStartPage();}};
     close.onclick=()=>sheet.close();
     sheet.onclick=e=>{const r=sheet.getBoundingClientRect();if(e.target===sheet&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))sheet.close();};
     sheet.append(heading,this._status,refresh,this._startPageButton,this._startPageNote,menu);
     const power=node('dialog','admin-sheet power-sheet lu-dialog');this._power=power;power.setAttribute('data-content-focus','');power.setAttribute('data-popup-profile','');power.setAttribute('aria-label','Power brief');
-    const powerHeader=node('header',null,'Power brief');
+    const powerHeader=node('header','lu-title','Power brief');
     const powerClose=node('button','lu-close');powerClose.append(svg('close'));powerClose.type='button';powerClose.setAttribute('aria-label','Close power brief');powerClose.onclick=()=>power.close();powerHeader.append(powerClose);
     this._powerBody=node('div');power.append(powerHeader,this._powerBody);
     power.onclick=e=>{const r=power.getBoundingClientRect();if(e.target===power&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))power.close();};
@@ -1003,7 +996,7 @@ export class PublishedLivingUI extends HTMLElement {
     const root=this._powerBody;root.replaceChildren();
     const node=(tag,cls,value)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(value!==undefined)e.textContent=value;return e;};
     const fmt=(v,u,p=0)=>v.toFixed(p)+' '+u;
-    const block=(label)=>{const b=node('section','brief-block');b.append(node('h3',null,label));root.append(b);return b;};
+    const block=(label)=>{const b=node('section','brief-block lu-section');b.append(node('h3','lu-section-title',label));root.append(b);return b;};
     const hero=node('div','hero lu-material lu-segment');hero.dataset.variant='hero';
     if(d.soc!==null){
       const gauge=node('div','hero-battery');
@@ -1017,7 +1010,7 @@ export class PublishedLivingUI extends HTMLElement {
     }
     if(d.net!==null){const n=node('div','hero-net'+(d.net>0?' positive':''));n.append(svg(d.net>0?'up':d.net<0?'down':'idle'),node('strong','lu-primary-value',(d.net>0?'+':'')+fmt(d.net,'W')),node('small','lu-label',d.net>0?'Charging':d.net<0?'Discharging':'Idle'));hero.append(n);}
     const meta=node('div','hero-meta');
-    for(const [v,u,p,label] of [[d.energy,'kWh',2,'Remaining'],[d.capacity,'Ah',0,'Capacity'],[d.voltage,'V',1,'Voltage'],[d.current,'A',1,'Current']])if(v!==null){const metric=node('span');metric.append(node('span',null,label),node('strong',null,fmt(v,u,p)));meta.append(metric);}
+    for(const [v,u,p,label] of [[d.energy,'kWh',2,'Remaining'],[d.capacity,'Ah',0,'Capacity'],[d.voltage,'V',1,'Voltage'],[d.current,'A',1,'Current']])if(v!==null){const metric=node('span');metric.append(node('span','lu-label',label),node('strong','lu-secondary-value',fmt(v,u,p)));meta.append(metric);}
     if(meta.childNodes.length)hero.append(meta);
     if(hero.childNodes.length)root.append(hero);
     const sourceTiles=d.sources.filter(s=>s.value!==null).map(s=>({...s,estimate:false}));
@@ -1032,17 +1025,17 @@ export class PublishedLivingUI extends HTMLElement {
         grid.append(tile);
       }
       b.append(grid);
-      if(d.shoreEstimate!==null)b.append(node('p','brief-note','Estimate from unexplained battery gain; not metered input.'));
+      if(d.shoreEstimate!==null)b.append(node('p','brief-note lu-label','Estimate from unexplained battery gain; not metered input.'));
       if(d.load!==null)b.append(node('p','brief-note','House load ~'+fmt(d.load,'W')+' · '+fmt(d.total,'W')+' input'));
     }
     const metrics=(label,items)=>{
       const valid=items.filter(x=>x[1]!==null);if(!valid.length)return;
       const section=block(label),tiles=node('div','brief-energy');tiles.dataset.layout=label==='Today'?(this._powerEnergyLayout??'rows'):'tiles';
-      for(const [name,value,icon,tone] of valid){const tile=node('div','energy-tile'),content=node('div');tile.style.setProperty('--tone',tone);content.append(node('strong','lu-value',fmt(value,'kWh',2)),node('small','lu-label',name));tile.append(svg(icon),content);tiles.append(tile);}section.append(tiles);
+      for(const [name,value,icon,tone] of valid){const tile=node('div','energy-tile lu-metric'),content=node('div');tile.dataset.surface=tiles.dataset.layout==='rows'?'plain':'soft';tile.style.setProperty('--tone',tone);content.append(node('strong','lu-value',fmt(value,'kWh',2)),node('small','lu-label',name));tile.append(svg(icon),content);tiles.append(tile);}section.append(tiles);
     };
     metrics('Today', [['Charged',d.chargeToday,'up','var(--lu-role-charging)'],['Discharged',d.dischargeToday,'down','var(--lu-role-reserve)'],['Solar',d.solarToday,'sun','var(--lu-role-light)'],['Alternator',d.alternatorToday>0?d.alternatorToday:null,'car','var(--lu-role-reserve)'],['Shore',d.shoreToday,'plug','var(--lu-role-charging)']]);
     metrics('Solar outlook',[['Today remaining',d.solarRemaining,'sun','var(--lu-role-light)'],['Tomorrow',d.solarTomorrow,'calendar','var(--lu-role-light)']]);
-    const condition=node('div','condition brief-block');
+    const condition=node('div','condition brief-block lu-section');
     const chip=(icon,value,label,tone)=>{const el=node('span','condition-chip lu-status');el.title=label;el.setAttribute('aria-label',label+': '+value);if(tone)el.style.setProperty('--tone',tone);el.append(svg(icon),node('span',null,value));condition.append(el);};
     if(d.temperature!==null)chip('thermometer',fmt(d.temperature,d.temperatureUnit??'',1),'Battery temperature');
     if(d.cellDelta!==null)chip('cells',fmt(d.cellDelta,'mV'),'Cell voltage difference');

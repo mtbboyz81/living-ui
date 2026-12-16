@@ -118,3 +118,17 @@ test('popup material profile cannot be shadowed by direct dialog theme variables
  assert.equal(resolve({depth:'flat'})['--lu-popup-bevel'],'none');
  assert.throws(()=>patchAppearance({}, {popupBevelStrength:2}));
 });
+
+test('common frame, typography, disabled state and scoped precondition shadow are editable',()=>{
+ const a=resolve({popupMaxWidth:420,popupSideGap:10,popupHeaderGap:9,popupSectionGap:14,popupCloseSize:48,popupTitleWeight:650,buttonDisabledOpacity:.5,metricSurfaceOpacity:.2,preconditionFaceShadow:.83,shadow:.76});
+ assert.equal(a['--lu-popup-max-width'],'420px');
+ assert.equal(a['--lu-popup-side-gap'],'10px');
+ assert.equal(a['--lu-popup-close-size'],'48px');
+ assert.equal(a['--lu-popup-title-weight'],650);
+ assert.equal(a['--lu-button-disabled-opacity'],.5);
+ assert.equal(a['--lu-metric-surface-opacity'],'20%');
+ assert.notEqual(a['--lu-precondition-face-inset'],a['--lu-inset']);
+ assert.equal(a['--lu-inset'],resolve({shadow:.76})['--lu-inset']);
+ assert.equal(resolve()['--lu-precondition-face-inset'],undefined);
+ for(const patch of [{popupCloseSize:32},{popupSideGap:0},{buttonDisabledOpacity:1},{preconditionFaceShadow:-1}])assert.throws(()=>patchAppearance({},patch));
+});
