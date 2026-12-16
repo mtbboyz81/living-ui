@@ -9,8 +9,8 @@ const rgba=(hex,alpha)=>`${hex}${Math.round(alpha*255).toString(16).padStart(2,'
 export class LivingUI extends HTMLElement {
   constructor(){super();this.attachShadow({mode:'open'});this._states={};this._sig='';this.renderCount=0;this.updateCount=0;}
   setConfig(config){this._seatView?.dispose();this.cancelClimate();this.cancelClimateMode();this._climateSheet=null;const c=config.design||Object.fromEntries(Object.entries(config).filter(([k])=>!['type','theme','grid_options','view_layout'].includes(k)));const errors=cardErrors(c);if(errors.length)throw Error(errors.join('; '));this._c=structuredClone(c);this._t=mergeTheme(config.theme,c.theme);this._deps=dependencies(c);this._sig='';this.build();this.update(true);}
-  set hass(hass){this._hass=hass;this._states=hass?.states||{};this.update();}
-  set states(states){this._states=states||{};this.update();}
+  set hass(hass){this._hass=hass;this._states=hass?.states||{};this._seatView?.refreshPrecondition(this._states);this.update();}
+  set states(states){this._states=states||{};this._seatView?.refreshPrecondition(this._states);this.update();}
   static get version(){return VERSION;}
   getCardSize(){return this._c?.kind==='seats'?12:this._c?.kind==='overlay'?6:1;}
   getGridOptions(){if(this._c?.layout)return {columns:this._c.layout.columns,rows:'auto',min_columns:6};if(this._c?.kind==='seats')return {columns:12,rows:'auto',min_columns:8};if(this._c?.kind==='climate')return {columns:12,rows:'auto',min_columns:6};return {columns:this._c?.kind==='dot'?2:this._c?.kind==='chip'?6:12,rows:this._c?.kind==='overlay'?6:'auto',min_columns:2};}
@@ -22,7 +22,11 @@ export class LivingUI extends HTMLElement {
         if(!this.isConnected||!this._hass)throw Error('Seat controller unavailable');
         await this._hass.callService('number','set_value',command);
       }:undefined;
-      this._seatView=createSeatView(root,c,this._t,node,send);return;
+      const precondition=send?async(entity_id,request)=>{
+        if(!this.isConnected||!this._hass)throw Error('Precondition controller unavailable');
+        await this._hass.callService('script','turn_on',{entity_id,variables:{request}});
+      }:undefined;
+      this._seatView=createSeatView(root,c,this._t,node,send,precondition);this._seatView.refreshPrecondition(this._states);return;
     }
     if(c.kind==='climate'){this.buildClimate(root);return;}
     if(c.kind==='overlay'){const wrap=node('div','overlay');const img=node('img','art');img.alt=c.label;img.addEventListener('load',()=>{if(img.naturalWidth&&img.naturalHeight)wrap.style.aspectRatio=img.naturalWidth+' / '+img.naturalHeight;});img.src=c.artwork==='builtin:van'?builtIn:c.artwork;wrap.append(img);for(const h of c.hotspots){const b=node('button','hotspot');b.type='button';b.style.left=h.x+'%';b.style.top=h.y+'%';const mark=node('span',h.kind==='chip'?'chip':'dot-mark');b.append(mark);b.addEventListener('click',()=>this.action(h.tap||{action:'more-info'},h.binding.entity,h.label));wrap.append(b);this._hot.push({h,b,mark});}root.append(wrap);return;}
