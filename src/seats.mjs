@@ -90,9 +90,10 @@ const seatPanelStyles = `
 .seat-controls{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin:12px 0 4px}
 .seat-controls[hidden]{display:none}
 .seat-controls button{position:relative;width:100%;min-width:0;height:54px;border-radius:var(--lu-control-radius);display:flex;justify-content:center;align-items:center;gap:2px;font-size:var(--lu-detail-size);font-weight:var(--lu-font-weight);padding:0}
-.seat-controls button[data-side=vent]{color:var(--vent);--lu-material-edge:var(--vent);--lu-base:color-mix(in srgb,var(--vent) 12%,var(--lu-shell))}
-.seat-controls button[data-side=heat]{color:var(--heat);--lu-material-edge:var(--heat);--lu-base:color-mix(in srgb,var(--heat) 12%,var(--lu-shell))}
-.seat-controls button[aria-pressed=true]{border-color:currentColor;background:linear-gradient(180deg,var(--lu-highlight),transparent 45%),color-mix(in srgb,currentColor 22%,var(--lu-shell))}
+.seat-controls button[data-side=vent]{color:var(--vent);--lu-base:color-mix(in srgb,var(--vent) var(--lu-seat-idle-tint),var(--lu-shell))}
+.seat-controls button[data-side=heat]{color:var(--heat);--lu-base:color-mix(in srgb,var(--heat) var(--lu-seat-idle-tint),var(--lu-shell))}
+.seat-sheet[data-border-mode=all] .seat-controls button:is([data-side=heat],[data-side=vent]){--lu-material-edge:currentColor}
+.seat-controls button[aria-pressed=true]{border-color:currentColor;background:linear-gradient(180deg,var(--lu-highlight),transparent 45%),color-mix(in srgb,currentColor var(--lu-seat-selected-tint),var(--lu-shell))}
 .seat-controls button[data-pending=true]{outline:1px dashed currentColor;outline-offset:-4px}
 .seat-controls button:disabled{opacity:.38;cursor:default}
 .seat-controls button[aria-pressed=true]:disabled,.seat-controls button[data-pending=true]:disabled{opacity:1}
@@ -249,7 +250,7 @@ export function createSeatView(root,config,theme,node,sendIntent,sendPreconditio
   function showDetails(item) {
     const {level,status,heat,vent,target} = item.state;
     const simple=!!sendIntent;
-    sheet.dataset.simple=String(simple);sheet.dataset.feedback=status;
+    sheet.dataset.simple=String(simple);sheet.dataset.feedback=status;sheet.dataset.borderMode=theme.seatBorderMode;
     find('small').textContent=item.row+(sendIntent&&item.config?'':' · Read only');
     find('#seat-name').textContent=item.name;
     find('img').src=seatArt['dial-'+(level?mode(level):'off')];sheet.dataset.mode=mode(level);
