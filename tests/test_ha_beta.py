@@ -31,6 +31,13 @@ class Beta(unittest.TestCase):
     def test_rollback_empty(self):
         with self.assertRaises(ValueError):
             m.transition(m.empty(),"empty",rollback=True)
+    def test_power_brief_bindings(self):
+        b={"card_id":"battery","bindings":{"soc":"sensor.example_soc","net":"sensor.example_net","charge_allowed":"binary_sensor.example_allowed"}}
+        self.assertEqual(m.parse_power_brief(json.dumps(b)),b)
+        self.assertIsNone(m.parse_power_brief("null"))
+        for bindings in [{"soc":"switch.example","net":"sensor.net"},{"soc":"sensor.soc"},{"soc":"sensor.soc","net":"sensor.net","unexpected":"sensor.other"}]:
+            with self.assertRaises(ValueError):
+                m.parse_power_brief(json.dumps({"card_id":"battery","bindings":bindings}))
     def test_duplicate_cards(self):
         d=json.loads(json.dumps(design))
         d["cards"].append(d["cards"][0])
