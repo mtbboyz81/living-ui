@@ -1,6 +1,11 @@
 // Headerless local HA beta panel; maintenance controls are separate from driving UI.
 import { designErrors, VERSION, mergeTheme } from './model.mjs';
 const REFRESH_INTERVAL = 30_000;
+// Preserve the original 360:634 artwork; allow scrolling rather than tiny seats on short screens.
+export function floorplanWidth(width, remainingHeight, headerHeight, footerHeight){
+  if(![width,remainingHeight,headerHeight,footerHeight].every(Number.isFinite)||width<=0)return null;
+  return Math.floor(Math.min(width,540,Math.max(200,(remainingHeight-headerHeight-footerHeight)*360/634)));
+}
 export class PublishedLivingUI extends HTMLElement {
   constructor(){
     super(); this.attachShadow({mode:'open'}); this._generation=0; this._children=[];
@@ -26,7 +31,7 @@ export class PublishedLivingUI extends HTMLElement {
     this._page=node('div','page');
     this._grid=node('div','grid');
     this._empty=node('div','empty','Loading Living UI…');this._empty.setAttribute('role','status');
-    const footer=node('div','maintenance');
+    const footer=node('div','maintenance');this._footer=footer;
     const trigger=node('button','admin-trigger','⋯');trigger.type='button';
     trigger.setAttribute('aria-label','Living UI administration');trigger.setAttribute('aria-haspopup','dialog');
     trigger.title='Administration';footer.append(trigger);
@@ -41,7 +46,8 @@ export class PublishedLivingUI extends HTMLElement {
     sheet.onclick=e=>{const r=sheet.getBoundingClientRect();if(e.target===sheet&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))sheet.close();};
     sheet.append(heading,this._status,refresh,menu);
     this._page.append(this._grid,this._empty,footer,sheet);this.shadowRoot.append(style,this._page);
-    this._onVisibility=()=>{if(document.visibilityState==='visible')this._autoRefresh();};
+    this._onVisibility=()=>{if(document.visibilityState==='visible'){this._autoRefresh();this._queueFit();}};
+    this._onResize=()=>this._queueFit();
   }
   setConfig(c){if(c.channel!==undefined&&c.channel!=='beta')throw Error('Only beta publication supported');}
   set hass(hass){
@@ -55,12 +61,39 @@ export class PublishedLivingUI extends HTMLElement {
     this._started=true;this.refresh();
     document.addEventListener('visibilitychange',this._onVisibility);
     this._timer=setInterval(()=>this._autoRefresh(),REFRESH_INTERVAL);
+    this._sizeObserver=new ResizeObserver(this._onResize);
+    this._sizeObserver.observe(this._grid);
+    this._sizeObserver.observe(this._footer);
+    window.addEventListener('resize',this._onResize);
+    window.visualViewport?.addEventListener('resize',this._onResize);
+    this._queueFit();
+  }
+  _queueFit(){
+    if(!this.isConnected||this._fitFrame)return;
+    this._fitFrame=requestAnimationFrame(()=>{this._fitFrame=0;this._fitFloorplan();});
+  }
+  _fitFloorplan(){
+    const card=this._floorplan;
+    if(!card?.isConnected||!this._grid.clientWidth)return;
+    const header=card.shadowRoot?.querySelector('.seat-header');
+    const view=window.visualViewport, top=view?.offsetTop??0;
+    const height=view?.height??window.innerHeight;
+    const panelTop=this.getBoundingClientRect().top;
+    const relativeTop=card.getBoundingClientRect().top-panelTop;
+    const remaining=top+height-Math.max(top,panelTop)-relativeTop;
+    const pageStyle=getComputedStyle(this._page);
+    const footerHeight=this._footer.getBoundingClientRect().height+(parseFloat(pageStyle.rowGap)||0)+(parseFloat(pageStyle.paddingBottom)||0)+2;
+    const width=floorplanWidth(this._grid.clientWidth,remaining,header?.getBoundingClientRect().height??0,footerHeight);
+    if(width!==null&&card.style.maxWidth!==width+'px')card.style.maxWidth=width+'px';
   }
   _busy(){return this._admin.open||this._children.some(child=>child.shadowRoot?.querySelector('dialog[open], :active, input:focus, select:focus, textarea:focus'));}
   _autoRefresh(){if(this.isConnected&&document.visibilityState==='visible'&&!this._refreshing&&!this._busy())this.refresh(true);}
   disconnectedCallback(){
     this._generation++;this._started=false;this._refreshing=false;
     clearInterval(this._timer);document.removeEventListener('visibilitychange',this._onVisibility);
+    this._sizeObserver?.disconnect();window.removeEventListener('resize',this._onResize);
+    window.visualViewport?.removeEventListener('resize',this._onResize);
+    if(this._fitFrame)cancelAnimationFrame(this._fitFrame);this._fitFrame=0;
     if(this._admin.open)this._admin.close();
   }
   getCardSize(){return 8;}
@@ -72,7 +105,7 @@ export class PublishedLivingUI extends HTMLElement {
       if(generation!==this._generation||!this.isConnected)return;
       if(automatic&&this._busy())return;
       if(!response.release){
-        this._grid.replaceChildren();this._children=[];this._installed=null;
+        this._grid.replaceChildren();this._children=[];this._installed=null;this._floorplan=null;
         this._empty.hidden=false;this._empty.textContent='No published design';
         this._status.textContent='Living UI Beta — no published design';return;
       }
@@ -81,17 +114,21 @@ export class PublishedLivingUI extends HTMLElement {
       if(errors.length)throw Error('Invalid local design');
       if(this._installed!==response.status.revision){
         const theme=mergeTheme(design.theme);
-        const children=design.cards.map(c=>{
+        let fitCard=null;
+        const children=design.cards.map((c,index)=>{
           const el=document.createElement('living-ui');
           el.setConfig({design:c,theme:design.theme});
           el.style.gridColumn='span '+(c.layout?.columns??(c.kind==='chip'?6:c.kind==='dot'?2:12));
+          if(c.kind==='seats'&&index===design.cards.length-1&&(c.layout?.columns??12)===12){
+            el.style.width='100%';el.style.margin='0 auto';fitCard=el;
+          }
           el.hass=this._hass;return el;
         });
         this.style.setProperty('--lu-panel-background',theme.palette.background);
         this.style.setProperty('--lu-panel-text',theme.palette.text);
-        this._grid.replaceChildren(...children);this._children=children;this._installed=response.status.revision;
+        this._grid.replaceChildren(...children);this._children=children;this._floorplan=fitCard;this._installed=response.status.revision;
       }
-      this._empty.hidden=true;
+      this._empty.hidden=true;this._queueFit();
       this._status.textContent='Living UI Beta · '+response.status.source_revision+' · renderer '+VERSION;
     }catch(err){
       if(generation!==this._generation||!this.isConnected)return;
