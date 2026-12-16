@@ -19,3 +19,6 @@ The normal panel has no title bar or revision controls. The low-contrast ellipsi
 
 ## Responsive floor plan (0.1.3)
 A full-width seat card at the end of the beta design now explicitly fills its grid column up to the available viewport-height budget, maintaining the original 360:634 aspect ratio. The sizing accounts for the card heading, admin footer and page spacing and recalculates when the viewport or preceding cards change. It may scroll on short screens rather than shrink below 200 CSS pixels when space permits. Standalone cards and saved design bindings are unchanged. Actual iPhone sizing and popup behavior require visual acceptance.
+
+## Recessed inner bevel (0.1.4)
+Inset surfaces now include a separate directional rim just inside the colored edge, with dark top/left walls and illuminated bottom/right walls. Existing shadow and highlight parameters control the bevel; flat and raised surfaces retain their previous appearance. No schema or saved design changes are required. Visual acceptance on the vehicle remains necessary.
