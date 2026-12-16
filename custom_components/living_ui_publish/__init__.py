@@ -3,7 +3,9 @@ import asyncio
 import json
 from pathlib import Path
 import probatio
-from homeassistant.components import websocket_api
+from homeassistant.components import frontend, panel_custom, websocket_api
+from homeassistant.components.http import StaticPathConfig
+from homeassistant.helpers import config_validation as cv
 from homeassistant.core import SupportsResponse, callback
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers.service import async_register_admin_service
@@ -11,8 +13,18 @@ from homeassistant.helpers.storage import Store
 from .revisions import empty, parse_release, transition, status
 
 DOMAIN = "living_ui_publish"
+PANEL = "living-ui-beta"
+ASSET = "/living_ui_publish/static/panel.js"
+CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
 async def async_setup(hass, config):
+    await hass.http.async_register_static_paths([
+        StaticPathConfig(ASSET, str(Path(__file__).with_name("panel.js")), False)
+    ])
+    websocket_api.async_register_command(hass, ws_get_beta)
+    return True
+
+async def async_setup_entry(hass, entry):
     store = Store(hass, 1, DOMAIN + ".beta")
     schema = await hass.async_add_executor_job(
         lambda: json.loads(Path(__file__).with_name("design.schema.json").read_text()))
@@ -20,6 +32,11 @@ async def async_setup(hass, config):
     if state is None:
         state = empty()
     lock = asyncio.Lock()
+    await panel_custom.async_register_panel(
+        hass, frontend_url_path=PANEL, webcomponent_name='living-ui-beta-panel',
+        sidebar_title='Living UI Beta', sidebar_icon='mdi:view-dashboard-outline',
+        module_url=ASSET + '?v=0.1.1', require_admin=True,
+    )
     hass.data[DOMAIN] = state
 
     async def publish(call):
@@ -56,11 +73,23 @@ async def async_setup(hass, config):
         schema=probatio.Schema(expected), supports_response=SupportsResponse.OPTIONAL)
     async_register_admin_service(hass, DOMAIN, "status", get_status,
         supports_response=SupportsResponse.ONLY)
-    websocket_api.async_register_command(hass, ws_get_beta)
+    return True
+
+async def async_unload_entry(hass, entry):
+    for name in ("publish_beta", "rollback_beta", "status"):
+        hass.services.async_remove(DOMAIN, name)
+    frontend.async_remove_panel(hass, PANEL)
+    hass.data.pop(DOMAIN, None)
     return True
 
 @websocket_api.websocket_command({probatio.Required("type"): "living_ui_publish/get_beta"})
 @callback
 def ws_get_beta(hass, connection, msg):
-    state = hass.data[DOMAIN]
+    if not connection.user.is_admin:
+        connection.send_error(msg["id"], "unauthorized", "Administrator required for beta")
+        return
+    state = hass.data.get(DOMAIN)
+    if state is None:
+        connection.send_error(msg["id"], "not_ready", "Living UI is not configured")
+        return
     connection.send_result(msg["id"], {"status": status(state), "release": state["current"]})
