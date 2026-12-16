@@ -25,9 +25,10 @@ try{
   states['climate.cabin'].attributes.hvac_modes=['heat','cool','off'];states['climate.cabin'].attributes.state_fresh=true;
   states['sensor.heat']={state:'2',attributes:{}};states['sensor.vent']={state:'0',attributes:{}};
   panel._hass={states};panel._renderPowerBrief();
-  const climate=document.createElement('living-ui-beta-card');climate.setAttribute('data-cabin-compact','');climate.setConfig({design:demoDesign.cards[1],theme});climate.states=states;document.body.append(climate);
+  const climate=document.createElement('living-ui-beta-card');climate.setAttribute('data-cabin-compact','');const {tap,...climateDesign}=demoDesign.cards[1];climate.setConfig({design:climateDesign,theme});climate.states=states;document.body.append(climate);
   const seat=document.createElement('living-ui-beta-card');seat.setAttribute('data-cabin-floorplan','');seat.setConfig({design:{id:'seats',label:'Seats',kind:'seats',seats:{driver:{heat:'sensor.heat',vent:'sensor.vent',source:'request',step:1}}},theme});seat.states=states;document.body.append(seat);
   const dialogs=[panel._power,climate.shadowRoot.querySelector('.climate-sheet'),seat.shadowRoot.querySelector('.seat-sheet'),panel._admin];
+  if(dialogs.some(d=>!d))throw Error('Expected all four popup DOMs');
   const read=(el,pseudo)=>{const s=getComputedStyle(el,pseudo);return {border:s.borderTopColor,width:s.borderTopWidth,radius:s.borderTopLeftRadius,shadow:s.boxShadow,background:s.backgroundImage,opacity:s.opacity,font:s.fontSize};};
   const frames=[],faces=[],buttons=[],selected=[];
   for(const [i,dialog] of dialogs.entries()){
