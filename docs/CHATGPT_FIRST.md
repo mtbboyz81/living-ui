@@ -33,3 +33,7 @@ The original branch implemented the transport-neutral foundation. Subsequent dev
 ## Design revision first (2026-12-16)
 
 The architecture is explicit in [ARCHITECTURE.md](ARCHITECTURE.md). The renderer must expose visual decisions as bounded editable parameters rather than require a software release for tuning. Engine releases add capabilities or fix defects; the Sprinter controller thread owns policy and equipment. The local beta supports revision-protected appearance patches without a restart after the new capability is installed. Hosted schema/renderer deployment and synchronization are separate from the GitHub merge; the current hosted adapter still needs upgrading. A successful design iteration changes only the design revision and preserves the installed engine version, device bindings and safety behavior.
+
+## Interface identity and expansion
+
+Living UI is the underlying shared system; Mobile Dashboard is the current phone interface. See [the interface portfolio](ARCHITECTURE.md#interface-portfolio-and-naming-2026-12-16) for Developer Console, Cabin Dashboard and Dial. Introduce explicit interface profiles and independent compositions over a single shared theme before adding new panels. Preserve current routes, revisions, permissions and local controller fallback. Desktop should reuse Studio and the renderer; embedded rendering remains a separate native adapter. No new interface or dial deployment is implied by the name change.

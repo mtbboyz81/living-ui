@@ -82,3 +82,6 @@ Fixes a CSS inheritance discrepancy between the power dialog (direct theme) and 
 
 ## Unified popup appearance (0.1.24)
 All four popup types adopt the shared frame, typography and control states. Removed legacy seat selection and per-dialog frame styles; matched bevel radius to actual face geometry. Existing data stays intact. New editable fields cover frame size, spacing, close control, typography, disabled opacity, soft metrics and a separately scoped preconditioning shadow. Seat artwork and hardware behavior remain separate. Actual iOS rendering still requires acceptance.
+
+## Mobile Dashboard identity (0.1.25)
+The sidebar entry is now **Mobile Dashboard** with a phone icon. The underlying integration is Living UI; existing routes, start-page preferences, config unique ID, beta storage/revision channel and administrator restriction remain unchanged. This is presentation only, not a production promotion or a multi-interface migration. Existing integration entry titles may remain unchanged. See ARCHITECTURE.md for the planned interface portfolio.

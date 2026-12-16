@@ -41,8 +41,8 @@ async def async_setup_entry(hass, entry):
     hass.data[DOMAIN + ".power_brief"] = brief
     await panel_custom.async_register_panel(
         hass, frontend_url_path=PANEL, webcomponent_name='living-ui-beta-panel',
-        sidebar_title='Living UI Beta', sidebar_icon='mdi:view-dashboard-outline',
-        module_url=ASSET + '?v=0.1.24', require_admin=True,
+        sidebar_title='Mobile Dashboard', sidebar_icon='mdi:cellphone',
+        module_url=ASSET + '?v=0.1.25', require_admin=True,
     )
     hass.data[DOMAIN] = state
 
