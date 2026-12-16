@@ -348,6 +348,11 @@
           "minimum": 0,
           "maximum": 1
         },
+        "popupBevelStrength": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
         "segmentEdgeWidth": {
           "type": "number",
           "minimum": 0.5,
@@ -1286,6 +1291,11 @@
                 ]
               },
               "popupSegmentTextureStrength": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "popupBevelStrength": {
                 "type": "number",
                 "minimum": 0,
                 "maximum": 1
