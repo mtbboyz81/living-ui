@@ -121,7 +121,7 @@ test('Marketplace distribution is self-contained and isolates its element names'
   assert.ok(read(dir+'services.yaml').includes('configure_power_brief:'));
   assert.ok(js.includes('.finish::after'));
   assert.ok(js.includes('var(--lu-bevel,none)'));
-  assert.ok(js.includes("bevel:t.depth==='inset'?"));
+  assert.ok(js.includes("bevel:materialBevel(t)"));
   assert.ok(js.includes("el.style.width='100%'"));
   assert.ok(js.includes('this._sizeObserver?.disconnect()'));
   assert.ok(read(dir+'__init__.py').includes("?v="+manifest.version));
