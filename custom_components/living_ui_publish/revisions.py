@@ -63,6 +63,55 @@ def parse_release(raw, schema):
                 raise ValueError("Navigation not supported by first beta")
     return item
 
+def patch_beta_appearance(state, expected, raw, schema):
+    """Patch only the installed design's theme, with the same revision gate as publication."""
+    if expected != state["revision"]:
+        raise ValueError("Local revision conflict; read status again")
+    if state["current"] is None:
+        raise ValueError("No published design")
+    if not isinstance(raw, str) or len(raw.encode("utf-8")) > 8192:
+        raise ValueError("Invalid appearance patch size")
+    def unique(pairs):
+        result = {}
+        for key, value in pairs:
+            if key in result:
+                raise ValueError("Duplicate JSON key")
+            result[key] = value
+        return result
+    def bad_constant(_):
+        raise ValueError("Nonfinite JSON value")
+    edit = json.loads(raw, object_pairs_hook=unique, parse_constant=bad_constant)
+    theme_schema = schema["properties"]["theme"]
+    if not isinstance(edit, dict) or not set(edit) <= {"card_id", "patch", "clear"} or "patch" not in edit:
+        raise ValueError("Invalid appearance edit")
+    patch = edit["patch"]
+    clear = edit.get("clear", [])
+    if not Draft7Validator(theme_schema).is_valid(patch):
+        raise ValueError("Invalid appearance properties")
+    if not isinstance(clear, list) or len(clear) > 64 or any(not isinstance(k, str) or k not in theme_schema["properties"] for k in clear):
+        raise ValueError("Invalid appearance reset")
+    if not patch and not clear:
+        raise ValueError("Empty appearance edit")
+    release = copy.deepcopy(state["current"])
+    target = release["design"]
+    if "card_id" in edit:
+        card_id = edit["card_id"]
+        if not isinstance(card_id, str):
+            raise ValueError("Invalid card ID")
+        target = next((c for c in target["cards"] if c["id"] == card_id), None)
+        if target is None:
+            raise ValueError("Unknown card ID")
+    theme = target.setdefault("theme", {})
+    for key in clear:
+        theme.pop(key, None)
+    for key, value in patch.items():
+        theme[key] = {**theme.get(key, {}), **value} if key == "palette" else value
+    # Validate the complete document, not just the edited fields.
+    validated = parse_release(json.dumps(release, allow_nan=False), schema)
+    if validated == state["current"]:
+        return state
+    return transition(state, expected, validated)
+
 def transition(state, expected, release=None, rollback=False):
     """Compare-and-swap with a fresh local revision even after rollback."""
     if expected != state["revision"]:

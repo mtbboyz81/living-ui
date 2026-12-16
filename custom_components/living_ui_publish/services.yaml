@@ -31,3 +31,20 @@ configure_power_brief:
       selector:
         text:
           multiline: true
+
+read_beta_design:
+  name: Read installed Living UI beta design
+  description: Administrator-only read of the exact local design and revision. No telemetry or equipment commands.
+patch_beta_appearance:
+  name: Edit Living UI beta appearance
+  description: Apply an appearance-only design revision. JSON contains patch, optional card_id, and optional clear array. No equipment binding or command changes. Retains the previous local revision for rollback.
+  fields:
+    expected_revision:
+      required: true
+      selector:
+        text:
+    patch_json:
+      required: true
+      selector:
+        text:
+          multiline: true

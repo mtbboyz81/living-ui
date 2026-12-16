@@ -2,7 +2,7 @@
 // Storage must implement read(), write(design, expected), history(), restore(target, expected).
 // The write and restore methods MUST enforce atomic compare-and-swap and durable history.
 import { designSchema, themeSchema, cardSchema, designErrors, validate, mergeTheme,
-  demoStates, derive, climateState, seatState, seatKeys, toDashboard, VERSION } from './model.mjs';
+  demoStates, derive, climateState, seatState, seatKeys, toDashboard, patchAppearance, VERSION } from './model.mjs';
 
 const object=(properties={},required=[])=>({type:'object',properties,required,additionalProperties:false});
 const revision={type:'string',pattern:'^[a-f0-9]{16}$',description:'Exact saved revision from read_design'};
@@ -50,6 +50,8 @@ export function createDesignService(storage) {
     }],
     ['patch_theme','Update draft appearance only, using the exact revision.',object({patch:themeSchema,revision},['patch','revision']),false,a=>
       edit(a.revision,d=>{d.theme=mergeTheme(d.theme,a.patch);})],
+    ['patch_appearance','Edit global or card-scoped appearance without changing bindings; clear removes overrides.',object({patch:themeSchema,card_id:id,clear:{type:'array',maxItems:64,items:{type:'string',enum:Object.keys(themeSchema.properties)}},revision},['patch','revision']),false,a=>
+      edit(a.revision,d=>{const target=a.card_id?card(d,a.card_id):d;target.theme=patchAppearance(target.theme,a.patch,a.clear??[]);})],
     ['set_card_layout','Change a draft card width without changing equipment bindings.',object({id,columns:{type:'integer',enum:[6,12]},revision},['id','columns','revision']),false,a=>
       edit(a.revision,d=>{card(d,a.id).layout={columns:a.columns};})],
     ['replace_design','Replace the complete validated draft; never deploys.',object({design:designSchema,revision},['design','revision']),false,a=>

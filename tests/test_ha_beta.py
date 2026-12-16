@@ -38,6 +38,30 @@ class Beta(unittest.TestCase):
         for bindings in [{"soc":"switch.example","net":"sensor.net"},{"soc":"sensor.soc"},{"soc":"sensor.soc","net":"sensor.net","unexpected":"sensor.other"}]:
             with self.assertRaises(ValueError):
                 m.parse_power_brief(json.dumps({"card_id":"battery","bindings":bindings}))
+    def test_local_appearance_revision(self):
+        initial=m.transition(m.empty(),"empty",m.parse_release(release(),schema))
+        card_id=initial["current"]["design"]["cards"][0]["id"]
+        next_state=m.patch_beta_appearance(initial,initial["revision"],json.dumps({"card_id":card_id,"patch":{"detailTextureStrength":0.2,"preconditionWidth":21,"preconditionIdleIcon":"power"}}),schema)
+        self.assertNotEqual(initial["revision"],next_state["revision"])
+        self.assertEqual(next_state["current"]["source_revision"],initial["current"]["source_revision"])
+        self.assertEqual(next_state["previous"],initial["current"])
+        before=initial["current"]["design"]
+        after=next_state["current"]["design"]
+        self.assertEqual(before["theme"],after["theme"])
+        self.assertEqual(before["cards"][1:],after["cards"][1:])
+        self.assertEqual({k:v for k,v in before["cards"][0].items() if k!="theme"},{k:v for k,v in after["cards"][0].items() if k!="theme"})
+        self.assertEqual(after["cards"][0]["theme"]["detailTextureStrength"],0.2)
+        cleared=m.patch_beta_appearance(next_state,next_state["revision"],json.dumps({"card_id":card_id,"patch":{},"clear":["detailTextureStrength"]}),schema)
+        self.assertNotIn("detailTextureStrength",cleared["current"]["design"]["cards"][0]["theme"])
+        self.assertEqual(m.transition(next_state,next_state["revision"],rollback=True)["current"],initial["current"])
+        for invalid in [{"patch":{"preconditionWidth":200}},{"patch":{"climateEntity":"climate.other"}},{"patch":{"textureOpacity":0.3},"card_id":"unknown"},{"patch":{},"clear":["climateEntity"]}]:
+            with self.assertRaises(ValueError):
+                m.patch_beta_appearance(next_state,next_state["revision"],json.dumps(invalid),schema)
+        with self.assertRaises(ValueError):
+            m.patch_beta_appearance(next_state,initial["revision"],json.dumps({"patch":{"radius":18}}),schema)
+        with self.assertRaises(ValueError):
+            m.patch_beta_appearance(next_state,next_state["revision"],'{"patch":{"iconScale":NaN}}',schema)
+
     def test_duplicate_cards(self):
         d=json.loads(json.dumps(design))
         d["cards"].append(d["cards"][0])
