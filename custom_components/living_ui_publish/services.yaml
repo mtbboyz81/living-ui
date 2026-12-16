@@ -1,0 +1,24 @@
+publish_beta:
+  name: Publish Living UI beta
+  description: Install an approved design revision locally. Does not operate equipment.
+  fields:
+    expected_revision:
+      required: true
+      selector:
+        text:
+    release_json:
+      required: true
+      selector:
+        text:
+          multiline: true
+rollback_beta:
+  name: Restore previous Living UI beta
+  description: Restore the previous local beta without changing production.
+  fields:
+    expected_revision:
+      required: true
+      selector:
+        text:
+status:
+  name: Living UI beta status
+  description: Return installed and previous revision identifiers.
