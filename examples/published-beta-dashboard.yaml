@@ -1,0 +1,8 @@
+title: Living UI Beta
+views:
+  - title: Sprinter
+    path: sprinter
+    type: panel
+    cards:
+      - type: custom:living-ui-published
+        channel: beta
