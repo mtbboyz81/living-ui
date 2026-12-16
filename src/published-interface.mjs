@@ -226,7 +226,7 @@ export class PublishedLivingUI extends HTMLElement {
       const b=block('Power sources'),grid=node('div','source-grid');
       const specs={solar:['sun','Solar','var(--lu-role-light)'],alternator:['car','Alternator','var(--lu-role-reserve)'],shore:['plug','Shore','var(--lu-role-charging)']};
       for(const s of sourceTiles){
-        const [icon,label,tone]=specs[s.key],tile=node('div','source-tile lu-material');
+        const [icon,label,tone]=specs[s.key],tile=node('div','source-tile lu-material popup-segment');
         tile.style.setProperty('--tone',tone);tile.dataset.inactive=String(s.value===0);tile.dataset.estimate=String(s.estimate);
         tile.append(svg(icon),node('strong',null,(s.estimate?'~':'')+fmt(s.value,'W')),node('small',null,s.estimate?'Shore / other · est.':label));
         grid.append(tile);
