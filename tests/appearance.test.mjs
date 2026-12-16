@@ -41,3 +41,15 @@ test('editable appearance preserves legacy defaults and scopes override to one c
  for(const patch of [{preconditionWidth:100},{preconditionY:80},{detailTextureStrength:-1},{preconditionIdleIcon:'url(foo)'},{climateEntity:'climate.other'}])assert.throws(()=>patchAppearance({},patch));
  assert.deepEqual(designErrors(demoDesign),[]);
 });
+
+test('seat button tint inherits and supports scoped revision overrides',()=>{
+ assert.equal(resolve()['--lu-seat-idle-tint'],'18%');
+ assert.equal(resolve()['--lu-seat-selected-tint'],'30%');
+ assert.equal(mergeTheme().seatBorderMode,'selected-only');
+ const edit=patchAppearance({}, {seatIdleTint:.2,seatSelectedTint:.32,seatBorderMode:'all'});
+ assert.equal(resolve({},edit)['--lu-seat-idle-tint'],'20%');
+ assert.equal(resolve({},edit)['--lu-seat-selected-tint'],'32%');
+ assert.equal(mergeTheme({},edit).seatBorderMode,'all');
+ assert.throws(()=>patchAppearance({}, {seatIdleTint:2}));
+ assert.throws(()=>patchAppearance({}, {seatBorderMode:'anything'}));
+});
