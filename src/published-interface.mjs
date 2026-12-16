@@ -6,7 +6,7 @@ const REFRESH_INTERVAL = 30_000;
 export function derivePowerBrief(bindings,states){
   const reading=(key,units)=>{
     const id=bindings?.[key],s=id&&states?.[id];
-    if(!s||s.state==null||['unknown','unavailable',''].includes(String(s.state)))return null;
+    if(!s||s.state==null||['unknown','unavailable',''].includes(String(s.state).trim()))return null;
     const value=Number(s.state),unit=s.attributes?.unit_of_measurement;
     return Number.isFinite(value)&&Object.hasOwn(units,unit)?value*units[unit]:null;
   };
@@ -20,8 +20,12 @@ export function derivePowerBrief(bindings,states){
   const total=complete?sources.reduce((a,s)=>a+s.value,0):null;
   const net=reading('net',watts),health=text('health');
   const load=total!==null&&net!==null&&(!bindings?.health||health==='fresh')&&total-net>=-5?Math.max(0,total-net):null;
+  // Residual is net battery gain minus known inputs, not a measured charger output.
+  // Unmeasured solar and concurrent loads can affect it; never use it for load accounting.
+  const known=sources.filter(s=>s.key!=='shore'&&s.value!==null).reduce((sum,s)=>sum+s.value,0);
+  const shoreEstimate=!sources[2].configured&&net!==null&&(!bindings?.health||health==='fresh')&&net-known>0?net-known:null;
   const soc=reading('soc',{'%':1});
-  return {soc:soc!==null&&soc>=0&&soc<=100?soc:null,net,energy:reading('energy',energy),capacity:reading('capacity',{Ah:1}),voltage:reading('voltage',{V:1}),current:reading('current',{A:1}),temperature:reading('temperature',{'°F':1,'°C':1}),temperatureUnit:states?.[bindings?.temperature]?.attributes?.unit_of_measurement,chargeAllowed:text('charge_allowed'),cellDelta:reading('cell_delta',{V:1000,mV:1}),health,sources,total,load,engine:text('engine'),chargeToday:reading('charge_today',energy),dischargeToday:reading('discharge_today',energy),solarToday:reading('solar_today',energy),alternatorToday:reading('alternator_today',energy),shoreToday:reading('shore_today',energy),solarRemaining:reading('solar_remaining',energy),solarTomorrow:reading('solar_tomorrow',energy),accounting:text('accounting')};
+  return {soc:soc!==null&&soc>=0&&soc<=100?soc:null,net,energy:reading('energy',energy),capacity:reading('capacity',{Ah:1}),voltage:reading('voltage',{V:1}),current:reading('current',{A:1}),temperature:reading('temperature',{'°F':1,'°C':1}),temperatureUnit:states?.[bindings?.temperature]?.attributes?.unit_of_measurement,chargeAllowed:text('charge_allowed'),cellDelta:reading('cell_delta',{V:1000,mV:1}),health,sources,shoreEstimate,total,load,engine:text('engine'),chargeToday:reading('charge_today',energy),dischargeToday:reading('discharge_today',energy),solarToday:reading('solar_today',energy),alternatorToday:reading('alternator_today',energy),shoreToday:reading('shore_today',energy),solarRemaining:reading('solar_remaining',energy),solarTomorrow:reading('solar_tomorrow',energy),accounting:text('accounting')};
 }
 
 // Preserve the original 360:634 artwork; allow scrolling rather than tiny seats on short screens.
@@ -50,25 +54,38 @@ export class PublishedLivingUI extends HTMLElement {
       .admin-sheet .action{display:block;width:100%;min-height:48px;border:1px solid #ffffff26;border-radius:12px;text-align:left;padding:10px 14px;margin-top:8px}
       .admin-status{overflow-wrap:anywhere;line-height:1.45;color:#aebbc7;margin:0 0 12px}
       @media(min-width:600px){.admin-sheet{margin:auto;border-radius:24px}}
-      .power-sheet{width:min(calc(100% - 16px),460px);max-height:90dvh;overflow:auto;padding:18px 18px max(18px,env(safe-area-inset-bottom));background:radial-gradient(ellipse at top left,#293541,transparent 80%),#10161e}
-      .power-sheet .brief-block{border-top:1px solid #ffffff20;padding:12px 0 2px}
-      .power-sheet h3{font-size:13px;font-weight:600;letter-spacing:.04em;color:#aebbc7;margin:0 0 10px}
-      .power-sheet .brief-row{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:9px 0;line-height:1.35}
-      .power-sheet .brief-row strong{font-size:16px;font-weight:550;text-align:right;font-variant-numeric:tabular-nums}
-      .power-sheet .brief-row small{display:block;color:#aebbc7;font-size:11px}
-      .power-sheet .reserve{display:flex;justify-content:space-between;gap:12px;align-items:end;font-variant-numeric:tabular-nums;margin-bottom:10px}
-      .power-sheet .reserve strong{font-size:28px;font-weight:560}
-      .power-sheet .reserve small{display:block;color:#aebbc7;font-size:12px}
-      .power-sheet .meter{background:#ffffff15;height:8px;border-radius:6px;overflow:hidden;margin-bottom:10px}
-      .power-sheet .meter i{display:block;background:var(--lu-brief-reserve,#83c9a3);height:100%;border-radius:6px}
-      .power-sheet .brief-note{font-size:12px;color:#aebbc7;line-height:1.45;margin:8px 0 12px}
-      .power-sheet .brief-energy{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:8px 0 12px}
-      .power-sheet .brief-energy small{display:block;color:#aebbc7;font-size:11px;margin-bottom:4px}
-      .power-sheet .brief-energy strong{font-size:18px;font-weight:560;font-variant-numeric:tabular-nums}
+      .power-sheet{width:min(calc(100% - 16px),460px);max-height:90dvh;overflow:auto;padding:16px 16px max(16px,env(safe-area-inset-bottom));background:radial-gradient(ellipse at 16% 0,#303e4b,transparent 65%),#111820}
+      .power-sheet header{font-size:18px;margin-bottom:8px}.power-sheet header button{width:44px;height:44px;border:0;background:#ffffff08;outline-offset:2px}.power-sheet header button:focus-visible{outline:2px solid #879dad}
+      .power-sheet .brief-block{margin-top:16px}
+      .power-sheet h3{font-size:12px;font-weight:600;letter-spacing:.045em;color:#aebbc7;margin:0 0 8px}
+      .power-sheet .hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:12px;padding:14px;border:1px solid #75879855;border-radius:17px;background:linear-gradient(155deg,#34414c88,#11161ca0);box-shadow:inset 0 3px 7px #0008,inset 0 -2px 1px #ffffff15}
+      .power-sheet .hero-battery{height:102px;display:grid;place-items:center;position:relative}
+      .power-sheet .hero-battery svg{width:100%;height:100%;overflow:visible}
+      .power-sheet .hero-battery .soc{position:absolute;font-size:clamp(22px,7vw,34px);font-weight:600;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+      .power-sheet .hero-net{text-align:center;min-width:0}
+      .power-sheet .hero-net strong{display:block;font-size:clamp(22px,6.7vw,34px);font-weight:560;letter-spacing:-.035em;font-variant-numeric:tabular-nums;white-space:nowrap}
+      .power-sheet .hero-net small,.power-sheet .hero-meta{color:#aebbc7;font-size:12px}
+      .power-sheet .hero-net svg{width:25px;height:25px}
+      .power-sheet .hero-meta{grid-column:1/-1;display:flex;justify-content:center;flex-wrap:wrap;gap:4px 10px;padding-top:8px;border-top:1px solid #ffffff15;font-variant-numeric:tabular-nums}
+      .power-sheet .source-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(84px,1fr));gap:8px}
+      .power-sheet .source-tile{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0;padding:12px 5px;border-radius:12px;border:1px solid #72879a40;background:linear-gradient(145deg,#29343d,#172029);box-shadow:inset 0 2px 4px #0007,inset 0 -1px 0 #ffffff13}
+      .power-sheet .source-tile svg{width:24px;height:24px;color:var(--tone)}
+      .power-sheet .source-tile strong{font-size:20px;font-weight:570;white-space:nowrap;font-variant-numeric:tabular-nums}
+      .power-sheet .source-tile small{font-size:11px;color:#aebbc7;text-align:center;line-height:1.2}
+      .power-sheet .source-tile[data-inactive=true]{opacity:.65}
+      .power-sheet .source-tile[data-estimate=true]{border-style:dashed}
+      .power-sheet .brief-energy{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+      .power-sheet .energy-tile{display:flex;gap:8px;align-items:center;padding:10px 8px;background:#ffffff05;border-radius:10px;min-width:0}
+      .power-sheet .energy-tile svg{width:21px;height:21px;flex:none;color:var(--tone,#aebbc7)}
+      .power-sheet .energy-tile small{display:block;color:#aebbc7;font-size:11px;line-height:1.25}
+      .power-sheet .energy-tile strong{display:block;font-size:18px;font-weight:560;white-space:nowrap;font-variant-numeric:tabular-nums}
+      .power-sheet .condition{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;padding-top:12px;border-top:1px solid #ffffff18}
+      .power-sheet .condition-chip{display:flex;align-items:center;gap:5px;font-size:12px;color:#aebbc7;white-space:nowrap;padding:4px 6px}
+      .power-sheet .condition-chip svg{width:17px;height:17px;color:var(--tone,#aebbc7)}
       .power-sheet .positive{color:#83c9a3}.power-sheet .warning{color:#e2bd79}
-      .power-sheet .sourcebar{height:4px;border-radius:3px;background:#ffffff18;overflow:hidden;margin:2px 0 8px}
-      .power-sheet .sourcebar i{display:block;height:100%;background:#83c9a3}
-
+      .power-sheet .brief-note{font-size:11px;color:#aebbc7;line-height:1.35;margin:6px 2px 0}
+      .power-sheet .brief-alert{display:flex;gap:6px;align-items:center;font-size:12px;color:#e2bd79;margin-top:8px}
+      .power-sheet .brief-alert svg{width:16px;height:16px;flex:none}
     `;
     this._page=node('div','page');
     this._grid=node('div','grid');
@@ -151,38 +168,61 @@ export class PublishedLivingUI extends HTMLElement {
     const signature=JSON.stringify(d);if(signature===this._powerSignature)return;this._powerSignature=signature;
     const root=this._powerBody;root.replaceChildren();
     const node=(tag,cls,value)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(value!==undefined)e.textContent=value;return e;};
-    const fmt=(value,unit,places=0)=>value===null?'—':value.toFixed(places)+' '+unit;
-    const row=(parent,label,value,sub,cls)=>{const r=node('div','brief-row');const name=node('div',null,label);if(sub)name.append(node('small',null,sub));r.append(name,node('strong',cls,value));parent.append(r);};
-    const block=label=>{const b=node('section','brief-block');b.append(node('h3',null,label));root.append(b);return b;};
-    const note=(parent,value)=>parent.append(node('p','brief-note',value));
-    const reserve=node('div','reserve'),left=node('div'),right=node('div');
-    left.append(node('small',null,'House battery'),node('strong',null,fmt(d.soc,'%')));
-    right.append(node('small',null,'Net battery power'),node('strong',d.net>0?'positive':'',d.net===null?'—':(d.net>0?'+':'')+fmt(d.net,'W')));
-    reserve.append(left,right);root.append(reserve);
-    if(d.soc!==null){const bar=node('div','meter'),fill=node('i');fill.style.width=d.soc+'%';bar.append(fill);root.append(bar);}
-    note(root,fmt(d.energy,'kWh',2)+' stored · '+fmt(d.capacity,'Ah')+' · '+fmt(d.voltage,'V',2)+' · '+fmt(d.current,'A',1));
-    if(d.health&&d.health!=='fresh')note(root,'Battery telemetry: '+d.health.replaceAll('_',' '));
-    const sourceBlock=block('Power sources');
-    const labels={solar:'Solar',alternator:'Alternator',shore:'Shore power'};
-    for(const s of d.sources){
-      const share=d.total>0&&s.value!==null?Math.round(s.value/d.total*100):null;
-      row(sourceBlock,labels[s.key],s.value===null?(s.configured?'Unavailable':'Unmetered'):fmt(s.value,'W'),s.key==='alternator'&&d.engine?d.engine.replaceAll('_',' '):share!==null?share+'% of measured input':null);
-      if(share!==null){const bar=node('div','sourcebar'),fill=node('i');fill.style.width=share+'%';bar.append(fill);sourceBlock.append(bar);}
+    const fmt=(v,u,p=0)=>v.toFixed(p)+' '+u;
+    const svg=(name)=>{
+      const paths={sun:'M12 2v2m0 16v2M2 12h2m16 0h2M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2 M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0',car:'M3 17v-5l2-6h14l2 6v5H3Zm0-5h18M5 17v3m14-3v3M7 14h1m8 0h1',plug:'M8 3v6m8-6v6M6 9h12v3a6 6 0 0 1-6 6v4m0-4a6 6 0 0 1-6-6V9',up:'M12 20V4m-6 6 6-6 6 6',down:'M12 4v16m-6-6 6 6 6-6',idle:'M5 12h14',thermo:'M10 14V5a2 2 0 0 1 4 0v9a5 5 0 1 1-4 0Z',cells:'M3 7h7v10H3zm11 0h7v10h-7zM5 5h3m8 0h3',check:'m5 12 4 4L19 6',alert:'M12 3 2 21h20L12 3Zm0 6v5m0 3v1',bolt:'m13 2-9 12h7l-1 8 10-13h-7l1-7',calendar:'M4 5h16v15H4zm0 5h16M8 3v4m8-4v4'};
+      const el=document.createElementNS('http://www.w3.org/2000/svg','svg');el.setAttribute('viewBox','0 0 24 24');el.setAttribute('aria-hidden','true');
+      const path=document.createElementNS(el.namespaceURI,'path');path.setAttribute('d',paths[name]);path.setAttribute('stroke','currentColor');path.setAttribute('fill','none');path.setAttribute('stroke-width','1.7');path.setAttribute('stroke-linecap','round');path.setAttribute('stroke-linejoin','round');el.append(path);return el;
+    };
+    const block=(label)=>{const b=node('section','brief-block');b.append(node('h3',null,label));root.append(b);return b;};
+    const hero=node('div','hero');
+    if(d.soc!==null){
+      const gauge=node('div','hero-battery');
+      const art=document.createElementNS('http://www.w3.org/2000/svg','svg');art.setAttribute('viewBox','0 0 150 96');art.setAttribute('aria-hidden','true');
+      const rect=(x,y,w,h,rx,fill,stroke)=>{const e=document.createElementNS(art.namespaceURI,'rect');for(const [k,v] of Object.entries({x,y,width:w,height:h,rx,fill,stroke:stroke||'none'}))e.setAttribute(k,v);return e;};
+      const tone=d.soc<=10?'#ef8181':d.soc<=20?'#e2bd79':d.net>0?'#83c9a3':'#879dad';
+      art.append(rect(136,34,8,28,3,'#879dad'),rect(4,8,132,80,13,'#11161c','#879dad'),rect(10,14,120,68,9,'#27343f'));
+      // Segments stay inside the gauge; no opaque fill over the readout.
+      for(let i=0;i<10;i++){const fraction=Math.min(1,Math.max(0,d.soc/10-i));if(fraction>0){const segment=rect(12+i*11.6,16,10*fraction,64,2,tone);segment.setAttribute('opacity','.43');art.append(segment);}}
+      gauge.append(art,node('strong','soc',Math.round(d.soc)+'%'));hero.append(gauge);
     }
-    row(sourceBlock,'Total input',fmt(d.total,'W'));
-    row(sourceBlock,'Estimated house load',fmt(d.load,'W'));
-    if(d.total===null)note(sourceBlock,'Incomplete source telemetry. Total input, source shares and house load cannot be calculated reliably.');
-    else if(d.load===null)note(sourceBlock,'Battery telemetry or power balance does not support a load estimate.');
-    const daily=block('Energy today'),tiles=node('div','brief-energy');
-    for(const [label,value] of [['Battery charged',d.chargeToday],['Battery discharged',d.dischargeToday],['Solar produced',d.solarToday],['Alternator supplied',d.alternatorToday],['Shore supplied',d.shoreToday],['Solar remaining',d.solarRemaining],['Tomorrow: solar forecast',d.solarTomorrow]]){
-      if(value===null&&['Solar produced','Alternator supplied','Shore supplied'].includes(label))continue;
-      const tile=node('div');tile.append(node('small',null,label),node('strong',null,fmt(value,'kWh',2)));tiles.append(tile);
+    if(d.net!==null){const n=node('div','hero-net'+(d.net>0?' positive':''));n.append(svg(d.net>0?'up':d.net<0?'down':'idle'),node('strong',null,(d.net>0?'+':'')+fmt(d.net,'W')),node('small',null,d.net>0?'Charging':d.net<0?'Discharging':'Idle'));hero.append(n);}
+    const meta=node('div','hero-meta');
+    for(const [v,u,p] of [[d.energy,'kWh',2],[d.capacity,'Ah',0],[d.voltage,'V',1],[d.current,'A',1]])if(v!==null)meta.append(node('span',null,fmt(v,u,p)));
+    if(meta.childNodes.length)hero.append(meta);
+    if(hero.childNodes.length)root.append(hero);
+    const sourceTiles=d.sources.filter(s=>s.value!==null).map(s=>({...s,estimate:false}));
+    if(d.shoreEstimate!==null)sourceTiles.push({key:'shore',value:d.shoreEstimate,estimate:true});
+    if(sourceTiles.length){
+      const b=block('Power sources'),grid=node('div','source-grid');
+      const specs={solar:['sun','Solar','#d8bb7c'],alternator:['car','Alternator','#879dad'],shore:['plug','Shore','#83c9a3']};
+      for(const s of sourceTiles){
+        const [icon,label,tone]=specs[s.key],tile=node('div','source-tile');
+        tile.style.setProperty('--tone',tone);tile.dataset.inactive=String(s.value===0);tile.dataset.estimate=String(s.estimate);
+        tile.append(svg(icon),node('strong',null,(s.estimate?'~':'')+fmt(s.value,'W')),node('small',null,s.estimate?'Shore / other · est.':label));
+        grid.append(tile);
+      }
+      b.append(grid);
+      if(d.shoreEstimate!==null)b.append(node('p','brief-note','Estimate from unexplained battery gain; not metered input.'));
+      if(d.load!==null)b.append(node('p','brief-note','House load ~'+fmt(d.load,'W')+' · '+fmt(d.total,'W')+' input'));
     }
-    daily.append(tiles);if(d.accounting)note(daily,'Accounting: '+d.accounting.replaceAll('_',' '));
-    const health=block('Battery condition');
-    row(health,'Temperature',fmt(d.temperature,d.temperatureUnit??'',1));
-    row(health,'Charging permitted',d.chargeAllowed==='on'?'Yes':d.chargeAllowed==='off'?'No':'—',null,d.chargeAllowed==='off'?'warning':'');
-    row(health,'Cell voltage difference',fmt(d.cellDelta,'mV'));
+    const metrics=(label,items)=>{
+      const valid=items.filter(x=>x[1]!==null);if(!valid.length)return;
+      const section=block(label),tiles=node('div','brief-energy');
+      for(const [name,value,icon,tone] of valid){const tile=node('div','energy-tile'),content=node('div');tile.style.setProperty('--tone',tone);content.append(node('strong',null,fmt(value,'kWh',2)),node('small',null,name));tile.append(svg(icon),content);tiles.append(tile);}section.append(tiles);
+    };
+    metrics('Today', [['Charged',d.chargeToday,'up','#83c9a3'],['Used',d.dischargeToday,'down','#879dad'],['Solar',d.solarToday,'sun','#d8bb7c'],['Alternator',d.alternatorToday>0?d.alternatorToday:null,'car','#879dad'],['Shore',d.shoreToday,'plug','#83c9a3']]);
+    metrics('Solar outlook',[['Today remaining',d.solarRemaining,'sun','#d8bb7c'],['Tomorrow',d.solarTomorrow,'calendar','#d8bb7c']]);
+    const condition=node('div','condition brief-block');
+    const chip=(icon,value,label,tone)=>{const el=node('span','condition-chip');el.title=label;el.setAttribute('aria-label',label+': '+value);if(tone)el.style.setProperty('--tone',tone);el.append(svg(icon),node('span',null,value));condition.append(el);};
+    if(d.temperature!==null)chip('thermo',fmt(d.temperature,d.temperatureUnit??'',1),'Battery temperature');
+    if(d.cellDelta!==null)chip('cells',fmt(d.cellDelta,'mV'),'Cell voltage difference');
+    if(d.chargeAllowed==='on')chip('check','Charge OK','Charging permitted','#83c9a3');
+    if(condition.childNodes.length)root.append(condition);
+    const alert=message=>{const row=node('div','brief-alert');row.append(svg('alert'),node('span',null,message));root.append(row);};
+    if(d.chargeAllowed==='off')alert('Charging blocked');
+    if(d.health&&d.health!=='fresh')alert('Battery telemetry '+d.health.replaceAll('_',' '));
+    if(!hero.childNodes.length&&!sourceTiles.length)alert('Power telemetry unavailable');
   }
   getCardSize(){return 8;}
   async refresh(automatic=false){
