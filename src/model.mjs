@@ -102,6 +102,7 @@ export function climateState(c,states){
  const mode=unavailable?'unavailable':e.state, current=unavailable?null:n('current_temperature'),target=unavailable?null:n('temperature'),min=n('min_temp'),max=n('max_temp'),step=n('target_temp_step');
  const activity=unavailable?'unavailable':mode==='off'?'off':['cooling','heating','idle','fan','drying','defrosting','preheating','off'].includes(a.hvac_action)?a.hvac_action:'unknown';
  const adjustable=!unavailable&&['heat','cool','auto'].includes(mode)&&target!==null&&min!==null&&max!==null&&max>min&&target>=min&&target<=max&&step!==null&&step>0&&step<=max-min&&(Number(a.supported_features)&1)!==0;
- return {mode,current,target,min,max,step,activity,adjustable};
+ const statusLabel=activity==='unknown'?({heat:'Heat mode',cool:'Cool mode',fan_only:'Fan mode',auto:'Auto mode'}[mode]||'Activity unknown'):activity[0].toUpperCase()+activity.slice(1);
+ return {mode,current,target,min,max,step,activity,adjustable,statusLabel,commandPending:a.command_pending===true};
 }
 export function nextSetpoint(d,value,direction){if(!d.adjustable||!Number.isFinite(value)||![-1,1].includes(direction))return null;return Number(Math.min(d.max,Math.max(d.min,d.min+Math.round((value-d.min)/d.step+direction)*d.step)).toFixed(6));}
