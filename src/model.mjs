@@ -192,3 +192,12 @@ export function climateOutside(states,unit){
  if(v===null)return null;
  return a.temperature_unit===unit?v:unit==='°F'?v*9/5+32:(v-32)*5/9;
 }
+
+export const preconditionContract={status:'sensor.vehicle_precondition_status',timer:'timer.vehicle_precondition',toggle:'script.vehicle_precondition_toggle'};
+export function preconditionState(states,now=Date.now()){
+ const s=states?.[preconditionContract.status],t=states?.[preconditionContract.timer],script=states?.[preconditionContract.toggle];
+ if(!s||!t||!script)return {visible:false,active:false,mode:'unavailable',canStart:false,minutes:null};
+ const mode=s.state,active=t.state==='active',remaining=Date.parse(t.attributes?.finishes_at)-now;
+ const valid=['idle','waiting','heat','cool','stopping'].includes(mode)&&['idle','active'].includes(t.state)&&['off','on'].includes(script.state);
+ return {visible:true,active,mode:valid?mode:'unavailable',canStart:valid&&!active&&mode==='idle'&&s.attributes?.can_start===true&&script.state==='off',canCancel:valid&&active&&script.state==='off',minutes:active&&Number.isFinite(remaining)?Math.max(0,Math.ceil(remaining/60000)):null};
+}
