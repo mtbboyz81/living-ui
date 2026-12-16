@@ -916,15 +916,15 @@ export class PublishedLivingUI extends HTMLElement {
     this._empty=node('div','empty','Loading Living UI…');this._empty.setAttribute('role','status');
     const footer=node('div','maintenance');this._footer=footer;
     const trigger=node('button','admin-trigger','⋯');trigger.type='button';
-    trigger.setAttribute('aria-label','Living UI administration');trigger.setAttribute('aria-haspopup','dialog');
+    trigger.setAttribute('aria-label','Mobile Dashboard administration');trigger.setAttribute('aria-haspopup','dialog');
     trigger.title='Administration';footer.append(trigger);
-    const sheet=node('dialog','admin-sheet lu-dialog');this._admin=sheet;sheet.setAttribute('data-popup-profile','');sheet.setAttribute('data-content-focus','');sheet.setAttribute('aria-label','Living UI administration');
+    const sheet=node('dialog','admin-sheet lu-dialog');this._admin=sheet;sheet.setAttribute('data-popup-profile','');sheet.setAttribute('data-content-focus','');sheet.setAttribute('aria-label','Mobile Dashboard administration');
     const heading=node('header','lu-title','Administration');
     const close=node('button','lu-close');close.append(svg('close'));close.type='button';close.setAttribute('aria-label','Close administration');heading.append(close);
-    this._status=node('p','admin-status lu-status','Living UI — loading');this._status.setAttribute('role','status');
+    this._status=node('p','admin-status lu-status','Mobile Dashboard — loading');this._status.setAttribute('role','status');
     const refresh=node('button','action lu-button lu-material','Refresh design');refresh.type='button';refresh.onclick=()=>this.refresh();
     const menu=node('button','action lu-button lu-material','Open Home Assistant menu');menu.type='button';menu.onclick=()=>{sheet.close();this.dispatchEvent(new CustomEvent('hass-toggle-menu',{bubbles:true,composed:true}));};
-    this._startPageButton=node('button','action lu-button lu-material','Make Living UI my start page');this._startPageButton.type='button';this._startPageButton.disabled=true;
+    this._startPageButton=node('button','action lu-button lu-material','Make Mobile Dashboard my start page');this._startPageButton.type='button';this._startPageButton.disabled=true;
     this._startPageNote=node('p','start-page-note lu-status','');this._startPageNote.setAttribute('role','status');
     this._startPageButton.onclick=()=>this._saveStartPage();
     trigger.onclick=()=>{if(!sheet.open){sheet.showModal();this._loadStartPage();}};
@@ -1048,8 +1048,8 @@ export class PublishedLivingUI extends HTMLElement {
   }
   _displayStartPage(value){
     this._startPageEnabled=value.default_panel===START_PANEL;
-    this._startPageButton.textContent=this._startPageEnabled?'Use system default start page':'Make Living UI my start page';
-    this._startPageNote.textContent=this._startPageEnabled?'Living UI is your personal start page.':'Applies to your signed-in account on all devices.';
+    this._startPageButton.textContent=this._startPageEnabled?'Use system default start page':'Make Mobile Dashboard my start page';
+    this._startPageNote.textContent=this._startPageEnabled?'Mobile Dashboard is your personal start page.':'Applies to your signed-in account on all devices.';
     this._startPageButton.disabled=false;
   }
   async _loadStartPage(){
@@ -1076,7 +1076,7 @@ export class PublishedLivingUI extends HTMLElement {
       if(!response.release){
         this._grid.replaceChildren();this._children=[];this._installed=null;this._floorplan=null;
         this._empty.hidden=false;this._empty.textContent='No published design';
-        this._status.textContent='Living UI Beta — no published design';return;
+        this._status.textContent='Mobile Dashboard — no published design';return;
       }
       if(response.release.renderer_version!==VERSION||customElements.get('living-ui-beta-card')?.version!==VERSION)throw Error('Renderer version mismatch');
       const design=response.release.design,errors=designErrors(design);
@@ -1111,11 +1111,11 @@ export class PublishedLivingUI extends HTMLElement {
         this._grid.replaceChildren(...children);this._children=children;this._floorplan=fitCard;this._installed=response.status.revision;
       }
       this._empty.hidden=true;this._queueFit();
-      this._status.textContent='Living UI Beta · '+response.status.revision.slice(0,8)+' · renderer '+VERSION;
+      this._status.textContent='Mobile Dashboard · '+response.status.revision.slice(0,8)+' · renderer '+VERSION;
     }catch(err){
       if(generation!==this._generation||!this.isConnected)return;
       this._status.textContent='Refresh failed'+(this._installed?' (previous layout retained)':'')+'. '+(err?.message??'Check integration');
-      if(!this._installed){this._empty.hidden=false;this._empty.textContent='Living UI unavailable. Open administration for details.';}
+      if(!this._installed){this._empty.hidden=false;this._empty.textContent='Mobile Dashboard unavailable. Open administration for details.';}
     }finally{if(generation===this._generation)this._refreshing=false;}
   }
 }
