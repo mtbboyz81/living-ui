@@ -82,22 +82,22 @@ export class PublishedLivingUI extends HTMLElement {
       .power-sheet header{font-size:18px;margin-bottom:8px}
       .power-sheet .brief-block{margin-top:16px}
       .power-sheet h3{font-size:var(--lu-detail-size);font-weight:600;letter-spacing:.045em;color:var(--lu-muted);margin:0 0 8px}
-      .power-sheet .hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:var(--lu-spacing);padding:var(--lu-padding)}
+      .power-sheet .hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:var(--lu-segment-gap,var(--lu-spacing));padding:var(--lu-segment-padding,var(--lu-padding))}
       .power-sheet .hero-battery{height:102px;display:grid;place-items:center;position:relative}
       .power-sheet .hero:has(.hero-battery):not(:has(.hero-net)),.power-sheet .hero:has(.hero-net):not(:has(.hero-battery)){grid-template-columns:1fr}
       .power-sheet .hero-battery svg{width:100%;height:100%;overflow:visible}
-      .power-sheet .hero-battery .soc{position:absolute;font-size:clamp(20px,7vw,calc(var(--lu-font-size) * 1.21));font-weight:600;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+      .power-sheet .hero-battery .soc{position:absolute;--lu-primary-size:clamp(20px,7vw,calc(var(--lu-font-size) * 1.21));font-weight:600;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
       .power-sheet .hero-net{text-align:center;min-width:0}
-      .power-sheet .hero-net strong{display:block;font-size:clamp(20px,6.7vw,calc(var(--lu-font-size) * 1.21));font-weight:var(--lu-font-weight);letter-spacing:-.035em;font-variant-numeric:tabular-nums;white-space:nowrap}
+      .power-sheet .hero-net strong{display:block;--lu-primary-size:clamp(20px,6.7vw,calc(var(--lu-font-size) * 1.21));font-weight:var(--lu-font-weight);letter-spacing:-.035em;font-variant-numeric:tabular-nums;white-space:nowrap}
       .power-sheet .hero-net small,.power-sheet .hero-meta{color:var(--lu-muted);font-size:var(--lu-detail-size)}
       .power-sheet .hero-net svg{width:var(--lu-icon-size);height:var(--lu-icon-size)}
       .power-sheet .hero-meta{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px;padding-top:8px;border-top:1px solid #ffffff15;font-variant-numeric:tabular-nums}
       .power-sheet .hero-meta>span{display:flex;align-items:baseline;justify-content:space-between;gap:4px;flex-wrap:wrap}
       .power-sheet .hero-meta strong{color:var(--lu-text);font-weight:600;white-space:nowrap}
-      .power-sheet .source-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(84px,1fr));gap:8px}
-      .power-sheet .source-tile{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0;padding:12px 5px;border-radius:var(--lu-control-radius)}
+      .power-sheet .source-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(84px,1fr));gap:var(--lu-segment-gap,8px)}
+      .power-sheet .source-tile{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0;padding:var(--lu-segment-padding,12px) 5px;border-radius:var(--lu-segment-radius,var(--lu-control-radius))}
       .power-sheet .source-tile svg{width:var(--lu-icon-size);height:var(--lu-icon-size);color:var(--tone)}
-      .power-sheet .source-tile strong{font-size:var(--lu-popup-value-size);font-weight:var(--lu-font-weight);white-space:nowrap;font-variant-numeric:tabular-nums}
+      .power-sheet .source-tile strong{font-weight:var(--lu-font-weight);white-space:nowrap;font-variant-numeric:tabular-nums}
       .power-sheet .source-tile small{font-size:var(--lu-popup-label-size);color:var(--lu-muted);text-align:center;line-height:1.2}
       .power-sheet .source-tile[data-inactive=true]{opacity:.85}
       .power-sheet .source-tile[data-estimate=true]{border-style:dashed}
@@ -105,17 +105,17 @@ export class PublishedLivingUI extends HTMLElement {
       .power-sheet .energy-tile{display:flex;gap:8px;align-items:center;padding:10px 8px;background:color-mix(in srgb,var(--lu-base) 25%,transparent);border-radius:var(--lu-control-radius);min-width:0}
       .power-sheet .energy-tile svg{width:calc(var(--lu-icon-size) * .88);height:calc(var(--lu-icon-size) * .88);flex:none;color:var(--tone,var(--lu-muted))}
       .power-sheet .energy-tile small{display:block;color:var(--lu-muted);font-size:var(--lu-popup-label-size);line-height:1.25}
-      .power-sheet .energy-tile strong{display:block;font-size:var(--lu-popup-value-size);font-weight:var(--lu-font-weight);white-space:nowrap;font-variant-numeric:tabular-nums}
+      .power-sheet .energy-tile strong{display:block;font-weight:var(--lu-font-weight);white-space:nowrap;font-variant-numeric:tabular-nums}
       .power-sheet .brief-energy[data-layout=rows]{display:flex;flex-direction:column;gap:0}
       .power-sheet .brief-energy[data-layout=rows] .energy-tile{background:none;border-radius:0;padding:8px 2px}
       .power-sheet .brief-energy[data-layout=rows] .energy-tile>div{display:flex;flex:1;align-items:baseline;justify-content:space-between;gap:8px;min-width:0}
       .power-sheet .brief-energy[data-layout=rows] .energy-tile small{order:-1}
       .power-sheet .condition{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;padding-top:12px;border-top:1px solid #ffffff18}
-      .power-sheet .condition-chip{display:flex;align-items:center;gap:5px;font-size:var(--lu-detail-size);color:var(--lu-muted);white-space:nowrap;padding:4px 6px}
+      .power-sheet .condition-chip{display:flex;align-items:center;gap:5px;color:var(--lu-muted);white-space:nowrap;padding:4px 6px}
       .power-sheet .condition-chip svg{width:calc(var(--lu-icon-size) * .72);height:calc(var(--lu-icon-size) * .72);color:var(--tone,var(--lu-muted))}
       .power-sheet .positive{color:var(--lu-role-charging)}.power-sheet .warning{color:var(--lu-role-warning)}
       .power-sheet .brief-note{font-size:var(--lu-popup-label-size);color:var(--lu-muted);line-height:1.35;margin:6px 2px 0}
-      .power-sheet .brief-alert{display:flex;gap:6px;align-items:center;font-size:var(--lu-detail-size);color:var(--lu-role-warning);margin-top:8px}
+      .power-sheet .brief-alert{display:flex;gap:6px;align-items:center;color:var(--lu-role-warning);margin-top:8px}
       .power-sheet .brief-alert svg{width:16px;height:16px;flex:none}
     `+sharedMaterialCSS;
     this._page=node('div','page');
@@ -204,7 +204,7 @@ export class PublishedLivingUI extends HTMLElement {
     const node=(tag,cls,value)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(value!==undefined)e.textContent=value;return e;};
     const fmt=(v,u,p=0)=>v.toFixed(p)+' '+u;
     const block=(label)=>{const b=node('section','brief-block');b.append(node('h3',null,label));root.append(b);return b;};
-    const hero=node('div','hero lu-material');
+    const hero=node('div','hero lu-material lu-segment');hero.dataset.variant='hero';
     if(d.soc!==null){
       const gauge=node('div','hero-battery');
       const art=document.createElementNS('http://www.w3.org/2000/svg','svg');art.setAttribute('viewBox','0 0 150 96');art.setAttribute('aria-hidden','true');
@@ -213,9 +213,9 @@ export class PublishedLivingUI extends HTMLElement {
       art.append(rect(136,34,8,28,3,'var(--lu-role-reserve)'),rect(4,8,132,80,13,'var(--lu-bg)','var(--lu-role-reserve)'),rect(10,14,120,68,9,'var(--lu-base)'));
       // Segments stay inside the gauge; no opaque fill over the readout.
       for(let i=0;i<10;i++){const fraction=Math.min(1,Math.max(0,d.soc/10-i));if(fraction>0){const segment=rect(12+i*11.6,16,10*fraction,64,2,tone);segment.setAttribute('opacity','.43');art.append(segment);}}
-      gauge.append(art,node('strong','soc',Math.round(d.soc)+'%'));hero.append(gauge);
+      gauge.append(art,node('strong','soc lu-primary-value',Math.round(d.soc)+'%'));hero.append(gauge);
     }
-    if(d.net!==null){const n=node('div','hero-net'+(d.net>0?' positive':''));n.append(svg(d.net>0?'up':d.net<0?'down':'idle'),node('strong',null,(d.net>0?'+':'')+fmt(d.net,'W')),node('small',null,d.net>0?'Charging':d.net<0?'Discharging':'Idle'));hero.append(n);}
+    if(d.net!==null){const n=node('div','hero-net'+(d.net>0?' positive':''));n.append(svg(d.net>0?'up':d.net<0?'down':'idle'),node('strong','lu-primary-value',(d.net>0?'+':'')+fmt(d.net,'W')),node('small','lu-label',d.net>0?'Charging':d.net<0?'Discharging':'Idle'));hero.append(n);}
     const meta=node('div','hero-meta');
     for(const [v,u,p,label] of [[d.energy,'kWh',2,'Remaining'],[d.capacity,'Ah',0,'Capacity'],[d.voltage,'V',1,'Voltage'],[d.current,'A',1,'Current']])if(v!==null){const metric=node('span');metric.append(node('span',null,label),node('strong',null,fmt(v,u,p)));meta.append(metric);}
     if(meta.childNodes.length)hero.append(meta);
@@ -223,12 +223,12 @@ export class PublishedLivingUI extends HTMLElement {
     const sourceTiles=d.sources.filter(s=>s.value!==null).map(s=>({...s,estimate:false}));
     if(d.shoreEstimate!==null)sourceTiles.push({key:'shore',value:d.shoreEstimate,estimate:true});
     if(sourceTiles.length){
-      const b=block('Power sources'),grid=node('div','source-grid');
+      const b=block('Power sources'),grid=node('div','source-grid lu-segment-grid');
       const specs={solar:['sun','Solar','var(--lu-role-light)'],alternator:['car','Alternator','var(--lu-role-reserve)'],shore:['plug','Shore','var(--lu-role-charging)']};
       for(const s of sourceTiles){
-        const [icon,label,tone]=specs[s.key],tile=node('div','source-tile lu-material popup-segment');
+        const [icon,label,tone]=specs[s.key],tile=node('div','source-tile lu-material popup-segment lu-segment');
         tile.style.setProperty('--tone',tone);tile.dataset.inactive=String(s.value===0);tile.dataset.estimate=String(s.estimate);
-        tile.append(svg(icon),node('strong',null,(s.estimate?'~':'')+fmt(s.value,'W')),node('small',null,s.estimate?'Shore / other · est.':label));
+        tile.append(svg(icon),node('strong','lu-value',(s.estimate?'~':'')+fmt(s.value,'W')),node('small','lu-label',s.estimate?'Shore / other · est.':label));
         grid.append(tile);
       }
       b.append(grid);
@@ -238,17 +238,17 @@ export class PublishedLivingUI extends HTMLElement {
     const metrics=(label,items)=>{
       const valid=items.filter(x=>x[1]!==null);if(!valid.length)return;
       const section=block(label),tiles=node('div','brief-energy');tiles.dataset.layout=label==='Today'?(this._powerEnergyLayout??'rows'):'tiles';
-      for(const [name,value,icon,tone] of valid){const tile=node('div','energy-tile'),content=node('div');tile.style.setProperty('--tone',tone);content.append(node('strong',null,fmt(value,'kWh',2)),node('small',null,name));tile.append(svg(icon),content);tiles.append(tile);}section.append(tiles);
+      for(const [name,value,icon,tone] of valid){const tile=node('div','energy-tile'),content=node('div');tile.style.setProperty('--tone',tone);content.append(node('strong','lu-value',fmt(value,'kWh',2)),node('small','lu-label',name));tile.append(svg(icon),content);tiles.append(tile);}section.append(tiles);
     };
     metrics('Today', [['Charged',d.chargeToday,'up','var(--lu-role-charging)'],['Discharged',d.dischargeToday,'down','var(--lu-role-reserve)'],['Solar',d.solarToday,'sun','var(--lu-role-light)'],['Alternator',d.alternatorToday>0?d.alternatorToday:null,'car','var(--lu-role-reserve)'],['Shore',d.shoreToday,'plug','var(--lu-role-charging)']]);
     metrics('Solar outlook',[['Today remaining',d.solarRemaining,'sun','var(--lu-role-light)'],['Tomorrow',d.solarTomorrow,'calendar','var(--lu-role-light)']]);
     const condition=node('div','condition brief-block');
-    const chip=(icon,value,label,tone)=>{const el=node('span','condition-chip');el.title=label;el.setAttribute('aria-label',label+': '+value);if(tone)el.style.setProperty('--tone',tone);el.append(svg(icon),node('span',null,value));condition.append(el);};
+    const chip=(icon,value,label,tone)=>{const el=node('span','condition-chip lu-status');el.title=label;el.setAttribute('aria-label',label+': '+value);if(tone)el.style.setProperty('--tone',tone);el.append(svg(icon),node('span',null,value));condition.append(el);};
     if(d.temperature!==null)chip('thermometer',fmt(d.temperature,d.temperatureUnit??'',1),'Battery temperature');
     if(d.cellDelta!==null)chip('cells',fmt(d.cellDelta,'mV'),'Cell voltage difference');
     if(d.chargeAllowed==='on')chip('check','Charge OK','Charging permitted','var(--lu-role-charging)');
     if(condition.childNodes.length)root.append(condition);
-    const alert=message=>{const row=node('div','brief-alert');row.append(svg('alert'),node('span',null,message));root.append(row);};
+    const alert=message=>{const row=node('div','brief-alert lu-status');row.append(svg('alert'),node('span',null,message));root.append(row);};
     if(d.chargeAllowed==='off')alert('Charging blocked');
     if(d.health&&d.health!=='fresh')alert('Battery telemetry '+d.health.replaceAll('_',' '));
     if(!hero.childNodes.length&&!sourceTiles.length)alert('Power telemetry unavailable');
