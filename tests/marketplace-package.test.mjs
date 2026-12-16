@@ -13,7 +13,7 @@ test('Marketplace distribution is self-contained and isolates its element names'
   const manifest=JSON.parse(read(dir+'manifest.json'));
   assert.equal(manifest.domain,'living_ui_publish');
   assert.equal(manifest.config_flow,true);
-  assert.equal(manifest.version,'0.1.2');
+  assert.equal(manifest.version,'0.1.3');
   assert.equal(JSON.parse(read(base+'hacs.json')).homeassistant,'2026.12.0');
   assert.deepEqual(JSON.parse(read(dir+'strings.json')),JSON.parse(read(dir+'translations/en.json')));
   assert.ok(JSON.parse(read(dir+'design.schema.json')).properties.cards);
@@ -29,6 +29,9 @@ test('Marketplace distribution is self-contained and isolates its element names'
   assert.ok(js.includes('REFRESH_INTERVAL = 30_000'));
   assert.ok(js.includes("dialog[open], :active"));
   assert.ok(js.includes('clearInterval(this._timer)'));
+  assert.ok(js.includes('floorplanWidth('));
+  assert.ok(js.includes("el.style.width='100%'"));
+  assert.ok(js.includes('this._sizeObserver?.disconnect()'));
   assert.ok(read(dir+'__init__.py').includes("?v="+manifest.version));
   assert.ok(read(dir+'__init__.py').includes('async_register_panel'));
   assert.ok(read(dir+'__init__.py').includes('require_admin=True'));
