@@ -59,25 +59,25 @@ export class LivingUI extends HTMLElement {
 .climate-sheet .set-reading strong{font-size:calc(var(--lu-font-size) * 1.5);font-weight:var(--lu-font-weight);letter-spacing:-.045em;font-variant-numeric:tabular-nums;white-space:nowrap}
 .climate-sheet small{font-size:var(--lu-detail-size);color:var(--lu-muted)}
 .climate-sheet .ambient{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:var(--lu-spacing);margin-top:var(--lu-spacing)}
-.climate-sheet .ambient>div{display:grid;justify-items:center;padding:8px;gap:2px}
+.climate-sheet .ambient>div{display:grid;justify-items:center;padding:8px;gap:2px;text-align:center;min-width:0}
 .climate-sheet .ambient strong{font-size:calc(var(--lu-font-size) * .9);font-weight:var(--lu-font-weight);font-variant-numeric:tabular-nums}
 .climate-sheet [hidden]{display:none!important}
 .climate-sheet .mode-strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--lu-spacing);margin-top:var(--lu-spacing)}
-.climate-sheet .mode-strip button{min-width:0;min-height:60px;border-radius:var(--lu-control-radius);display:grid;justify-items:center;align-content:center;gap:4px;color:var(--lu-muted);font-size:var(--lu-detail-size);padding:6px}
+.climate-sheet .mode-strip button{min-width:0;min-height:60px;border-radius:var(--lu-control-radius);display:grid;justify-items:center;align-content:center;gap:4px;color:var(--mode-tone);--lu-base:color-mix(in srgb,var(--mode-tone) var(--lu-popup-climate-idle-tint),var(--lu-shell));font-size:var(--lu-detail-size);padding:6px}
 .climate-sheet .mode-strip button svg{width:var(--lu-icon-size);height:var(--lu-icon-size)}
-.climate-sheet .mode-strip button[aria-pressed=true]{color:var(--mode-tone);border-color:var(--mode-tone);--lu-base:color-mix(in srgb,var(--mode-tone) 14%,var(--lu-shell))}
+.climate-sheet .mode-strip button[aria-pressed=true]{color:var(--mode-tone);border-color:var(--mode-tone);--lu-base:color-mix(in srgb,var(--mode-tone) var(--lu-popup-climate-selected-tint),var(--lu-shell))}
 .climate-sheet .mode-strip button[data-pending=true]{outline:1px dashed var(--mode-tone);outline-offset:-5px}
 .climate-sheet button:disabled{cursor:default;opacity:.45}.climate-sheet button[aria-pressed=true]:disabled,.climate-sheet button[data-pending=true]:disabled{opacity:1}
 .climate-sheet .climate-notice{color:var(--lu-muted);font-size:var(--lu-detail-size);margin:var(--lu-spacing) 2px 0;text-align:center}
 .climate-sheet .climate-notice:empty{display:none}
 `;root.append(style);
-    const sheet=node('dialog','climate-sheet lu-dialog');this._climateSheet=sheet;sheet.setAttribute('data-content-focus','');sheet.setAttribute('aria-label','Cabin climate');
+    const sheet=node('dialog','climate-sheet lu-dialog');this._climateSheet=sheet;sheet.setAttribute('data-content-focus','');sheet.setAttribute('data-popup-profile','');sheet.setAttribute('aria-label','Cabin climate');
     const heading=node('header',null,'Cabin climate'),close=node('button','lu-close');close.type='button';close.setAttribute('aria-label','Close climate');close.append(svg('close'));close.onclick=()=>sheet.close();heading.append(close);
     const thermostat=node('div','thermostat lu-material'),set=node('div','set-reading');
     this._sheetTarget=node('strong');set.append(this._sheetTarget,node('small',null,'Set temperature'));
     const tempButton=(dir)=>{const b=node('button','lu-material');b.type='button';b.append(svg(dir<0?'down':'up'));b.setAttribute('aria-label',dir<0?'Decrease set temperature':'Increase set temperature');b.onclick=()=>this.adjustClimate(dir);return b;};
     this._sheetDown=tempButton(-1);this._sheetUp=tempButton(1);thermostat.append(this._sheetDown,set,this._sheetUp);
-    const ambient=node('div','ambient'),inside=node('div'),outside=node('div');this._sheetInside=node('strong');this._sheetOutside=node('strong');this._sheetOutsideTile=outside;this._sheetInsideTile=inside;inside.append(this._sheetInside,node('small',null,'Inside'));outside.append(this._sheetOutside,node('small',null,'Outside · home weather'));ambient.append(inside,outside);
+    const ambient=node('div','ambient'),inside=node('div'),outside=node('div');this._sheetInside=node('strong');this._sheetOutside=node('strong');this._sheetOutsideTile=outside;this._sheetInsideTile=inside;inside.append(this._sheetInside,node('small',null,'Inside'));outside.append(this._sheetOutside,node('small',null,'Outside'),node('small','weather-source','Home weather'));ambient.append(inside,outside);
     const strip=node('div','mode-strip');this._modeButtons=new Map();
     for(const [mode,label,icon,role] of [['heat','Heat','flame','heating'],['cool','Cool','snow','cooling'],['off','Off','power','muted']]){
       const b=node('button','lu-material');b.type='button';b.style.setProperty('--mode-tone','var(--lu-role-'+role+')');b.append(svg(icon),node('span',null,label));b.setAttribute('aria-pressed','false');b.onclick=()=>this.requestClimateMode(mode);strip.append(b);this._modeButtons.set(mode,b);
