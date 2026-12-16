@@ -1,9 +1,9 @@
 name: Collaborative Studio checks
 on:
   push:
-    branches: [collaborative-studio-v0.2]
+    branches: [collaborative-studio-v0.2, chatgpt-first-v0.3]
   pull_request:
-    branches: [main]
+    branches: [main, collaborative-studio-v0.2]
 permissions:
   contents: read
 jobs:
