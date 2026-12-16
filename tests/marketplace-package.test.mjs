@@ -13,7 +13,7 @@ test('Marketplace distribution is self-contained and isolates its element names'
   const manifest=JSON.parse(read(dir+'manifest.json'));
   assert.equal(manifest.domain,'living_ui_publish');
   assert.equal(manifest.config_flow,true);
-  assert.equal(manifest.version,'0.1.14');
+  assert.equal(manifest.version,'0.1.15');
   assert.equal(JSON.parse(read(base+'hacs.json')).homeassistant,'2026.12.0');
   assert.deepEqual(JSON.parse(read(dir+'strings.json')),JSON.parse(read(dir+'translations/en.json')));
   assert.ok(JSON.parse(read(dir+'design.schema.json')).properties.cards);
@@ -44,6 +44,15 @@ test('Marketplace distribution is self-contained and isolates its element names'
   assert.ok(js.includes(':host([data-cabin-floorplan]) .seat-header{display:none}'));
   assert.ok(js.includes('No controller binding has been configured for this seat.'));
   assert.ok(js.includes('derivePowerBrief('));
+  assert.ok(js.includes('.lu-dialog[data-content-focus]{--lu-content-texture-strength:.35}'));
+  assert.ok(js.includes('calc(var(--lu-material-texture-opacity) * var(--lu-content-texture-strength,1))'));
+  assert.ok(js.includes("power.setAttribute('data-content-focus','')"));
+  assert.ok(js.includes("sheet.setAttribute('data-content-focus','')"));
+  assert.ok(js.includes('.surface[data-unavailable=true] .texture-bg{opacity:var(--lu-texture-opacity)}'));
+  assert.ok(!js.includes('repeating-linear-gradient(135deg,transparent 0 7px'));
+  assert.ok(js.includes('if(!force&&!this._climateSheet.open)return;'));
+  assert.ok(js.includes('if(!force&&sig===this._sheetSignature)return;'));
+  assert.ok(js.includes('if(this._sent!==null&&!d.commandPending&&d.target!==null'));
   assert.ok(js.includes('precondition-control'));
   assert.ok(js.includes("callService('script','turn_on',{entity_id,variables:{request}})"));
   assert.ok(js.includes('prepButton.hidden=!d.visible'));

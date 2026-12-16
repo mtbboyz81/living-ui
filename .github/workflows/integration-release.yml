@@ -1,7 +1,7 @@
 name: Integration release preparation
 on:
   push:
-    branches: [marketplace-integration-v0.3, interface-chrome-v0.1.2, floorplan-fit-v0.1.3, inner-bevel-v0.1.4, power-brief-v0.1.5, compact-cabin-v0.1.7, seat-comfort-v0.1.8, comfort-strip-v0.1.9, visual-power-v0.1.10, shared-appearance-v0.1.11, start-page-v0.1.12, climate-sheet-v0.1.13, precondition-control-v0.1.14, main]
+    branches: [marketplace-integration-v0.3, interface-chrome-v0.1.2, floorplan-fit-v0.1.3, inner-bevel-v0.1.4, power-brief-v0.1.5, compact-cabin-v0.1.7, seat-comfort-v0.1.8, comfort-strip-v0.1.9, visual-power-v0.1.10, shared-appearance-v0.1.11, start-page-v0.1.12, climate-sheet-v0.1.13, precondition-control-v0.1.14, surface-refinement-v0.1.15, main]
     paths:
       - 'src/**'
       - 'custom_components/**'

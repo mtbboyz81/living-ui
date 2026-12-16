@@ -131,7 +131,7 @@ export class PublishedLivingUI extends HTMLElement {
     close.onclick=()=>sheet.close();
     sheet.onclick=e=>{const r=sheet.getBoundingClientRect();if(e.target===sheet&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))sheet.close();};
     sheet.append(heading,this._status,refresh,this._startPageButton,this._startPageNote,menu);
-    const power=node('dialog','admin-sheet power-sheet lu-dialog');this._power=power;power.setAttribute('aria-label','Power brief');
+    const power=node('dialog','admin-sheet power-sheet lu-dialog');this._power=power;power.setAttribute('data-content-focus','');power.setAttribute('aria-label','Power brief');
     const powerHeader=node('header',null,'Power brief');
     const powerClose=node('button','lu-close');powerClose.append(svg('close'));powerClose.type='button';powerClose.setAttribute('aria-label','Close power brief');powerClose.onclick=()=>power.close();powerHeader.append(powerClose);
     this._powerBody=node('div');power.append(powerHeader,this._powerBody);
