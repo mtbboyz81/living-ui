@@ -189,7 +189,7 @@ export function createSeatView(root,config,theme,node,sendIntent) {
   function confirm(item){
     const p=item.pending;
     if(!p?.sent)return;
-    if(p.plan.commands.every(c=>Number(latestStates[c.entity_id]?.state)===c.value)){
+    if(p.plan.commands.every(c=>{const v=latestStates[c.entity_id]?.state;return v!=null&&String(v).trim()!==''&&Number(v)===c.value;})){
       p.finish(item.config.source==='feedback'&&item.state.level!==p.plan.level?'Requested · awaiting seat feedback':'');
     }
   }
@@ -215,7 +215,8 @@ export function createSeatView(root,config,theme,node,sendIntent) {
     }
     return item;
   });
-  return {close,dispose(){disposed=true;close();for(const item of items){clearTimeout(item.pending?.timer);item.pending=null;}},update(states){
+  const cancel=()=>{close();for(const item of items){clearTimeout(item.pending?.timer);item.pending=null;item.message='';}};
+  return {close,cancel,dispose(){disposed=true;cancel();},update(states){
     latestStates=states;
     for(const item of items) {
       const next=seatState(item.config,states);
