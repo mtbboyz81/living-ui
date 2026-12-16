@@ -1,14 +1,19 @@
 {
   "domain": "living_ui_publish",
   "name": "Living UI Beta Publisher",
-  "version": "0.1.0",
-  "documentation": "https://github.com/mtbboyz81/living-ui/blob/ha-beta-publishing-v0.3/docs/HA_BETA_PUBLISH.md",
+  "version": "0.1.1",
+  "documentation": "https://github.com/mtbboyz81/living-ui/blob/marketplace-integration-v0.3/docs/MARKETPLACE.md",
   "codeowners": [],
   "dependencies": [
+    "http",
+    "frontend",
+    "panel_custom",
     "websocket_api"
   ],
   "requirements": [
     "jsonschema==4.25.1"
   ],
-  "iot_class": "local_push"
+  "iot_class": "local_push",
+  "config_flow": true,
+  "issue_tracker": "https://github.com/mtbboyz81/living-ui/issues"
 }

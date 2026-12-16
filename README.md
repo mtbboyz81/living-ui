@@ -1,4 +1,18 @@
-# Living UI · v0.2.0-beta.1 (collaborative Studio draft)
+# Living UI
+
+Living UI is a local Home Assistant interface framework with a conversational design workspace. The Marketplace installation category for integration releases is **Integration**.
+
+## Install Living UI Beta (Home Assistant 2026.12+)
+
+- Back up Home Assistant. If you already installed this repository as a dashboard plugin, preserve the existing JS resource and dashboard configuration before removing or reclassifying that Marketplace entry. Do not delete the old resource while dashboards depend on it. Previous standalone versions remain available under Releases.
+- In Settings > Marketplace, Add from link: https://github.com/mtbboyz81/living-ui, choose Integration if prompted, and enable pre-releases for beta versions. Install only a release containing the integration (v0.1.1 or later).
+- Restart if prompted, then add Living UI Beta from Devices & services. Open the automatically registered administrator-only sidebar panel. No YAML or manual frontend registration is required for the new interface.
+- The new panel is intentionally empty until the first validated, approved design is published via the existing HA connection. Existing dashboard configuration is untouched by the integration.
+
+See [migration and installation](docs/MARKETPLACE.md) and [publication protocol](docs/HA_BETA_PUBLISH.md). Do not use the beta as your only control interface. This repository holds generic code only; private vehicle mappings and credentials remain private.
+
+## Development and legacy card documentation
+
 
 <img src="assets/living-ui-icon.png" alt="Living UI icon" width="120">
 

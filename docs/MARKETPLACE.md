@@ -1,0 +1,15 @@
+# Living UI Marketplace integration migration
+
+The original mtbboyz81/living-ui repository is now the single engineering and distribution repository. The Marketplace supports one category per repository. New integration releases use custom_components/living_ui_publish with all frontend assets bundled. The old standalone dashboard card release tags and root JS file remain available, but are no longer the intended Marketplace update channel.
+
+## Existing card users
+Back up HA, the dashboard configuration and its existing frontend JS resource. Removing a Marketplace dashboard item may delete the resource file or its registration. If a legacy dashboard still uses it, first copy the exact currently installed JS to a separate local path such as /config/www/living-ui-legacy/living-ui.js, and change its existing resource URL to /local/living-ui-legacy/living-ui.js (JavaScript module). Reload and verify the old dashboard. Then remove the old dashboard-category entry from Marketplace only if required to add the same repository as Integration. Do not uninstall or modify unrelated cards. A new beta card namespace prevents collisions with the existing renderer.
+
+## Install
+Add https://github.com/mtbboyz81/living-ui from Marketplace as Integration. Choose the new integration release v0.1.1 (pre-release; enable pre-releases). Do not install an older dashboard-card tag as an integration. Restart if requested while parked, then add Living UI Beta via Devices & services. The integration creates an admin-only sidebar panel automatically. No new dashboard YAML or resource registration.
+
+## Build
+npm test; npm run build; node src/build-marketplace.mjs. The generated schema and panel are included in integration release source and release ZIP. The workflow tests the source and build before publishing. Public releases contain no vehicle credentials, private mappings, or telemetry. The previous design is retained locally for rollback.
+
+## Acceptance
+Check actual HA setup, authentication, MCP action visibility, source revision, live bindings, iPhone panel refresh, rollback and offline behavior. Automated packaging and local revision tests are not a substitute for installed HA testing. See HA_BETA_PUBLISH.md for action payload and acceptance details; use the automatic sidebar in place of manual installation. No production publishing is implemented.
