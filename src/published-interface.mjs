@@ -36,13 +36,13 @@ export function floorplanWidth(width, remainingHeight, headerHeight, footerHeigh
 }
 export class PublishedLivingUI extends HTMLElement {
   constructor(){
-    super();themeVars(this,mergeTheme()); this.attachShadow({mode:'open'}); this._generation=0; this._children=[];
+    super(); this.attachShadow({mode:'open'}); this._generation=0; this._children=[];
     const node=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text)e.textContent=text;return e;};
     const style=node('style');
     style.textContent=`
       :host{display:block;width:100%;min-height:100%;box-sizing:border-box;background:var(--lu-panel-background,#11161c);color:var(--lu-panel-text,#f0f4f7)}
-      .page{min-height:100%;box-sizing:border-box;display:flex;flex-direction:column;padding:12px;gap:10px}
-      .grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:10px}.grid>*{min-width:0}
+      .page{min-height:100%;box-sizing:border-box;display:flex;flex-direction:column;padding:var(--lu-padding,12px);gap:var(--lu-spacing,10px)}
+      .grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:var(--lu-spacing,10px)}.grid>*{min-width:0}
       .empty{padding:18px 8px;font:14px system-ui;opacity:.75}.empty[hidden]{display:none}
       .maintenance{display:flex;justify-content:flex-end;margin-top:auto;padding-top:4px}
       button{font:inherit;color:inherit;cursor:pointer;background:transparent;touch-action:manipulation}
@@ -122,7 +122,7 @@ export class PublishedLivingUI extends HTMLElement {
     if(this._power.open)this._renderPowerBrief();
     if(this.isConnected)this._start();
   }
-  connectedCallback(){this._start();}
+  connectedCallback(){if(!this._installed)themeVars(this,mergeTheme());this._start();}
   _start(){
     if(!this._hass||this._started)return;
     this._started=true;this.refresh();
