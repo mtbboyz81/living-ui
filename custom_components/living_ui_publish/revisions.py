@@ -81,3 +81,23 @@ def status(state):
             "source_revision": (state["current"] or {}).get("source_revision"),
             "previous_source_revision": (state["previous"] or {}).get("source_revision"),
             "renderer_version":RENDERER}
+
+# Read-only, local power brief bindings. No device-specific IDs in the distribution.
+POWER_FIELDS = frozenset(("soc","net","energy","capacity","voltage","current","temperature","charge_allowed","cell_delta","health","solar","alternator","shore","engine","charge_today","discharge_today","solar_today","alternator_today","shore_today","solar_remaining","solar_tomorrow","accounting"))
+def parse_power_brief(raw):
+    if not isinstance(raw,str) or len(raw.encode("utf-8")) > 8192:
+        raise ValueError("Invalid power brief size")
+    item=json.loads(raw)
+    if item is None:
+        return None
+    if not isinstance(item,dict) or set(item)!={"card_id","bindings"}:
+        raise ValueError("Invalid power brief")
+    if not isinstance(item["card_id"],str) or not re.fullmatch(r"[a-z][a-z0-9_-]{0,63}",item["card_id"]):
+        raise ValueError("Invalid card ID")
+    bindings=item["bindings"]
+    if not isinstance(bindings,dict) or not {"soc","net"}.issubset(bindings) or not set(bindings)<=POWER_FIELDS:
+        raise ValueError("Invalid power brief bindings")
+    for value in bindings.values():
+        if not isinstance(value,str) or not re.fullmatch(r"(sensor|binary_sensor)\.[a-z0-9_]+",value):
+            raise ValueError("Only read-only sensor bindings permitted")
+    return item
