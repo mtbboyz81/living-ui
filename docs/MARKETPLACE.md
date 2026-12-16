@@ -62,3 +62,6 @@ Install this engine capability once. Subsequent appearance edits use a local bet
 
 ## Spatial placement capability (0.1.18)
 Use appearance patch `{"card_id":"seat-climate","patch":{"preconditionSlot":"console-3"}}` to assign preconditioning to a named slot. Other options: console-1, console-2, door-1, door-2, rear-1, rear-2, dashboard (legacy). Unassigned positions remain invisible. Below 270px floor width, controls move to a compact tray to avoid seat overlap. Only preconditioning is currently implemented; no lighting hardware commands are introduced.
+
+## Seat popup appearance capability (0.1.19)
+Seat heat/vent options have neutral borders except the selected setting, and slightly richer tint. The local appearance patch accepts `seatIdleTint`, `seatSelectedTint` and `seatBorderMode` (`selected-only` or `all`); defaults are 0.18, 0.30 and selected-only. Scope to the seat card for refinement without a new software release. Pending and selected-state semantics remain unchanged.
