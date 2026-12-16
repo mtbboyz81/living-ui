@@ -2,6 +2,26 @@
 import { designErrors, VERSION, mergeTheme } from './model.mjs';
 import { themeVars, sharedMaterialCSS, svg } from './appearance.mjs';
 const REFRESH_INTERVAL = 30_000;
+const START_PANEL = 'living-ui-beta';
+// Use the authenticated user's native frontend preferences, not system defaults.
+export async function readStartPage(callWS){
+  const result=await callWS({type:'frontend/get_user_data',key:'core'});
+  const value=result?.value;
+  if(value===null)return {};
+  if(!value||typeof value!=='object'||Array.isArray(value))throw Error('Unexpected user preferences');
+  return value;
+}
+export async function setLivingUIStartPage(callWS,enabled){
+  const current=await readStartPage(callWS);
+  const next={...current};
+  if(enabled)next.default_panel=START_PANEL;
+  else if(current.default_panel===START_PANEL)delete next.default_panel;
+  else return current;
+  await callWS({type:'frontend/set_user_data',key:'core',value:next});
+  const verified=await readStartPage(callWS);
+  if(enabled?verified.default_panel!==START_PANEL:verified.default_panel===START_PANEL)throw Error('Start page preference not confirmed');
+  return verified;
+}
 // Read the configured local sensors without sending any equipment commands.
 // Missing, unmetered and zero values are intentionally distinct.
 export function derivePowerBrief(bindings,states){
@@ -53,6 +73,8 @@ export class PublishedLivingUI extends HTMLElement {
       .admin-sheet header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px;font-size:19px;font-weight:600}
       
       .admin-sheet .action{display:block;width:100%;min-height:48px;text-align:left;padding:10px var(--lu-padding);margin-top:8px}
+      .start-page-note{color:var(--lu-muted);font-size:var(--lu-detail-size);margin:6px 2px 10px;line-height:1.4}
+      .start-page-note:empty{display:none}
       .admin-status{overflow-wrap:anywhere;line-height:1.45;color:var(--lu-muted);margin:0 0 12px}
       @media(min-width:600px){.admin-sheet{margin:auto}}
       .power-sheet{width:min(calc(100% - 16px),460px);max-height:90dvh;overflow:auto;padding:var(--lu-padding) var(--lu-padding) max(var(--lu-padding),env(safe-area-inset-bottom))}
@@ -102,10 +124,13 @@ export class PublishedLivingUI extends HTMLElement {
     this._status=node('p','admin-status','Living UI — loading');this._status.setAttribute('role','status');
     const refresh=node('button','action lu-material','Refresh design');refresh.type='button';refresh.onclick=()=>this.refresh();
     const menu=node('button','action lu-material','Open Home Assistant menu');menu.type='button';menu.onclick=()=>{sheet.close();this.dispatchEvent(new CustomEvent('hass-toggle-menu',{bubbles:true,composed:true}));};
-    trigger.onclick=()=>{if(!sheet.open)sheet.showModal();};
+    this._startPageButton=node('button','action lu-material','Make Living UI my start page');this._startPageButton.type='button';this._startPageButton.disabled=true;
+    this._startPageNote=node('p','start-page-note','');this._startPageNote.setAttribute('role','status');
+    this._startPageButton.onclick=()=>this._saveStartPage();
+    trigger.onclick=()=>{if(!sheet.open){sheet.showModal();this._loadStartPage();}};
     close.onclick=()=>sheet.close();
     sheet.onclick=e=>{const r=sheet.getBoundingClientRect();if(e.target===sheet&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))sheet.close();};
-    sheet.append(heading,this._status,refresh,menu);
+    sheet.append(heading,this._status,refresh,this._startPageButton,this._startPageNote,menu);
     const power=node('dialog','admin-sheet power-sheet lu-dialog');this._power=power;power.setAttribute('aria-label','Power brief');
     const powerHeader=node('header',null,'Power brief');
     const powerClose=node('button','lu-close');powerClose.append(svg('close'));powerClose.type='button';powerClose.setAttribute('aria-label','Close power brief');powerClose.onclick=()=>power.close();powerHeader.append(powerClose);
@@ -220,6 +245,25 @@ export class PublishedLivingUI extends HTMLElement {
     if(d.chargeAllowed==='off')alert('Charging blocked');
     if(d.health&&d.health!=='fresh')alert('Battery telemetry '+d.health.replaceAll('_',' '));
     if(!hero.childNodes.length&&!sourceTiles.length)alert('Power telemetry unavailable');
+  }
+  _displayStartPage(value){
+    this._startPageEnabled=value.default_panel===START_PANEL;
+    this._startPageButton.textContent=this._startPageEnabled?'Use system default start page':'Make Living UI my start page';
+    this._startPageNote.textContent=this._startPageEnabled?'Living UI is your personal start page.':'Applies to your signed-in account on all devices.';
+    this._startPageButton.disabled=false;
+  }
+  async _loadStartPage(){
+    if(this._startPageBusy)return;
+    this._startPageButton.disabled=true;
+    try{this._displayStartPage(await readStartPage(msg=>this._hass.callWS(msg)));}
+    catch{this._startPageNote.textContent='Unable to read start page preference.';}
+  }
+  async _saveStartPage(){
+    if(this._startPageBusy||this._startPageButton.disabled)return;
+    this._startPageBusy=true;this._startPageButton.disabled=true;
+    try{this._displayStartPage(await setLivingUIStartPage(msg=>this._hass.callWS(msg),!this._startPageEnabled));}
+    catch{this._startPageNote.textContent='Start page preference could not be confirmed. Reopen administration to retry.';}
+    finally{this._startPageBusy=false;}
   }
   getCardSize(){return 8;}
   async refresh(automatic=false){
