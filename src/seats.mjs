@@ -73,31 +73,26 @@ const seatPanelStyles = `
 
 @media(min-width:600px){.seat-sheet{margin:auto}}
 .seat-sheet header{display:flex;align-items:center;justify-content:space-between;font-size:23px;font-weight:590}
-.seat-sheet small{color:var(--lu-muted);font-size:var(--lu-popup-label-size);letter-spacing:1.8px;text-transform:uppercase;display:block;margin-bottom:4px}
-.seat-sheet button{cursor:pointer}
+.seat-sheet small{display:block;margin-bottom:4px}
 .seat-info{display:flex;align-items:center;gap:7%;padding-block:18px}
 .seat-info img{width:43%;height:clamp(125px,24svh,206px);object-fit:contain;filter:drop-shadow(2px 10px 7px #0009)}
 .seat-sheet[data-mode=heat] .seat-info img{filter:hue-rotate(var(--lu-heat-art-hue)) drop-shadow(2px 10px 7px #0009)}
 .seat-sheet[data-mode=vent] .seat-info img{filter:hue-rotate(var(--lu-vent-art-hue)) drop-shadow(2px 10px 7px #0009)}
-.seat-info b{font-size:19px;font-weight:570}
-.seat-info p,.seat-sheet footer{color:var(--lu-muted);font-size:var(--lu-popup-label-size);margin:5px 0 0;line-height:1.4}
+.seat-info p,.seat-sheet footer{margin:5px 0 0}
 .seat-sheet footer{padding-top:12px;border-top:1px solid #ffffff22}
 .seat-level{display:flex;gap:9px;align-items:center;margin-bottom:10px}
 .seat-level svg{width:32px;fill:currentColor}
 .seat-level[data-mode=heat]{color:var(--heat)}
 .seat-level[data-mode=vent]{color:var(--vent)}
 .seat-level:empty{display:none}
-.seat-controls{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:var(--lu-segment-gap,4px);margin:12px 0 4px}
+.seat-controls{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:clamp(2px,calc((100% - 308px)/6),var(--lu-segment-gap,4px));margin:var(--lu-popup-header-gap) 0 4px}
 .seat-controls[hidden]{display:none}
-.seat-controls button{position:relative;width:100%;min-width:0;height:max(54px,var(--lu-button-min-height,44px));border-radius:var(--lu-button-radius,var(--lu-control-radius));display:flex;justify-content:center;align-items:center;gap:2px;font-size:var(--lu-detail-size);font-weight:var(--lu-font-weight);padding:0}
+.seat-controls button{position:relative;width:100%;min-width:0;display:flex;justify-content:center;align-items:center;gap:2px;padding:0}
 .seat-controls button[data-side=vent]{color:var(--vent);--lu-selection-tone:var(--vent)}
 .seat-controls button[data-side=heat]{color:var(--heat);--lu-selection-tone:var(--heat)}
 .seat-sheet[data-border-mode=all] .seat-controls button:is([data-side=heat],[data-side=vent]){--lu-material-edge:currentColor}
 .seat-controls button{--lu-local-idle-tint:var(--lu-seat-idle-tint);--lu-local-selected-tint:var(--lu-seat-selected-tint)}
-.seat-controls button[aria-pressed=true]{background:linear-gradient(180deg,var(--lu-highlight),transparent 45%),color-mix(in srgb,currentColor var(--lu-button-selected-tint,var(--lu-seat-selected-tint)),var(--lu-shell))}
 
-.seat-controls button:disabled{opacity:.38;cursor:default}
-.seat-controls button[aria-pressed=true]:disabled{opacity:1}
 .seat-controls .strip-bars{display:flex;align-items:flex-end;gap:2px;height:25px}
 .seat-controls .strip-bars i{display:block;width:4px;border-radius:1.5px;background:currentColor}
 .seat-sheet[data-simple=true] header{justify-content:flex-end;position:absolute;top:10px;right:10px;z-index:2}
@@ -106,7 +101,6 @@ const seatPanelStyles = `
 .seat-sheet[data-simple=true] .seat-info img{width:76%;height:clamp(160px,34svh,300px)}
 .seat-sheet[data-simple=true] footer[hidden]{display:none}
 .seat-sheet[data-simple=true]:is([data-feedback=unavailable],[data-feedback=pending],[data-feedback=fault],[data-feedback=conflict]) .seat-info img{opacity:.5}
-.seat-sheet[data-simple=true]{box-sizing:border-box;width:min(calc(100% - 12px),414px);padding-inline:10px;max-height:90dvh;overflow:auto}
 .seat-command-status{color:var(--lu-muted);margin:0 0 12px;line-height:1.35}
 .seat-command-status:empty{display:none}
 `;
@@ -223,8 +217,8 @@ export function createSeatView(root,config,theme,node,sendIntent,sendPreconditio
   const sheet = node('dialog','seat-sheet lu-dialog');
   sheet.setAttribute('data-popup-profile','');sheet.setAttribute('data-content-focus','');
   sheet.setAttribute('aria-labelledby','seat-name');
-  sheet.innerHTML = `<header><div><small></small><span id="seat-name"></span></div><button class="lu-close" type="button" aria-label="Close"></button></header>
-    <div class="seat-info"><img alt=""><div aria-live="polite"><div class="seat-level"></div><b></b><p></p></div></div><div class="seat-controls" role="group" aria-label="Seat comfort" hidden></div><p class="seat-command-status lu-status" role="status"></p><footer></footer>`;
+  sheet.innerHTML = `<header><div><small class="lu-label"></small><span class="lu-title" id="seat-name"></span></div><button class="lu-close" type="button" aria-label="Close"></button></header>
+    <div class="seat-info"><img alt=""><div aria-live="polite"><div class="seat-level"></div><b class="lu-value"></b><p class="lu-label"></p></div></div><div class="seat-controls" role="group" aria-label="Seat comfort" hidden></div><p class="seat-command-status lu-status" role="status"></p><footer class="lu-label"></footer>`;
   root.append(style,title,floor,tray,sheet);spatial.layout();
   let selected, latestStates={}, disposed=false;
   const find = selector => sheet.querySelector(selector);
