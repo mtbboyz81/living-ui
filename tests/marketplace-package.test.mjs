@@ -13,7 +13,7 @@ test('Marketplace distribution is self-contained and isolates its element names'
   const manifest=JSON.parse(read(dir+'manifest.json'));
   assert.equal(manifest.domain,'living_ui_publish');
   assert.equal(manifest.config_flow,true);
-  assert.equal(manifest.version,'0.1.10');
+  assert.equal(manifest.version,'0.1.11');
   assert.equal(JSON.parse(read(base+'hacs.json')).homeassistant,'2026.12.0');
   assert.deepEqual(JSON.parse(read(dir+'strings.json')),JSON.parse(read(dir+'translations/en.json')));
   assert.ok(JSON.parse(read(dir+'design.schema.json')).properties.cards);
@@ -24,7 +24,7 @@ test('Marketplace distribution is self-contained and isolates its element names'
   assert.ok(js.includes("living_ui_publish/get_beta"));
   assert.ok(js.includes('hass-toggle-menu'));
   assert.ok(js.includes("node('button','admin-trigger','⋯')"));
-  assert.ok(js.includes("node('dialog','admin-sheet')"));
+  assert.ok(js.includes("node('dialog','admin-sheet lu-dialog')"));
   assert.ok(!js.includes("toolbar.append("));
   assert.ok(js.includes('REFRESH_INTERVAL = 30_000'));
   assert.ok(js.includes("dialog[open], :active"));
@@ -44,6 +44,15 @@ test('Marketplace distribution is self-contained and isolates its element names'
   assert.ok(js.includes(':host([data-cabin-floorplan]) .seat-header{display:none}'));
   assert.ok(js.includes('No controller binding has been configured for this seat.'));
   assert.ok(js.includes('derivePowerBrief('));
+  assert.ok(js.includes('export const sharedMaterialCSS'));
+  assert.ok(js.includes("themeVars(this._power,mergeTheme(design.theme,powerCard?.theme))"));
+  assert.ok(js.includes("node('dialog','seat-sheet lu-dialog')"));
+  assert.ok(js.includes("node('div','hero lu-material')"));
+  assert.ok(js.includes("node('div','source-tile lu-material')"));
+  assert.ok(js.includes('hue-rotate(var(--lu-heat-art-hue))'));
+  assert.ok(js.includes("find('button').append(svg('close'))"));
+  assert.equal((js.match(/export const iconPaths=/g)||[]).length,1);
+  assert.equal((js.match(/export function themeVars\(/g)||[]).length,1);
   assert.ok(js.includes('hero-battery'));
   assert.ok(js.includes('source-grid'));
   assert.ok(js.includes('Shore / other · est.'));
