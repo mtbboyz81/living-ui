@@ -155,7 +155,7 @@ export function createSeatView(root,config,theme,node,sendIntent,sendPreconditio
 .spatial-control[data-placement=floor] .precondition-face:has(.precondition-time:not(:empty)){gap:1px}
 .spatial-control[data-placement=floor] .precondition-face:has(.precondition-time:not(:empty)) svg{width:min(15px,var(--lu-precondition-icon-max));height:min(15px,var(--lu-precondition-icon-max))}
 .precondition-control[hidden]{display:none}
-.precondition-control .precondition-face{width:100%;height:clamp(29px,var(--lu-precondition-height),40px);display:flex;align-items:center;justify-content:center;gap:3px;border-radius:var(--lu-button-radius,calc(var(--lu-radius)*.5));--lu-material-edge:var(--lu-muted);color:inherit}
+.precondition-control .precondition-face{width:100%;height:clamp(29px,var(--lu-precondition-height),40px);display:flex;align-items:center;justify-content:center;gap:3px;--lu-face-radius:var(--lu-button-radius,calc(var(--lu-radius)*.5));border-radius:var(--lu-face-radius);--lu-face-bevel:var(--lu-precondition-face-bevel,var(--lu-bevel));box-shadow:var(--lu-precondition-face-shadow,var(--lu-shadow)),var(--lu-precondition-face-inset,var(--lu-inset));--lu-material-edge:var(--lu-muted);color:inherit}
 .precondition-control svg{width:clamp(var(--lu-precondition-icon-min),var(--lu-precondition-icon-size),var(--lu-precondition-icon-max));height:clamp(var(--lu-precondition-icon-min),var(--lu-precondition-icon-size),var(--lu-precondition-icon-max));flex:none}
 .precondition-control[data-mode=idle]:not(:disabled){color:color-mix(in srgb,var(--lu-text) var(--lu-precondition-idle-contrast),var(--lu-muted))}
 .precondition-control[data-mode=idle]:not(:disabled) .precondition-face{border-color:color-mix(in srgb,var(--lu-text) var(--lu-button-edge-contrast,var(--lu-precondition-edge-contrast)),var(--lu-role-reserve));--lu-base:color-mix(in srgb,var(--lu-role-reserve) var(--lu-precondition-face-lift),var(--lu-shell))}
@@ -165,7 +165,7 @@ export function createSeatView(root,config,theme,node,sendIntent,sendPreconditio
 .precondition-control .precondition-time:empty{display:none}
 .precondition-control[data-mode=heat]{color:var(--lu-role-heating)}
 .precondition-control[data-mode=cool]{color:var(--lu-role-cooling)}
-.precondition-control:is([data-mode=heat],[data-mode=cool]) .precondition-face{--lu-edge-width:var(--lu-selected-edge-width,var(--lu-button-edge-width,var(--lu-base-edge-width)));--lu-material-edge:currentColor;border-color:color-mix(in srgb,currentColor var(--lu-selected-edge-contrast,100%),transparent);box-shadow:var(--lu-inset),0 0 12px color-mix(in srgb,currentColor 30%,transparent)}
+.precondition-control:is([data-mode=heat],[data-mode=cool]) .precondition-face{--lu-edge-width:var(--lu-selected-edge-width,var(--lu-button-edge-width,var(--lu-base-edge-width)));--lu-material-edge:currentColor;border-color:color-mix(in srgb,currentColor var(--lu-selected-edge-contrast,100%),transparent);box-shadow:var(--lu-precondition-face-inset,var(--lu-inset)),0 0 12px color-mix(in srgb,currentColor 30%,transparent)}
 .precondition-control[data-pending=true] .precondition-face{border-style:dashed}
 .precondition-control:disabled{cursor:default}
 .precondition-control:disabled[data-mode=idle]{opacity:.5}
