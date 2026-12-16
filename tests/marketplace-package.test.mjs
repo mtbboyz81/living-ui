@@ -91,7 +91,7 @@ test('Marketplace distribution is self-contained and isolates its element names'
   assert.ok(js.includes("callService('climate','set_hvac_mode',intent)"));
   assert.ok(js.includes('Home weather'));
   assert.ok(js.includes('this.buildClimateSheet(root)'));
-  assert.ok(js.includes('Make Living UI my start page'));
+  assert.ok(js.includes('Make Mobile Dashboard my start page'));
   assert.ok(js.includes('frontend/get_user_data'));
   assert.ok(js.includes('frontend/set_user_data'));
   assert.ok(js.includes('Use system default start page'));
