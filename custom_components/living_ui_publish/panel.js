@@ -84,6 +84,46 @@ export function seatState(config, states) {
   const level = heat>0 ? heat : vent>0 ? -vent : heat===0 && vent===0 ? 0 : null;
   return {status:level===null?'unavailable':config.source,level,target,heat,vent};
 }
+// Climate intent only: bounded number entities, no movement, wake, or safety override.
+export function seatIntent(config,states,action){
+  if(!config||!['warmer','colder','off'].includes(action))return null;
+  const status=seatState(config,states);
+  const number=(id,min,max,step)=>{
+    if(typeof id!=='string'||!/^number\.[a-z0-9_]+$/.test(id))return null;
+    const e=states?.[id],a=e?.attributes;
+    if(!a||e.state==null||String(e.state).trim()==='')return null;
+    const value=Number(e.state);
+    return Number.isFinite(value)&&value>=min&&value<=max&&Number.isInteger((value-min)/step)&&Number(a.min)===min&&Number(a.max)===max&&Number(a.step)===step?value:null;
+  };
+  const next=level=>action==='off'?0:Math.max(-3,Math.min(3,level+(action==='warmer'?1:-1)));
+  if(config.fault&&states?.[config.fault]?.state!=='off')return null;
+  if(status.status==='conflict'&&action!=='off')return null;
+  if(config.source==='feedback'){
+    const target=number(config.target,-3,3,1);
+    if(target===null)return null;
+    const base=status.level??target,level=next(base);
+    if(action!=='off'&&level===base)return null;
+    return {level,commands:[{entity_id:config.target,value:level}]};
+  }
+  if(config.source!=='request'||config.heat===config.vent)return null;
+  const step=config.step??1;
+  if(![1,2].includes(step))return null;
+  const h=number(config.heat,0,3*step,step),v=number(config.vent,0,3*step,step);
+  if(h===null||v===null)return null;
+  if(h>0&&v>0&&action!=='off')return null;
+  const base=h/step-v/step,level=next(base);
+  if(action!=='off'&&level===base)return null;
+  const commands=[];
+  // An adjacent step cannot cross directly between heat and ventilation.
+  // Only clear channels for Off; a positive command never runs opposite an active channel.
+  if(level===0){
+    if(h!==0)commands.push({entity_id:config.heat,value:0});
+    if(v!==0)commands.push({entity_id:config.vent,value:0});
+  }else if(level>0&&v===0)commands.push({entity_id:config.heat,value:level*step});
+  else if(level<0&&h===0)commands.push({entity_id:config.vent,value:-level*step});
+  else return null;
+  return commands.length?{level,commands}:null;
+}
 export function toDashboard(d){return {title:'Living UI preview',views:[{title:'Sprinter',path:'living-ui',type:'sections',max_columns:1,sections:[{type:'grid',cards:d.cards.map(c=>({type:'custom:living-ui',design:c,theme:d.theme,...(c.layout?{grid_options:{columns:c.layout.columns,rows:'auto'}}:{})}))}]}]};}
 export const demoDesign={schemaVersion:1,theme:structuredClone(defaultTheme),cards:[
 {id:'battery',label:'House battery',kind:'surface',mode:'proportional',fill:{entity:'sensor.house_battery_soc'},value:{entity:'sensor.house_battery_power'},role:'reserve',unit:'W',icon:'battery',low:20,critical:10,deadband:5,tap:{action:'more-info',entity:'sensor.house_battery_soc'}},
@@ -200,12 +240,21 @@ const seatPanelStyles = `
 .seat-level[data-mode=heat]{color:var(--heat)}
 .seat-level[data-mode=vent]{color:var(--vent)}
 .seat-level:empty{display:none}
+.seat-controls{display:grid;grid-template-columns:1fr .85fr 1fr;gap:8px;margin:4px 0 14px}
+.seat-controls[hidden]{display:none}
+.seat-controls button{width:100%;height:58px;border-radius:12px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:3px;font-size:13px;font-weight:600}
+.seat-controls button span{font-size:22px;line-height:1}
+.seat-controls button[data-intent=warmer]{color:var(--heat);border-color:color-mix(in srgb,var(--heat) 40%,transparent)}
+.seat-controls button[data-intent=colder]{color:var(--vent);border-color:color-mix(in srgb,var(--vent) 40%,transparent)}
+.seat-controls button:disabled{opacity:.35;cursor:default}
+.seat-command-status{font-size:12px;color:var(--lu-muted);margin:0 0 12px;line-height:1.35}
+.seat-command-status:empty{display:none}
 `;
 const readingText = v => v===null ? 'Unavailable' : v===0 ? 'Off' : label(v)+' · '+Math.abs(v)+' of 3';
 const badges = {pending:'Not fitted',unavailable:'No data',fault:'Fault',conflict:'Conflict'};
 
-// Receives a state snapshot only. No HA instance, services, or more-info actions.
-export function createSeatView(root,config,theme,node) {
+// Optional local beta callback; standalone seat cards remain read-only.
+export function createSeatView(root,config,theme,node,sendIntent) {
   const style = node('style');
   style.textContent = seatStyles + seatPanelStyles;
   const host = root.host;
@@ -224,9 +273,9 @@ export function createSeatView(root,config,theme,node) {
   const sheet = node('dialog','seat-sheet');
   sheet.setAttribute('aria-labelledby','seat-name');
   sheet.innerHTML = `<header><div><small></small><span id="seat-name"></span></div><button type="button" aria-label="Close">×</button></header>
-    <div class="seat-info"><img alt=""><div aria-live="polite"><div class="seat-level"></div><b></b><p></p></div></div><footer></footer>`;
+    <div class="seat-info"><img alt=""><div aria-live="polite"><div class="seat-level"></div><b></b><p></p></div></div><div class="seat-controls" hidden><button type="button" data-intent="colder"><span aria-hidden="true">❄</span>Colder</button><button type="button" data-intent="off"><span aria-hidden="true">⏻</span>Off</button><button type="button" data-intent="warmer"><span aria-hidden="true">♨</span>Warmer</button></div><p class="seat-command-status" role="status"></p><footer></footer>`;
   root.append(style,title,floor,sheet);
-  let selected;
+  let selected, latestStates={}, disposed=false;
   const find = selector => sheet.querySelector(selector);
   const close = () => { if(sheet.open) sheet.close(); };
   find('button').onclick = close;
@@ -234,9 +283,10 @@ export function createSeatView(root,config,theme,node) {
     const r=sheet.getBoundingClientRect();
     if(event.target===sheet && (event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom))close();
   };
+  const controls=()=>Array.from(sheet.querySelectorAll('[data-intent]'));
   function showDetails(item) {
     const {level,status,heat,vent,target} = item.state;
-    find('small').textContent=item.row+' · Read only';
+    find('small').textContent=item.row+(sendIntent&&item.config?'':' · Read only');
     find('#seat-name').textContent=item.name;
     find('img').src=seatArt['dial-'+(level?mode(level):'off')];
     const mark=find('.seat-level');
@@ -256,7 +306,43 @@ export function createSeatView(root,config,theme,node) {
     if(item.config?.target) notes.push('Requested setting: '+readingText(target));
     find('footer').textContent=notes.join(' ');
     find('footer').hidden=!notes.length;
+    find('.seat-controls').hidden=!sendIntent||!item.config;
+    for(const button of controls())button.disabled=!!item.pending||!seatIntent(item.config,latestStates,button.dataset.intent);
+    find('.seat-command-status').textContent=item.pending?'Sending request…':item.message||'';
   }
+  async function request(action){
+    const item=selected;
+    if(!sendIntent||!item?.config||item.pending||disposed)return;
+    const plan=seatIntent(item.config,latestStates,action);
+    if(!plan)return;
+    const pending={plan,sent:false,timer:null};
+    item.pending=pending;item.message='';showDetails(item);
+    const finish=message=>{
+      if(item.pending!==pending)return;
+      clearTimeout(pending.timer);item.pending=null;item.message=message;
+      if(sheet.open&&selected===item)showDetails(item);
+    };
+    // Never infer physical output from successful service dispatch.
+    pending.finish=finish;
+    pending.timer=setTimeout(()=>finish('Request not confirmed. Check the seat and try again.'),8000);
+    try{
+      for(const command of plan.commands){
+        if(disposed||item.pending!==pending)return;
+        await sendIntent(command);
+      }
+      if(disposed||item.pending!==pending)return;
+      pending.sent=true;
+      confirm(item);
+    }catch{finish('Request failed. Check the seat and try again.');}
+  }
+  function confirm(item){
+    const p=item.pending;
+    if(!p?.sent)return;
+    if(p.plan.commands.every(c=>{const v=latestStates[c.entity_id]?.state;return v!=null&&String(v).trim()!==''&&Number(v)===c.value;})){
+      p.finish(item.config.source==='feedback'&&item.state.level!==p.plan.level?'Requested · awaiting seat feedback':'');
+    }
+  }
+  for(const button of controls())button.onclick=()=>request(button.dataset.intent);
   const items = seatLayout.map(([,name,row,x,y],index)=>{
     const binding=config.seats[seatKeys[index]];
     const button=node('button','hotspot');
@@ -278,11 +364,13 @@ export function createSeatView(root,config,theme,node) {
     }
     return item;
   });
-  return {close,update(states){
+  const cancel=()=>{close();for(const item of items){clearTimeout(item.pending?.timer);item.pending=null;item.message='';}};
+  return {close,cancel,dispose(){disposed=true;cancel();},update(states){
+    latestStates=states;
     for(const item of items) {
       const next=seatState(item.config,states);
       const key=JSON.stringify(next);
-      if(key===item.key)continue;
+      if(key===item.key){confirm(item);if(sheet.open&&selected===item)showDetails(item);continue;}
       item.key=key;
       item.state=next;
       const {level,status}=next;
@@ -298,6 +386,8 @@ export function createSeatView(root,config,theme,node) {
       }else badge.textContent=badges[status]||'';
       const text=badges[status]||((status==='request'?'Requested ':'')+readingText(level));
       button.setAttribute('aria-label',item.row+' · '+item.name+', '+text);
+      confirm(item);
+      if(!item.pending&&item.message==='Requested · awaiting seat feedback'&&item.state.level===item.state.target)item.message='';
       if(sheet.open && selected===item)showDetails(item);
     }
   }};
@@ -315,7 +405,7 @@ function themeVars(el,t){const p=t.palette;const set=(k,v)=>el.style.setProperty
 const rgba=(hex,alpha)=>`${hex}${Math.round(alpha*255).toString(16).padStart(2,'0')}`;
 export class LivingUI extends HTMLElement {
   constructor(){super();this.attachShadow({mode:'open'});this._states={};this._sig='';this.renderCount=0;this.updateCount=0;}
-  setConfig(config){this.cancelClimate();const c=config.design||Object.fromEntries(Object.entries(config).filter(([k])=>!['type','theme','grid_options','view_layout'].includes(k)));const errors=cardErrors(c);if(errors.length)throw Error(errors.join('; '));this._c=structuredClone(c);this._t=mergeTheme(config.theme,c.theme);this._deps=dependencies(c);this._sig='';this.build();this.update(true);}
+  setConfig(config){this._seatView?.dispose();this.cancelClimate();const c=config.design||Object.fromEntries(Object.entries(config).filter(([k])=>!['type','theme','grid_options','view_layout'].includes(k)));const errors=cardErrors(c);if(errors.length)throw Error(errors.join('; '));this._c=structuredClone(c);this._t=mergeTheme(config.theme,c.theme);this._deps=dependencies(c);this._sig='';this.build();this.update(true);}
   set hass(hass){this._hass=hass;this._states=hass?.states||{};this.update();}
   set states(states){this._states=states||{};this.update();}
   static get version(){return VERSION;}
@@ -324,14 +414,20 @@ export class LivingUI extends HTMLElement {
   static getStubConfig(){return {design:{id:'battery',label:'Battery',kind:'surface',mode:'proportional',fill:{entity:'sensor.house_battery_soc'},value:{entity:'sensor.house_battery_power'},role:'reserve',unit:'W',icon:'battery',tap:{action:'more-info'}}};}
   build(){const c=this._c;const root=this.shadowRoot;root.replaceChildren();const style=node('style');style.textContent=css;root.append(style);themeVars(this,this._t);this.renderCount++;this._hot=[];
     this._seatView=null;
-    if(c.kind==='seats'){this._seatView=createSeatView(root,c,this._t,node);return;}
+    if(c.kind==='seats'){
+      const send=this.hasAttribute('data-cabin-floorplan')?async command=>{
+        if(!this.isConnected||!this._hass)throw Error('Seat controller unavailable');
+        await this._hass.callService('number','set_value',command);
+      }:undefined;
+      this._seatView=createSeatView(root,c,this._t,node,send);return;
+    }
     if(c.kind==='climate'){this.buildClimate(root);return;}
     if(c.kind==='overlay'){const wrap=node('div','overlay');const img=node('img','art');img.alt=c.label;img.addEventListener('load',()=>{if(img.naturalWidth&&img.naturalHeight)wrap.style.aspectRatio=img.naturalWidth+' / '+img.naturalHeight;});img.src=c.artwork==='builtin:van'?builtIn:c.artwork;wrap.append(img);for(const h of c.hotspots){const b=node('button','hotspot');b.type='button';b.style.left=h.x+'%';b.style.top=h.y+'%';const mark=node('span',h.kind==='chip'?'chip':'dot-mark');b.append(mark);b.addEventListener('click',()=>this.action(h.tap||{action:'more-info'},h.binding.entity,h.label));wrap.append(b);this._hot.push({h,b,mark});}root.append(wrap);return;}
     const b=node('button',c.kind==='dot'?'dot':`surface ${c.kind==='chip'?'chip':''}`);b.type='button';b.addEventListener('click',()=>this.action(c.tap,c.value?.entity||c.fill?.entity||c.activity?.entity,c.label));this._button=b;if(c.kind==='dot'){b.append(node('span','dot-mark'));root.append(b);return;}
     for(const k of ['base','texture-bg','fill','texture','finish','edge'])b.append(node('span',k));if(c.direction==='radial')b.append(node('span','radial'));if(c.icon&&c.icon!=='none'){const icon=node('span','icon');icon.append(svg(c.icon));b.append(icon);}const content=node('span','content');this._label=node('span','label',c.label);this._reading=node('span','reading');this._number=node('span');this._unit=node('span','unit');this._reading.append(this._number,this._unit);if(c.showLabel)content.append(this._label,node('br'));if(c.showValue!==false)content.append(this._reading);b.append(content);this._arrow=node('span','arrow');this._arrow.setAttribute('aria-hidden','true');b.append(this._arrow);root.append(b);}
   update(force=false){if(!this._c)return;
     if(this._seatView){
-      const sig=JSON.stringify(this._deps.map(id=>this._states?.[id]?.state));
+      const sig=JSON.stringify(this._deps.map(id=>{const e=this._states?.[id];return [e?.state,e?.attributes?.min,e?.attributes?.max,e?.attributes?.step];}));
       if(!force && sig===this._sig)return;
       this._sig=sig;
       this.updateCount++;
@@ -342,7 +438,7 @@ export class LivingUI extends HTMLElement {
     if(c.kind==='overlay'){for(const {h,b,mark} of this._hot){const v=readBinding(h.binding,this._states),n=numeric(v),role=!v.ok?'unavailable':active(v)?h.role||'active':'muted';b.style.setProperty('--lu-edge',p[role]);b.style.setProperty('--lu-glow',rgba(p[role],.14));b.dataset.unavailable=String(!v.ok);if(h.kind==='chip')mark.textContent=v.ok?(n!==null?(n>0?'+':'')+n.toFixed(0):String(v.raw)):'—';b.setAttribute('aria-label',`${h.label}: ${v.ok?v.raw:'unavailable'}`);b.title=b.getAttribute('aria-label');}return;}
     const d=derive(c,this._states),edge=p[d.edgeRole]||p.muted,fill=p[d.fillRole]||p.reserve;const pct=d.pct??0;const style=this.style;style.setProperty('--lu-edge',edge);style.setProperty('--lu-glow',rgba(edge,t.edgeGlow));style.setProperty('--lu-fill',fill);style.setProperty('--lu-pct',pct+'%');style.setProperty('--lu-direction',p[d.status]||p.muted);style.setProperty('--lu-clip',d.pct===null||c.direction==='radial'?'inset(0 100% 0 0)':c.direction==='vertical'?`inset(${100-pct}% 0 0 0)`:`inset(0 ${100-pct}% 0 0)`);if(d.pct===null&&d.status==='active'&&c.kind==='surface')style.setProperty('--lu-clip','inset(0)');this._button.dataset.unavailable=String(d.status==='unavailable');const accessible=`${c.label}: ${d.pct===null?'':Math.round(d.pct)+' percent, '}${d.value==='—'?'':d.value+' '+d.unit+', '}${d.status}${d.severity?', '+d.severity:''}`;this._button.setAttribute('aria-label',accessible);this._button.title=accessible;if(c.kind==='dot')return;this._number.textContent=d.status==='unavailable'?'—':d.value;this._unit.textContent=d.status==='unavailable'?'':d.unit;this._arrow.textContent=d.status==='unavailable'?'?':d.direction?(d.status==='charging'?'↑':d.status==='discharging'?'↓':'–'):'›';}
   cancelClimate(){clearTimeout(this._climateTimer);clearTimeout(this._climateAck);this._climateTimer=null;this._climateAck=null;this._requested=null;this._sent=null;this._climateError=false;this._climateGeneration=(this._climateGeneration||0)+1;}
-  disconnectedCallback(){this._seatView?.close();if(this._c?.kind==='climate'){this.cancelClimate();this.updateClimate(true);}}
+  disconnectedCallback(){this._seatView?.cancel();if(this._c?.kind==='climate'){this.cancelClimate();this.updateClimate(true);}}
   buildClimate(root){const c=this._c;const style=node('style');style.textContent=`:host{container-type:inline-size;min-width:0}.climate{cursor:default;gap:8px;padding:6px 8px;min-height:var(--lu-height)}.climate:active{transform:none}.climate .base,.climate .fill,.climate .texture,.climate .finish,.climate .edge{z-index:-1}.climate-info{display:flex;align-items:center;gap:7px;background:none;border:0;min-width:0;flex:1;min-height:44px;padding:0 4px;text-align:left}.climate-info>span:last-child{min-width:0;flex:1}.climate-info .reading{display:block;font-size:clamp(18px,9cqi,var(--lu-font-size));line-height:1.1}.climate-icon{font-size:23px;color:var(--lu-edge);width:26px;text-align:center;flex:none}.stepper{display:flex;align-items:center;background:#11161c99;border-radius:calc(var(--lu-radius) * .65);border:1px solid #ffffff22;flex:none;max-width:100%}.stepper button{width:44px;height:44px;min-width:44px;background:transparent;border:0;font-size:25px;line-height:1;color:var(--lu-text)}.stepper button:disabled{opacity:.28;cursor:default}.stepper .target{position:relative;min-width:42px;padding:0 3px;white-space:nowrap;text-align:center;font-variant-numeric:tabular-nums;font-size:20px;color:var(--lu-text)}.stepper .target::before,.stepper .target::after{content:"";position:absolute;top:50%;width:1px;height:20px;transform:translateY(-50%);background:currentColor;opacity:.18;pointer-events:none}.stepper .target::before{left:-6px}.stepper .target::after{right:-6px}.stepper button:active:not(:disabled){background:#ffffff18}.climate-state{font-size:11px;color:var(--lu-muted);font-weight:600;display:block;line-height:1.15;overflow-wrap:anywhere}.climate[data-activity=cooling] .climate-state,.climate[data-activity=heating] .climate-state{color:var(--lu-edge);font-weight:700}.climate[data-pending=true] .edge{border-style:dashed}.climate[data-error=true] .edge{border-color:var(--lu-warning)}.climate[data-error=true] .climate-state{color:var(--lu-warning)}@container (max-width:329px){.climate{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;justify-items:stretch}.climate-info{width:100%;gap:7px}.climate-info .reading{font-size:var(--lu-font-size)}.stepper{justify-content:space-between;width:100%}.stepper .target{flex:1}}@container (max-width:169px){.stepper{display:grid;grid-template-columns:1fr 1fr;justify-items:center}.stepper .target{grid-row:1;grid-column:1/-1;padding:3px}.stepper .target::before,.stepper .target::after{display:none}.climate-info .reading{font-size:clamp(18px,17cqi,var(--lu-font-size))}}:host([data-cabin-compact]) .climate{display:flex;align-items:center;justify-content:space-between;gap:0;padding:5px 4px;min-height:var(--lu-height);height:var(--lu-height)}:host([data-cabin-compact]) .climate-info{flex:1;min-width:0;width:auto;padding:0 2px;justify-content:center;text-align:center;gap:0}:host([data-cabin-compact]) .climate-icon{display:none}:host([data-cabin-compact]) .climate-info>span:last-child{display:grid;justify-items:center;min-width:0}:host([data-cabin-compact]) .climate-info .reading{font-size:clamp(17px,13cqi,26px);line-height:1.1}:host([data-cabin-compact]) .climate-state{font-size:10px;line-height:1.2;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}:host([data-cabin-compact]) .stepper{display:contents}:host([data-cabin-compact]) .stepper button{width:44px;min-width:44px;height:44px;border-radius:8px;background:#11161c66;z-index:1}:host([data-cabin-compact]) .stepper button:first-child{order:-1}:host([data-cabin-compact]) .stepper button:last-child{order:1}:host([data-cabin-compact]) .stepper .target{display:none}`;root.append(style);const b=node('div','surface climate');this._button=b;for(const k of ['base','texture-bg','fill','texture','finish','edge'])b.append(node('span',k));const info=node('button','climate-info');info.type='button';this._climateIcon=node('span','climate-icon');this._climateIcon.setAttribute('aria-hidden','true');const content=node('span');this._climateCurrent=node('span','reading');this._climateStatus=node('span','climate-state');content.append(this._climateCurrent,this._climateStatus);info.append(this._climateIcon,content);info.addEventListener('click',()=>this.action(c.tap||{action:'more-info'},c.climateEntity,c.label));this._climateInfo=info;b.append(info);const stepper=node('div','stepper');this._down=node('button');this._up=node('button');for(const [btn,dir] of [[this._down,-1],[this._up,1]]){btn.type='button';const chevron=svg('none');chevron.firstChild.setAttribute('d',dir<0?'M6 9l6 6 6-6':'M6 15l6-6 6 6');chevron.style.cssText='width:22px;height:22px;display:block;margin:auto';btn.append(chevron);btn.setAttribute('aria-label',dir<0?'Decrease setpoint':'Increase setpoint');btn.addEventListener('click',()=>this.adjustClimate(dir));}this._climateTarget=node('span','target');this._climateTarget.setAttribute('aria-live','polite');stepper.append(this._down,this._climateTarget,this._up);b.append(stepper);root.append(b);}
   updateClimate(force=false){if(!this._climateTarget)return;const d=climateState(this._c,this._states);if(!d.adjustable&&this._requested!==null)this.cancelClimate();if(this._sent!==null&&d.target!==null&&Math.abs(d.target-this._sent)<1e-5){clearTimeout(this._climateAck);this._climateAck=null;this._sent=null;if(this._requested===d.target)this._requested=null;else if(this._requested!==null)this.scheduleClimate();}const unit=this._hass?.config?.unit_system?.temperature||this._c.unit||'°F';const display=n=>n===null?'—':String(Number(n.toFixed(2)))+'°';const signature=JSON.stringify([d,this._requested,this._climateError,unit]);if(!force&&signature===this._sig)return;this._sig=signature;this.updateCount++;const t=this._t,p=t.palette,modeRole=d.mode==='heat'?'heating':d.mode==='cool'?'cooling':'muted',role=['heating','cooling','unavailable'].includes(d.activity)?d.activity:d.activity==='unknown'?modeRole:'muted',edge=p[role];const active=['heating','cooling'].includes(d.activity);for(const [k,v] of Object.entries({edge,glow:rgba(edge,t.edgeGlow),fill:edge,clip:active?'inset(0)':'inset(0 100% 0 0)','fill-opacity':t.fillOpacity*.85,warning:p.warning}))this.style.setProperty('--lu-'+k,v);this._button.dataset.unavailable=String(d.mode==='unavailable');this._button.dataset.activity=d.activity;this._button.dataset.pending=String(this._requested!==null||d.commandPending);this._button.dataset.error=String(!!this._climateError);this._climateIcon.textContent=({cooling:'❄',heating:'♨',idle:'•',off:'⏻',fan:'≋',drying:'◇',defrosting:'❄',unavailable:'?'})[d.activity]||(d.mode==='heat'?'♨':d.mode==='cool'?'❄':d.mode==='fan_only'?'≋':'°');this._climateCurrent.textContent=display(d.current);this._climateStatus.textContent=this._climateError?'Not confirmed':d.statusLabel+((this._requested!==null||d.commandPending)?' · Updating':'');const target=this._requested??d.target;this._climateTarget.textContent=display(d.mode==='off'?null:target);if(this.hasAttribute('data-cabin-compact')){this._climateCurrent.textContent=display(['off','fan_only'].includes(d.mode)?d.current:target??d.current);this._climateStatus.textContent=this._climateError?'Not confirmed':d.mode==='unavailable'?'No data':d.mode==='off'?'Off':(this._requested!==null||d.commandPending)?'Updating':d.mode==='fan_only'?'Air only':d.current===null?d.statusLabel:display(d.current)+' now';this._climateInfo.title=['off','fan_only'].includes(d.mode)?'Cabin temperature; open climate details':'Target temperature; open climate details';}this._climateTarget.title=`Setpoint ${target??'unavailable'} ${unit}`;this._climateInfo.setAttribute('aria-label',`${this._c.label}, ${d.current??'unavailable'} ${unit}, ${d.statusLabel}; open climate details`);this._down.disabled=!d.adjustable||target<=d.min;this._up.disabled=!d.adjustable||target>=d.max;}
   adjustClimate(direction){const d=climateState(this._c,this._states),target=nextSetpoint(d,this._requested??d.target,direction);if(target===null||target===(this._requested??d.target))return;this._climateError=false;this._requested=target;this.updateClimate(true);if(this._sent===null)this.scheduleClimate();}
