@@ -1,7 +1,7 @@
 // Headerless local HA beta panel; maintenance controls are separate from driving UI.
 import { designErrors, VERSION, mergeTheme } from './model.mjs';
 import { themeVars, sharedMaterialCSS, svg } from './appearance.mjs';
-const REFRESH_INTERVAL = 30_000;
+const REFRESH_INTERVAL = 5_000;
 const START_PANEL = 'living-ui-beta';
 // Use the authenticated user's native frontend preferences, not system defaults.
 export async function readStartPage(callWS){
@@ -310,7 +310,7 @@ export class PublishedLivingUI extends HTMLElement {
         this._grid.replaceChildren(...children);this._children=children;this._floorplan=fitCard;this._installed=response.status.revision;
       }
       this._empty.hidden=true;this._queueFit();
-      this._status.textContent='Living UI Beta · '+response.status.source_revision+' · renderer '+VERSION;
+      this._status.textContent='Living UI Beta · '+response.status.revision.slice(0,8)+' · renderer '+VERSION;
     }catch(err){
       if(generation!==this._generation||!this.isConnected)return;
       this._status.textContent='Refresh failed'+(this._installed?' (previous layout retained)':'')+'. '+(err?.message??'Check integration');
