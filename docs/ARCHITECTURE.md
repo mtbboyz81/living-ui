@@ -4,6 +4,27 @@
 
 Living UI is an editable interface system, not a sequence of bespoke dashboard implementations. Its ordinary design workflow is conversational: describe a change in ChatGPT on web, iOS or desktop, inspect the current saved design, make a bounded revision, preview and validate it, and apply the approved revision to the local beta without rebuilding software or restarting Home Assistant. The renderer and studio are reusable capabilities; Git is the source of truth for their engineering, not the mechanism for every aesthetic adjustment. The private hosted design service must not require Codex or a running Mac for ordinary work.
 
+## Interface portfolio and naming (2026-12-16)
+
+Living UI is the shared design system and rendering framework. **Mobile Dashboard** is the first actual interface, optimized for phones. The visible HA sidebar name changes in v0.1.25; the existing `living-ui-beta` route, start-page preference, config entry unique ID, storage, beta revision channel, entity bindings and admin restriction remain unchanged. A familiar display name is not a production-promotion or permission change.
+
+Planned interfaces:
+
+| Stable profile ID (proposed) | User-facing name | Composition and operation |
+|---|---|---|
+| mobile | Mobile Dashboard | Current phone-first spatial overview, fast comfort controls and detail sheets. |
+| developer | Developer Console | Desktop workspace with interface previews, editable theme/layout, revision comparison/restore, simulation, read-only diagnostics and explicit publication. Separate engineering access from occupant controls; no arbitrary command console. |
+| vehicle-display | Cabin Dashboard | Larger landscape/touch screens, configurable layout for the installation and occupant context. Local HA, larger targets and low distraction; no driver-facing interaction expansion until mounting and driving constraints are validated. |
+| rotary | Dial | Existing Elecrow rotary/touch local UI. Native ESPHome/LVGL adapter with cached theme/assets, independent input and operation; preserve existing firmware and local fallback. |
+
+One semantic component vocabulary and shared design tokens (palette, materials, typography, iconography, status and control roles); independent composition per interface. Proposed inheritance: engine defaults → shared vehicle theme → sparse interface override → sparse component override. Do not clone entire designs to change density or screen layout. Bind each component to the same stable HA semantic contract; local device adapters may use their existing direct protocols. The developer console previews the same renderer, not a second implementation. Use existing HA and Studio capabilities, no new runtime service merely for organization.
+
+The next implementation milestone is a backward-compatible profile contract and revision-protected profile selection/edit/preview. Preserve the existing v1 document as the mobile profile; test explicit migration and rollback before changing persistent storage. The shared theme has a revision, each composition has its own revision, and a validated published snapshot records both so that a failed target publication cannot corrupt other interfaces. Preview a shared theme change against every supported target before applying it; retain per-target last-known-good revisions. Target-specific state/intent bindings are separately validated and must not be altered by a theme edit. Device layout/gestures and accessibility constraints can differ; semantic colors and material relationships should not.
+
+Desktop is next after mobile visual acceptance; start by adapting existing Studio/preview functions and native read-only diagnostics rather than a parallel dashboard stack. Develop vehicle display layouts after actual display dimensions and mounting/use are known. Dial integration is a later target: map supported tokens/icons into a bounded native theme manifest, with local cached defaults and assets. Prefer data-only theme transfer where verified safe and practical; changes to native capabilities/assets that cannot be represented as data require a tested firmware build and separate owner deployment approval. Never depend on browser CSS, hosted connectivity, HA availability or theme synchronization for essential dial operation. Do not add a new dial protocol or flash firmware before reviewing current source and proving a need.
+
+These are architectural commitments and proposed profile IDs, not implemented multi-profile storage, new panels, or synchronized embedded rendering.
+
 ## Three independent layers
 
 | Layer | Responsibility | Change mechanism |
@@ -61,7 +82,7 @@ Seat popup settings expose `seatIdleTint`, `seatSelectedTint` and `seatBorderMod
 
 ## Content popup appearance profile
 
-Power brief and cabin climate opt into the common content-popup profile. It defines label/title/value typography, border weight and contrast, radius, highlight/shadow strength and mobile bottom gap separately from floor-plan and seat settings. Rounded corners and safe-area-aware bottom spacing prevent clipped iOS edges; overflow remains scrollable. Nested material texture is half the popup background strength. `detailTextureStrength` defaults to 0.16. `popupClimateIdleTint` and `popupClimateSelectedTint` express available vs selected modes without changing confirmed-state semantics. `popupPowerEnergyLayout` switches Today between plain rows and tiles. All fields inherit from the global theme and accept scoped overrides via existing appearance patch services; no equipment binding or command changes. Seat and preconditioning styling are not opted into this profile in this release.
+Power brief and cabin climate opt into the common content-popup profile. It defines label/title/value typography, border weight and contrast, radius, highlight/shadow strength and mobile bottom gap separately from floor-plan and seat settings. Rounded corners and safe-area-aware bottom spacing prevent clipped iOS edges; overflow remains scrollable. Nested material texture is half the popup background strength. `detailTextureStrength` defaults to 0.16. `popupClimateIdleTint` and `popupClimateSelectedTint` express available vs selected modes without changing confirmed-state semantics. `popupPowerEnergyLayout` switches Today between plain rows and tiles. All fields inherit from the global theme and accept scoped overrides via existing appearance patch services; no equipment binding or command changes. Historical v0.1.20 scope: seat and preconditioning styling were not opted into that release; later releases align the seat popup and keep the spatial preconditioning face independently adjustable.
 
 Power source tiles and climate ambient tiles, setpoint buttons and mode buttons share the popup segment material. `popupAmbientStyle` selects material segments or plain readings; `popupSegmentTextureStrength` scales the inherited detail texture for nested material surfaces, preserving a common visual language. Both are editable without an engine release after installation.
 
