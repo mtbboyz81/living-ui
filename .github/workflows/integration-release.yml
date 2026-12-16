@@ -1,7 +1,7 @@
 name: Integration release preparation
 on:
   push:
-    branches: [marketplace-integration-v0.3, main]
+    branches: [marketplace-integration-v0.3, interface-chrome-v0.1.2, main]
     paths:
       - 'src/**'
       - 'custom_components/**'
@@ -51,5 +51,5 @@ jobs:
           if gh release view "$tag" >/dev/null 2>&1; then
             echo "Release already exists; increment version for new release."
           else
-            gh release create "$tag" --target "$(git rev-parse HEAD)" --prerelease --title "Living UI Beta $version — Home Assistant integration" --notes "First integration-category beta. Back up legacy dashboard resources before changing Marketplace category. Automatic admin-only sidebar and local revision publishing. Live HA acceptance pending."
+            gh release create "$tag" --target "$(git rev-parse HEAD)" --prerelease --title "Living UI Beta $version — Home Assistant integration" --notes "Local interface beta. See docs/MARKETPLACE.md for release behavior and upgrade guidance. Existing local design and rollback data are retained. Live HA acceptance pending."
           fi

@@ -13,7 +13,7 @@ test('Marketplace distribution is self-contained and isolates its element names'
   const manifest=JSON.parse(read(dir+'manifest.json'));
   assert.equal(manifest.domain,'living_ui_publish');
   assert.equal(manifest.config_flow,true);
-  assert.equal(manifest.version,'0.1.1');
+  assert.equal(manifest.version,'0.1.2');
   assert.equal(JSON.parse(read(base+'hacs.json')).homeassistant,'2026.12.0');
   assert.deepEqual(JSON.parse(read(dir+'strings.json')),JSON.parse(read(dir+'translations/en.json')));
   assert.ok(JSON.parse(read(dir+'design.schema.json')).properties.cards);
@@ -23,6 +23,13 @@ test('Marketplace distribution is self-contained and isolates its element names'
   assert.ok(!js.includes("customElements.define('living-ui',"));
   assert.ok(js.includes("living_ui_publish/get_beta"));
   assert.ok(js.includes('hass-toggle-menu'));
+  assert.ok(js.includes("node('button','admin-trigger','⋯')"));
+  assert.ok(js.includes("node('dialog','admin-sheet')"));
+  assert.ok(!js.includes("toolbar.append("));
+  assert.ok(js.includes('REFRESH_INTERVAL = 30_000'));
+  assert.ok(js.includes("dialog[open], :active"));
+  assert.ok(js.includes('clearInterval(this._timer)'));
+  assert.ok(read(dir+'__init__.py').includes("?v="+manifest.version));
   assert.ok(read(dir+'__init__.py').includes('async_register_panel'));
   assert.ok(read(dir+'__init__.py').includes('require_admin=True'));
   execFileSync(process.execPath,['--check',dir+'panel.js'],{cwd:root});

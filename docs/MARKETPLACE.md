@@ -13,3 +13,6 @@ npm test; npm run build; node src/build-marketplace.mjs. The generated schema an
 
 ## Acceptance
 Check actual HA setup, authentication, MCP action visibility, source revision, live bindings, iPhone panel refresh, rollback and offline behavior. Automated packaging and local revision tests are not a substitute for installed HA testing. See HA_BETA_PUBLISH.md for action payload and acceptance details; use the automatic sidebar in place of manual installation. No production publishing is implemented.
+
+## Headerless interface (0.1.2)
+The normal panel has no title bar or revision controls. The low-contrast ellipsis below the cards opens an administration sheet with revision status, manual refresh and Home Assistant navigation. The panel checks the saved design every 30 seconds while visible and on foregrounding; automatic refresh defers during open dialogs or active controls. Existing HA administrator authorization still applies; the sheet is not a new authentication boundary. The upgrade preserves the saved design, local rollback state and all card bindings. Installation still requires live iPhone acceptance.
