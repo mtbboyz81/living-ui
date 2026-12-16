@@ -60,6 +60,7 @@ export class PublishedLivingUI extends HTMLElement {
       .power-sheet h3{font-size:12px;font-weight:600;letter-spacing:.045em;color:#aebbc7;margin:0 0 8px}
       .power-sheet .hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:12px;padding:14px;border:1px solid #75879855;border-radius:17px;background:linear-gradient(155deg,#34414c88,#11161ca0);box-shadow:inset 0 3px 7px #0008,inset 0 -2px 1px #ffffff15}
       .power-sheet .hero-battery{height:102px;display:grid;place-items:center;position:relative}
+      .power-sheet .hero:has(.hero-battery):not(:has(.hero-net)),.power-sheet .hero:has(.hero-net):not(:has(.hero-battery)){grid-template-columns:1fr}
       .power-sheet .hero-battery svg{width:100%;height:100%;overflow:visible}
       .power-sheet .hero-battery .soc{position:absolute;font-size:clamp(22px,7vw,34px);font-weight:600;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
       .power-sheet .hero-net{text-align:center;min-width:0}
@@ -211,7 +212,7 @@ export class PublishedLivingUI extends HTMLElement {
       const section=block(label),tiles=node('div','brief-energy');
       for(const [name,value,icon,tone] of valid){const tile=node('div','energy-tile'),content=node('div');tile.style.setProperty('--tone',tone);content.append(node('strong',null,fmt(value,'kWh',2)),node('small',null,name));tile.append(svg(icon),content);tiles.append(tile);}section.append(tiles);
     };
-    metrics('Today', [['Charged',d.chargeToday,'up','#83c9a3'],['Used',d.dischargeToday,'down','#879dad'],['Solar',d.solarToday,'sun','#d8bb7c'],['Alternator',d.alternatorToday>0?d.alternatorToday:null,'car','#879dad'],['Shore',d.shoreToday,'plug','#83c9a3']]);
+    metrics('Today', [['Charged',d.chargeToday,'up','#83c9a3'],['Discharged',d.dischargeToday,'down','#879dad'],['Solar',d.solarToday,'sun','#d8bb7c'],['Alternator',d.alternatorToday>0?d.alternatorToday:null,'car','#879dad'],['Shore',d.shoreToday,'plug','#83c9a3']]);
     metrics('Solar outlook',[['Today remaining',d.solarRemaining,'sun','#d8bb7c'],['Tomorrow',d.solarTomorrow,'calendar','#d8bb7c']]);
     const condition=node('div','condition brief-block');
     const chip=(icon,value,label,tone)=>{const el=node('span','condition-chip');el.title=label;el.setAttribute('aria-label',label+': '+value);if(tone)el.style.setProperty('--tone',tone);el.append(svg(icon),node('span',null,value));condition.append(el);};
