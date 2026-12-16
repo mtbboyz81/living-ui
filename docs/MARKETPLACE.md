@@ -65,3 +65,6 @@ Use appearance patch `{"card_id":"seat-climate","patch":{"preconditionSlot":"con
 
 ## Seat popup appearance capability (0.1.19)
 Seat heat/vent options have neutral borders except the selected setting, and slightly richer tint. The local appearance patch accepts `seatIdleTint`, `seatSelectedTint` and `seatBorderMode` (`selected-only` or `all`); defaults are 0.18, 0.30 and selected-only. Scope to the seat card for refinement without a new software release. Pending and selected-state semantics remain unchanged.
+
+## Shared content popup profile (0.1.20)
+Power and climate popups have safe-area-aware rounded lower corners, quieter textures and reflections, lighter borders and larger labels. Battery metadata is labeled, daily energy uses rows, climate modes retain warm/cool tint with a selected border. Editable parameters: `detailTextureStrength`, `popupLabelSize`, `popupTitleSize`, `popupValueSize`, `popupEdgeWidth`, `popupEdgeContrast`, `popupRadius`, `popupHighlightStrength`, `popupShadowStrength`, `popupBottomGap`, `popupClimateIdleTint`, `popupClimateSelectedTint`, `popupPowerEnergyLayout`. Use scoped appearance revisions for subsequent tuning. No live equipment or seat/preconditioning changes.
