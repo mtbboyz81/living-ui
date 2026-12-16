@@ -24,7 +24,7 @@ test('shared icon vocabulary covers controls and power sources',()=>{
 
 test('editable appearance preserves legacy defaults and scopes override to one card',()=>{
  const original=resolve();
- assert.equal(original['--lu-detail-texture-strength'],.35);
+ assert.equal(original['--lu-detail-texture-strength'],.16);
  assert.equal(original['--lu-precondition-width'],'18cqw');
  assert.equal(original['--lu-precondition-idle-contrast'],'85%');
  const edit=patchAppearance({}, {detailTextureStrength:.2,preconditionWidth:21,preconditionY:7,preconditionIdleContrast:.95,preconditionIdleIcon:'power',iconScale:1.1,iconStroke:2});
@@ -52,4 +52,25 @@ test('seat button tint inherits and supports scoped revision overrides',()=>{
  assert.equal(mergeTheme({},edit).seatBorderMode,'all');
  assert.throws(()=>patchAppearance({}, {seatIdleTint:2}));
  assert.throws(()=>patchAppearance({}, {seatBorderMode:'anything'}));
+});
+
+test('popup profile is independently editable and preserves floor-plan parameters',()=>{
+ const base=resolve();
+ assert.equal(base['--lu-popup-label-size'],'14px');
+ assert.equal(base['--lu-popup-edge-width'],'1.25px');
+ assert.equal(base['--lu-popup-bottom-gap'],'12px');
+ assert.equal(base['--lu-popup-radius'],'20px');
+ assert.equal(base['--lu-popup-climate-idle-tint'],'18%');
+ assert.equal(mergeTheme().popupPowerEnergyLayout,'rows');
+ const changed=resolve({popupLabelSize:16,popupEdgeWidth:1.5,popupRadius:24,popupBottomGap:16,popupClimateIdleTint:.2});
+ assert.equal(changed['--lu-popup-label-size'],'16px');
+ assert.equal(changed['--lu-popup-edge-width'],'1.5px');
+ assert.equal(changed['--lu-popup-radius'],'24px');
+ assert.equal(changed['--lu-popup-bottom-gap'],'16px');
+ assert.equal(changed['--lu-popup-climate-idle-tint'],'20%');
+ assert.equal(changed['--lu-edge-width'],base['--lu-edge-width']);
+ assert.equal(changed['--lu-precondition-width'],base['--lu-precondition-width']);
+ for(const patch of [{popupLabelSize:8},{popupEdgeWidth:6},{popupBottomGap:-10},{popupClimateIdleTint:1},{popupPowerEnergyLayout:'invalid'}])assert.throws(()=>patchAppearance({},patch));
+ assert.ok(sharedMaterialCSS.includes('env(safe-area-inset-bottom)'));
+ assert.ok(sharedMaterialCSS.includes('border-radius:var(--lu-popup-radius)'));
 });

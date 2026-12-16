@@ -91,24 +91,30 @@ export class PublishedLivingUI extends HTMLElement {
       .power-sheet .hero-net strong{display:block;font-size:clamp(20px,6.7vw,calc(var(--lu-font-size) * 1.21));font-weight:var(--lu-font-weight);letter-spacing:-.035em;font-variant-numeric:tabular-nums;white-space:nowrap}
       .power-sheet .hero-net small,.power-sheet .hero-meta{color:var(--lu-muted);font-size:var(--lu-detail-size)}
       .power-sheet .hero-net svg{width:var(--lu-icon-size);height:var(--lu-icon-size)}
-      .power-sheet .hero-meta{grid-column:1/-1;display:flex;justify-content:center;flex-wrap:wrap;gap:4px 10px;padding-top:8px;border-top:1px solid #ffffff15;font-variant-numeric:tabular-nums}
+      .power-sheet .hero-meta{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px;padding-top:8px;border-top:1px solid #ffffff15;font-variant-numeric:tabular-nums}
+      .power-sheet .hero-meta>span{display:flex;align-items:baseline;justify-content:space-between;gap:4px;flex-wrap:wrap}
+      .power-sheet .hero-meta strong{color:var(--lu-text);font-weight:600;white-space:nowrap}
       .power-sheet .source-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(84px,1fr));gap:8px}
       .power-sheet .source-tile{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0;padding:12px 5px;border-radius:var(--lu-control-radius)}
       .power-sheet .source-tile svg{width:var(--lu-icon-size);height:var(--lu-icon-size);color:var(--tone)}
-      .power-sheet .source-tile strong{font-size:calc(var(--lu-font-size) * .72);font-weight:var(--lu-font-weight);white-space:nowrap;font-variant-numeric:tabular-nums}
-      .power-sheet .source-tile small{font-size:11px;color:var(--lu-muted);text-align:center;line-height:1.2}
-      .power-sheet .source-tile[data-inactive=true]{opacity:.65}
+      .power-sheet .source-tile strong{font-size:var(--lu-popup-value-size);font-weight:var(--lu-font-weight);white-space:nowrap;font-variant-numeric:tabular-nums}
+      .power-sheet .source-tile small{font-size:var(--lu-popup-label-size);color:var(--lu-muted);text-align:center;line-height:1.2}
+      .power-sheet .source-tile[data-inactive=true]{opacity:.85}
       .power-sheet .source-tile[data-estimate=true]{border-style:dashed}
       .power-sheet .brief-energy{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
       .power-sheet .energy-tile{display:flex;gap:8px;align-items:center;padding:10px 8px;background:color-mix(in srgb,var(--lu-base) 25%,transparent);border-radius:var(--lu-control-radius);min-width:0}
       .power-sheet .energy-tile svg{width:calc(var(--lu-icon-size) * .88);height:calc(var(--lu-icon-size) * .88);flex:none;color:var(--tone,var(--lu-muted))}
-      .power-sheet .energy-tile small{display:block;color:var(--lu-muted);font-size:11px;line-height:1.25}
-      .power-sheet .energy-tile strong{display:block;font-size:18px;font-weight:var(--lu-font-weight);white-space:nowrap;font-variant-numeric:tabular-nums}
+      .power-sheet .energy-tile small{display:block;color:var(--lu-muted);font-size:var(--lu-popup-label-size);line-height:1.25}
+      .power-sheet .energy-tile strong{display:block;font-size:var(--lu-popup-value-size);font-weight:var(--lu-font-weight);white-space:nowrap;font-variant-numeric:tabular-nums}
+      .power-sheet .brief-energy[data-layout=rows]{display:flex;flex-direction:column;gap:0}
+      .power-sheet .brief-energy[data-layout=rows] .energy-tile{background:none;border-radius:0;padding:8px 2px}
+      .power-sheet .brief-energy[data-layout=rows] .energy-tile>div{display:flex;flex:1;align-items:baseline;justify-content:space-between;gap:8px;min-width:0}
+      .power-sheet .brief-energy[data-layout=rows] .energy-tile small{order:-1}
       .power-sheet .condition{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;padding-top:12px;border-top:1px solid #ffffff18}
       .power-sheet .condition-chip{display:flex;align-items:center;gap:5px;font-size:var(--lu-detail-size);color:var(--lu-muted);white-space:nowrap;padding:4px 6px}
       .power-sheet .condition-chip svg{width:calc(var(--lu-icon-size) * .72);height:calc(var(--lu-icon-size) * .72);color:var(--tone,var(--lu-muted))}
       .power-sheet .positive{color:var(--lu-role-charging)}.power-sheet .warning{color:var(--lu-role-warning)}
-      .power-sheet .brief-note{font-size:11px;color:var(--lu-muted);line-height:1.35;margin:6px 2px 0}
+      .power-sheet .brief-note{font-size:var(--lu-popup-label-size);color:var(--lu-muted);line-height:1.35;margin:6px 2px 0}
       .power-sheet .brief-alert{display:flex;gap:6px;align-items:center;font-size:var(--lu-detail-size);color:var(--lu-role-warning);margin-top:8px}
       .power-sheet .brief-alert svg{width:16px;height:16px;flex:none}
     `+sharedMaterialCSS;
@@ -132,7 +138,7 @@ export class PublishedLivingUI extends HTMLElement {
     close.onclick=()=>sheet.close();
     sheet.onclick=e=>{const r=sheet.getBoundingClientRect();if(e.target===sheet&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))sheet.close();};
     sheet.append(heading,this._status,refresh,this._startPageButton,this._startPageNote,menu);
-    const power=node('dialog','admin-sheet power-sheet lu-dialog');this._power=power;power.setAttribute('data-content-focus','');power.setAttribute('aria-label','Power brief');
+    const power=node('dialog','admin-sheet power-sheet lu-dialog');this._power=power;power.setAttribute('data-content-focus','');power.setAttribute('data-popup-profile','');power.setAttribute('aria-label','Power brief');
     const powerHeader=node('header',null,'Power brief');
     const powerClose=node('button','lu-close');powerClose.append(svg('close'));powerClose.type='button';powerClose.setAttribute('aria-label','Close power brief');powerClose.onclick=()=>power.close();powerHeader.append(powerClose);
     this._powerBody=node('div');power.append(powerHeader,this._powerBody);
@@ -211,7 +217,7 @@ export class PublishedLivingUI extends HTMLElement {
     }
     if(d.net!==null){const n=node('div','hero-net'+(d.net>0?' positive':''));n.append(svg(d.net>0?'up':d.net<0?'down':'idle'),node('strong',null,(d.net>0?'+':'')+fmt(d.net,'W')),node('small',null,d.net>0?'Charging':d.net<0?'Discharging':'Idle'));hero.append(n);}
     const meta=node('div','hero-meta');
-    for(const [v,u,p] of [[d.energy,'kWh',2],[d.capacity,'Ah',0],[d.voltage,'V',1],[d.current,'A',1]])if(v!==null)meta.append(node('span',null,fmt(v,u,p)));
+    for(const [v,u,p,label] of [[d.energy,'kWh',2,'Remaining'],[d.capacity,'Ah',0,'Capacity'],[d.voltage,'V',1,'Voltage'],[d.current,'A',1,'Current']])if(v!==null){const metric=node('span');metric.append(node('span',null,label),node('strong',null,fmt(v,u,p)));meta.append(metric);}
     if(meta.childNodes.length)hero.append(meta);
     if(hero.childNodes.length)root.append(hero);
     const sourceTiles=d.sources.filter(s=>s.value!==null).map(s=>({...s,estimate:false}));
@@ -231,7 +237,7 @@ export class PublishedLivingUI extends HTMLElement {
     }
     const metrics=(label,items)=>{
       const valid=items.filter(x=>x[1]!==null);if(!valid.length)return;
-      const section=block(label),tiles=node('div','brief-energy');
+      const section=block(label),tiles=node('div','brief-energy');tiles.dataset.layout=label==='Today'?(this._powerEnergyLayout??'rows'):'tiles';
       for(const [name,value,icon,tone] of valid){const tile=node('div','energy-tile'),content=node('div');tile.style.setProperty('--tone',tone);content.append(node('strong',null,fmt(value,'kWh',2)),node('small',null,name));tile.append(svg(icon),content);tiles.append(tile);}section.append(tiles);
     };
     metrics('Today', [['Charged',d.chargeToday,'up','var(--lu-role-charging)'],['Discharged',d.dischargeToday,'down','var(--lu-role-reserve)'],['Solar',d.solarToday,'sun','var(--lu-role-light)'],['Alternator',d.alternatorToday>0?d.alternatorToday:null,'car','var(--lu-role-reserve)'],['Shore',d.shoreToday,'plug','var(--lu-role-charging)']]);
@@ -285,6 +291,7 @@ export class PublishedLivingUI extends HTMLElement {
       this._powerBrief=response.power_brief??null;
       const powerCard=design.cards.find(c=>c.id===this._powerBrief?.card_id);
       themeVars(this._power,mergeTheme(design.theme,powerCard?.theme));
+      this._powerEnergyLayout=mergeTheme(design.theme,powerCard?.theme).popupPowerEnergyLayout;
       if(this._installed!==response.status.revision){
         const theme=mergeTheme(design.theme);
         themeVars(this,theme);
