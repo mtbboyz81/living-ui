@@ -13,7 +13,7 @@ test('Marketplace distribution is self-contained and isolates its element names'
   const manifest=JSON.parse(read(dir+'manifest.json'));
   assert.equal(manifest.domain,'living_ui_publish');
   assert.equal(manifest.config_flow,true);
-  assert.equal(manifest.version,'0.1.20');
+  assert.equal(manifest.version,'0.1.21');
   assert.equal(JSON.parse(read(base+'hacs.json')).homeassistant,'2026.12.0');
   assert.deepEqual(JSON.parse(read(dir+'strings.json')),JSON.parse(read(dir+'translations/en.json')));
   assert.ok(JSON.parse(read(dir+'design.schema.json')).properties.cards);
@@ -57,6 +57,9 @@ test('Marketplace distribution is self-contained and isolates its element names'
   assert.ok(js.includes('var(--lu-popup-label-size)'));
   assert.ok(js.includes('var(--lu-popup-climate-selected-tint)'));
   assert.ok(js.includes('popupPowerEnergyLayout'));
+  assert.ok(js.includes("inside=node('div','popup-segment lu-material'),outside=node('div','popup-segment lu-material')"));
+  assert.ok(js.includes('var(--lu-popup-segment-texture-strength,.5)'));
+  assert.ok(js.includes('this._t.popupAmbientStyle'));
   assert.ok(js.includes("[d.energy,'kWh',2,'Remaining']"));
   assert.ok(js.includes('.lu-dialog[data-content-focus]{--lu-content-texture-strength:var(--lu-detail-texture-strength,.16)}'));
   assert.ok(js.includes('calc(var(--lu-material-texture-opacity) * var(--lu-content-texture-strength,1))'));
@@ -88,7 +91,7 @@ test('Marketplace distribution is self-contained and isolates its element names'
   assert.ok(js.includes("themeVars(this._power,mergeTheme(design.theme,powerCard?.theme))"));
   assert.ok(js.includes("node('dialog','seat-sheet lu-dialog')"));
   assert.ok(js.includes("node('div','hero lu-material')"));
-  assert.ok(js.includes("node('div','source-tile lu-material')"));
+  assert.ok(js.includes("node('div','source-tile lu-material popup-segment')"));
   assert.ok(js.includes('hue-rotate(var(--lu-heat-art-hue))'));
   assert.ok(js.includes("find('button').append(svg('close'))"));
   assert.equal((js.match(/export const iconPaths=/g)||[]).length,1);
