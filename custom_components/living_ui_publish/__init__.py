@@ -10,7 +10,7 @@ from homeassistant.core import SupportsResponse, callback
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers.service import async_register_admin_service
 from homeassistant.helpers.storage import Store
-from .revisions import empty, parse_release, transition, status, parse_power_brief
+from .revisions import empty, parse_release, transition, status, parse_power_brief, patch_beta_appearance
 
 DOMAIN = "living_ui_publish"
 PANEL = "living-ui-beta"
@@ -42,7 +42,7 @@ async def async_setup_entry(hass, entry):
     await panel_custom.async_register_panel(
         hass, frontend_url_path=PANEL, webcomponent_name='living-ui-beta-panel',
         sidebar_title='Living UI Beta', sidebar_icon='mdi:view-dashboard-outline',
-        module_url=ASSET + '?v=0.1.16', require_admin=True,
+        module_url=ASSET + '?v=0.1.17', require_admin=True,
     )
     hass.data[DOMAIN] = state
 
@@ -69,6 +69,21 @@ async def async_setup_entry(hass, entry):
             raise ServiceValidationError(str(err)) from err
         return status(state)
 
+    async def edit_appearance(call):
+        nonlocal state
+        try:
+            async with lock:
+                candidate = await hass.async_add_executor_job(patch_beta_appearance, state, call.data["expected_revision"], call.data["patch_json"], schema)
+                if candidate is not state:
+                    await store.async_save(candidate)
+                    state = hass.data[DOMAIN] = candidate
+        except (ValueError, TypeError, KeyError, RecursionError) as err:
+            raise ServiceValidationError(str(err)) from err
+        return status(state)
+
+    async def read_design(call):
+        return {"status": status(state), "release": state["current"]}
+
     async def get_status(call):
         return status(state)
 
@@ -86,6 +101,9 @@ async def async_setup_entry(hass, entry):
         schema=probatio.Schema({probatio.Required("binding_json"): str}),
         supports_response=SupportsResponse.OPTIONAL)
     expected = {probatio.Required("expected_revision"): str}
+    async_register_admin_service(hass, DOMAIN, "read_beta_design", read_design, supports_response=SupportsResponse.ONLY)
+    async_register_admin_service(hass, DOMAIN, "patch_beta_appearance", edit_appearance,
+        schema=probatio.Schema({**expected, probatio.Required("patch_json"): str}), supports_response=SupportsResponse.OPTIONAL)
     async_register_admin_service(hass, DOMAIN, "publish_beta", publish,
         schema=probatio.Schema({**expected, probatio.Required("release_json"): str}),
         supports_response=SupportsResponse.OPTIONAL)
@@ -96,7 +114,7 @@ async def async_setup_entry(hass, entry):
     return True
 
 async def async_unload_entry(hass, entry):
-    for name in ("publish_beta", "rollback_beta", "status", "configure_power_brief"):
+    for name in ("publish_beta", "rollback_beta", "status", "configure_power_brief", "read_beta_design", "patch_beta_appearance"):
         hass.services.async_remove(DOMAIN, name)
     frontend.async_remove_panel(hass, PANEL)
     hass.data.pop(DOMAIN, None)
