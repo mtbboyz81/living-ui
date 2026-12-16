@@ -335,6 +335,18 @@
             "rows",
             "tiles"
           ]
+        },
+        "popupAmbientStyle": {
+          "type": "string",
+          "enum": [
+            "segments",
+            "plain"
+          ]
+        },
+        "popupSegmentTextureStrength": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
         }
       },
       "required": [],
@@ -1159,6 +1171,18 @@
                   "rows",
                   "tiles"
                 ]
+              },
+              "popupAmbientStyle": {
+                "type": "string",
+                "enum": [
+                  "segments",
+                  "plain"
+                ]
+              },
+              "popupSegmentTextureStrength": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
               }
             },
             "required": [],
