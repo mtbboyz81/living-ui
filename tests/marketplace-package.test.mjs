@@ -13,7 +13,7 @@ test('Marketplace distribution is self-contained and isolates its element names'
   const manifest=JSON.parse(read(dir+'manifest.json'));
   assert.equal(manifest.domain,'living_ui_publish');
   assert.equal(manifest.config_flow,true);
-  assert.equal(manifest.version,'0.1.19');
+  assert.equal(manifest.version,'0.1.20');
   assert.equal(JSON.parse(read(base+'hacs.json')).homeassistant,'2026.12.0');
   assert.deepEqual(JSON.parse(read(dir+'strings.json')),JSON.parse(read(dir+'translations/en.json')));
   assert.ok(JSON.parse(read(dir+'design.schema.json')).properties.cards);
@@ -51,7 +51,14 @@ test('Marketplace distribution is self-contained and isolates its element names'
   assert.ok(js.includes(':host([data-cabin-floorplan]) .seat-header{display:none}'));
   assert.ok(js.includes('No controller binding has been configured for this seat.'));
   assert.ok(js.includes('derivePowerBrief('));
-  assert.ok(js.includes('.lu-dialog[data-content-focus]{--lu-content-texture-strength:var(--lu-detail-texture-strength,.35)}'));
+  assert.ok(js.includes("power.setAttribute('data-popup-profile','')"));
+  assert.ok(js.includes("sheet.setAttribute('data-popup-profile','')"));
+  assert.ok(js.includes('env(safe-area-inset-bottom)'));
+  assert.ok(js.includes('var(--lu-popup-label-size)'));
+  assert.ok(js.includes('var(--lu-popup-climate-selected-tint)'));
+  assert.ok(js.includes('popupPowerEnergyLayout'));
+  assert.ok(js.includes("[d.energy,'kWh',2,'Remaining']"));
+  assert.ok(js.includes('.lu-dialog[data-content-focus]{--lu-content-texture-strength:var(--lu-detail-texture-strength,.16)}'));
   assert.ok(js.includes('calc(var(--lu-material-texture-opacity) * var(--lu-content-texture-strength,1))'));
   assert.ok(js.includes("power.setAttribute('data-content-focus','')"));
   assert.ok(js.includes("sheet.setAttribute('data-content-focus','')"));
@@ -71,7 +78,7 @@ test('Marketplace distribution is self-contained and isolates its element names'
   assert.ok(js.includes('prepButton.hidden=!d.visible'));
   assert.ok(js.includes("node('dialog','climate-sheet lu-dialog')"));
   assert.ok(js.includes("callService('climate','set_hvac_mode',intent)"));
-  assert.ok(js.includes('Outside · home weather'));
+  assert.ok(js.includes('Home weather'));
   assert.ok(js.includes('this.buildClimateSheet(root)'));
   assert.ok(js.includes('Make Living UI my start page'));
   assert.ok(js.includes('frontend/get_user_data'));
