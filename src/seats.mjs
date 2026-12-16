@@ -1,4 +1,4 @@
-import { seatKeys, seatState, seatSelection } from './model.mjs';
+import { seatKeys, seatState, seatSelection, preconditionState, preconditionContract } from './model.mjs';
 import { seatArt } from './seat-art.mjs';
 import { iconPaths, svg } from './appearance.mjs';
 
@@ -112,9 +112,23 @@ const readingText = v => v===null ? 'Unavailable' : v===0 ? 'Off' : label(v)+' Â
 const badges = {pending:'Not fitted',unavailable:'No data',fault:'Fault',conflict:'Conflict'};
 
 // Optional local beta callback; standalone seat cards remain read-only.
-export function createSeatView(root,config,theme,node,sendIntent) {
+export function createSeatView(root,config,theme,node,sendIntent,sendPrecondition) {
   const style = node('style');
-  style.textContent = seatStyles + seatPanelStyles;
+  style.textContent = seatStyles + seatPanelStyles + `
+.precondition-control{position:absolute;left:50%;top:8.05%;transform:translate(-50%,-50%);width:max(44px,15.6cqw);height:44px;z-index:3;border:0;background:transparent;padding:0;display:grid;place-items:center;touch-action:manipulation;color:var(--lu-muted)}
+.precondition-control[hidden]{display:none}
+.precondition-control .precondition-face{width:100%;height:clamp(25px,9cqw,36px);display:flex;align-items:center;justify-content:center;gap:3px;border-radius:calc(var(--lu-radius)*.5);--lu-material-edge:var(--lu-muted);color:inherit}
+.precondition-control svg{width:clamp(16px,6cqw,24px);height:clamp(16px,6cqw,24px);flex:none}
+.precondition-control .precondition-time{font-size:clamp(9px,3cqw,11px);font-variant-numeric:tabular-nums;white-space:nowrap}
+.precondition-control .precondition-time:empty{display:none}
+.precondition-control[data-mode=heat]{color:var(--lu-role-heating)}
+.precondition-control[data-mode=cool]{color:var(--lu-role-cooling)}
+.precondition-control:is([data-mode=heat],[data-mode=cool]) .precondition-face{--lu-material-edge:currentColor;border-color:currentColor;box-shadow:var(--lu-inset),0 0 12px color-mix(in srgb,currentColor 30%,transparent)}
+.precondition-control[data-pending=true] .precondition-face{border-style:dashed}
+.precondition-control:disabled{cursor:default}
+.precondition-control:disabled[data-mode=idle]{opacity:.5}
+.precondition-control[data-error=true] .precondition-face{border-color:var(--lu-role-warning)}
+`;
   const host = root.host;
   host.style.setProperty('--heat',theme.palette.heating);
   host.style.setProperty('--vent',theme.palette.cooling);
@@ -128,6 +142,34 @@ export function createSeatView(root,config,theme,node,sendIntent) {
   deck.src=seatArt.floor;
   floor.append(deck);
   appendBench(floor,seatArt);
+  let prepButton,prepIcon,prepTime,prepPending=null,prepTimeout,prepError=false,prepLatest={};
+  function refreshPrecondition(states=prepLatest){
+    prepLatest=states;
+    if(!prepButton)return;
+    const d=preconditionState(states);
+    if(prepPending&&((prepPending==='start'&&d.active)||(prepPending==='cancel'&&!d.active))){clearTimeout(prepTimeout);prepPending=null;prepError=false;}
+    prepButton.hidden=!d.visible;
+    prepButton.dataset.mode=d.mode;prepButton.dataset.pending=String(!!prepPending||d.mode==='stopping');prepButton.dataset.error=String(prepError);
+    const glyph=d.mode==='heat'?'flame':d.mode==='cool'?'snow':d.mode==='unavailable'||prepError?'question':'thermometer';
+    if(prepIcon.dataset.glyph!==glyph){prepIcon.dataset.glyph=glyph;prepIcon.replaceChildren(svg(glyph));}
+    prepTime.textContent=d.minutes===null?'':d.minutes+'m';
+    prepButton.disabled=!!prepPending||!(d.canStart||d.canCancel);
+    const label=prepError?'Precondition request not confirmed':d.active?'Cancel preconditioning'+(d.minutes===null?'':' Â· '+d.minutes+' min remaining'):d.mode==='stopping'?'Preconditioning stopping':d.canStart?'Start preconditioning':'Preconditioning unavailable or restricted';
+    prepButton.setAttribute('aria-label',label);prepButton.title=label;prepButton.setAttribute('aria-pressed',String(d.active));
+  }
+  if(sendPrecondition){
+    prepButton=node('button','precondition-control');prepButton.type='button';prepButton.hidden=true;
+    const face=node('span','precondition-face lu-material');prepIcon=node('span');prepTime=node('span','precondition-time');
+    face.append(prepIcon,prepTime);prepButton.append(face);floor.append(prepButton);
+    prepButton.onclick=async()=>{
+      const d=preconditionState(prepLatest);
+      if(prepPending||!(d.canStart||d.canCancel))return;
+      const request=d.active?'cancel':'start';prepPending=request;prepError=false;refreshPrecondition();
+      const fail=()=>{if(prepPending!==request)return;clearTimeout(prepTimeout);prepPending=null;prepError=true;refreshPrecondition();};
+      prepTimeout=setTimeout(fail,90000);
+      try{await sendPrecondition(preconditionContract.toggle,request);}catch{fail();}
+    };
+  }
   const sheet = node('dialog','seat-sheet lu-dialog');
   sheet.setAttribute('aria-labelledby','seat-name');
   sheet.innerHTML = `<header><div><small></small><span id="seat-name"></span></div><button class="lu-close" type="button" aria-label="Close"></button></header>
@@ -260,8 +302,8 @@ export function createSeatView(root,config,theme,node,sendIntent) {
     }
     return item;
   });
-  const cancel=()=>{close();for(const item of items){clearTimeout(item.pending?.timer);item.pending=null;item.message='';}};
-  return {close,cancel,dispose(){disposed=true;cancel();},update(states){
+  const cancel=()=>{clearTimeout(prepTimeout);prepPending=null;close();for(const item of items){clearTimeout(item.pending?.timer);item.pending=null;item.message='';}};
+  return {close,cancel,refreshPrecondition,dispose(){disposed=true;cancel();},update(states){
     latestStates=states;
     for(const item of items) {
       const next=seatState(item.config,states);
