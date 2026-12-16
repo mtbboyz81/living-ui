@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mergeTheme} from '../src/model.mjs';
+import {mergeTheme,patchAppearance,designErrors,demoDesign} from '../src/model.mjs';
 import {themeVars,iconPaths,sharedMaterialCSS} from '../src/appearance.mjs';
 const resolve=(...themes)=>{const vars={};themeVars({style:{setProperty:(k,v)=>{vars[k]=v;}}},mergeTheme(...themes));return vars;};
 test('all semantic roles and material properties follow global theme',()=>{
@@ -20,4 +20,24 @@ test('deliberate component overrides retain precedence and do not mutate global 
 });
 test('shared icon vocabulary covers controls and power sources',()=>{
  for(const key of ['battery','thermometer','flame','fan','snow','power','sun','car','plug','up','down','close','alert'])assert.ok(iconPaths[key],key);
+});
+
+test('editable appearance preserves legacy defaults and scopes override to one card',()=>{
+ const original=resolve();
+ assert.equal(original['--lu-detail-texture-strength'],.35);
+ assert.equal(original['--lu-precondition-width'],'18cqw');
+ assert.equal(original['--lu-precondition-idle-contrast'],'85%');
+ const edit=patchAppearance({}, {detailTextureStrength:.2,preconditionWidth:21,preconditionY:7,preconditionIdleContrast:.95,preconditionIdleIcon:'power',iconScale:1.1,iconStroke:2});
+ const changed=resolve({},edit);
+ assert.equal(changed['--lu-detail-texture-strength'],.2);
+ assert.equal(changed['--lu-precondition-width'],'21cqw');
+ assert.equal(changed['--lu-precondition-y'],'7%');
+ assert.equal(changed['--lu-precondition-idle-contrast'],'95%');
+ assert.equal(changed['--lu-icon-stroke'],2);
+ assert.equal(resolve()['--lu-precondition-width'],'18cqw');
+ const reset=patchAppearance(edit,{},['preconditionWidth']);
+ assert.equal(resolve({},reset)['--lu-precondition-width'],'18cqw');
+ assert.equal(edit.preconditionWidth,21);
+ for(const patch of [{preconditionWidth:100},{preconditionY:80},{detailTextureStrength:-1},{preconditionIdleIcon:'url(foo)'},{climateEntity:'climate.other'}])assert.throws(()=>patchAppearance({},patch));
+ assert.deepEqual(designErrors(demoDesign),[]);
 });
