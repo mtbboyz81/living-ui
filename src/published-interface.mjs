@@ -36,7 +36,7 @@ export function floorplanWidth(width, remainingHeight, headerHeight, footerHeigh
 }
 export class PublishedLivingUI extends HTMLElement {
   constructor(){
-    super(); this.attachShadow({mode:'open'}); this._generation=0; this._children=[];
+    super();themeVars(this,mergeTheme()); this.attachShadow({mode:'open'}); this._generation=0; this._children=[];
     const node=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text)e.textContent=text;return e;};
     const style=node('style');
     style.textContent=`
@@ -67,7 +67,7 @@ export class PublishedLivingUI extends HTMLElement {
       .power-sheet .hero-net{text-align:center;min-width:0}
       .power-sheet .hero-net strong{display:block;font-size:clamp(20px,6.7vw,calc(var(--lu-font-size) * 1.21));font-weight:var(--lu-font-weight);letter-spacing:-.035em;font-variant-numeric:tabular-nums;white-space:nowrap}
       .power-sheet .hero-net small,.power-sheet .hero-meta{color:var(--lu-muted);font-size:var(--lu-detail-size)}
-      .power-sheet .hero-net svg{width:25px;height:25px}
+      .power-sheet .hero-net svg{width:var(--lu-icon-size);height:var(--lu-icon-size)}
       .power-sheet .hero-meta{grid-column:1/-1;display:flex;justify-content:center;flex-wrap:wrap;gap:4px 10px;padding-top:8px;border-top:1px solid #ffffff15;font-variant-numeric:tabular-nums}
       .power-sheet .source-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(84px,1fr));gap:8px}
       .power-sheet .source-tile{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0;padding:12px 5px;border-radius:var(--lu-control-radius)}
@@ -78,12 +78,12 @@ export class PublishedLivingUI extends HTMLElement {
       .power-sheet .source-tile[data-estimate=true]{border-style:dashed}
       .power-sheet .brief-energy{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
       .power-sheet .energy-tile{display:flex;gap:8px;align-items:center;padding:10px 8px;background:color-mix(in srgb,var(--lu-base) 25%,transparent);border-radius:var(--lu-control-radius);min-width:0}
-      .power-sheet .energy-tile svg{width:21px;height:21px;flex:none;color:var(--tone,var(--lu-muted))}
+      .power-sheet .energy-tile svg{width:calc(var(--lu-icon-size) * .88);height:calc(var(--lu-icon-size) * .88);flex:none;color:var(--tone,var(--lu-muted))}
       .power-sheet .energy-tile small{display:block;color:var(--lu-muted);font-size:11px;line-height:1.25}
       .power-sheet .energy-tile strong{display:block;font-size:18px;font-weight:var(--lu-font-weight);white-space:nowrap;font-variant-numeric:tabular-nums}
       .power-sheet .condition{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;padding-top:12px;border-top:1px solid #ffffff18}
       .power-sheet .condition-chip{display:flex;align-items:center;gap:5px;font-size:var(--lu-detail-size);color:var(--lu-muted);white-space:nowrap;padding:4px 6px}
-      .power-sheet .condition-chip svg{width:17px;height:17px;color:var(--tone,var(--lu-muted))}
+      .power-sheet .condition-chip svg{width:calc(var(--lu-icon-size) * .72);height:calc(var(--lu-icon-size) * .72);color:var(--tone,var(--lu-muted))}
       .power-sheet .positive{color:var(--lu-role-charging)}.power-sheet .warning{color:var(--lu-role-warning)}
       .power-sheet .brief-note{font-size:11px;color:var(--lu-muted);line-height:1.35;margin:6px 2px 0}
       .power-sheet .brief-alert{display:flex;gap:6px;align-items:center;font-size:var(--lu-detail-size);color:var(--lu-role-warning);margin-top:8px}
@@ -98,17 +98,17 @@ export class PublishedLivingUI extends HTMLElement {
     trigger.title='Administration';footer.append(trigger);
     const sheet=node('dialog','admin-sheet lu-dialog');this._admin=sheet;sheet.setAttribute('aria-label','Living UI administration');
     const heading=node('header',null,'Administration');
-    const close=node('button',null,'×');close.type='button';close.setAttribute('aria-label','Close administration');heading.append(close);
+    const close=node('button','lu-close');close.append(svg('close'));close.type='button';close.setAttribute('aria-label','Close administration');heading.append(close);
     this._status=node('p','admin-status','Living UI — loading');this._status.setAttribute('role','status');
-    const refresh=node('button','action','Refresh design');refresh.type='button';refresh.onclick=()=>this.refresh();
-    const menu=node('button','action','Open Home Assistant menu');menu.type='button';menu.onclick=()=>{sheet.close();this.dispatchEvent(new CustomEvent('hass-toggle-menu',{bubbles:true,composed:true}));};
+    const refresh=node('button','action lu-material','Refresh design');refresh.type='button';refresh.onclick=()=>this.refresh();
+    const menu=node('button','action lu-material','Open Home Assistant menu');menu.type='button';menu.onclick=()=>{sheet.close();this.dispatchEvent(new CustomEvent('hass-toggle-menu',{bubbles:true,composed:true}));};
     trigger.onclick=()=>{if(!sheet.open)sheet.showModal();};
     close.onclick=()=>sheet.close();
     sheet.onclick=e=>{const r=sheet.getBoundingClientRect();if(e.target===sheet&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))sheet.close();};
     sheet.append(heading,this._status,refresh,menu);
     const power=node('dialog','admin-sheet power-sheet lu-dialog');this._power=power;power.setAttribute('aria-label','Power brief');
     const powerHeader=node('header',null,'Power brief');
-    const powerClose=node('button',null,'×');powerClose.type='button';powerClose.setAttribute('aria-label','Close power brief');powerClose.onclick=()=>power.close();powerHeader.append(powerClose);
+    const powerClose=node('button','lu-close');powerClose.append(svg('close'));powerClose.type='button';powerClose.setAttribute('aria-label','Close power brief');powerClose.onclick=()=>power.close();powerHeader.append(powerClose);
     this._powerBody=node('div');power.append(powerHeader,this._powerBody);
     power.onclick=e=>{const r=power.getBoundingClientRect();if(e.target===power&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))power.close();};
     this._page.append(this._grid,this._empty,footer,sheet,power);this.shadowRoot.append(style,this._page);
@@ -238,11 +238,11 @@ export class PublishedLivingUI extends HTMLElement {
       const design=response.release.design,errors=designErrors(design);
       if(errors.length)throw Error('Invalid local design');
       this._powerBrief=response.power_brief??null;
+      const powerCard=design.cards.find(c=>c.id===this._powerBrief?.card_id);
+      themeVars(this._power,mergeTheme(design.theme,powerCard?.theme));
       if(this._installed!==response.status.revision){
         const theme=mergeTheme(design.theme);
         themeVars(this,theme);
-        const powerCard=design.cards.find(c=>c.id===this._powerBrief?.card_id);
-        themeVars(this._power,mergeTheme(design.theme,powerCard?.theme));
         let fitCard=null;
         const children=design.cards.map((c,index)=>{
           const el=document.createElement('living-ui');
