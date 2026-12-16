@@ -1,7 +1,7 @@
 name: Integration release preparation
 on:
   push:
-    branches: [marketplace-integration-v0.3, interface-chrome-v0.1.2, floorplan-fit-v0.1.3, inner-bevel-v0.1.4, power-brief-v0.1.5, main]
+    branches: [marketplace-integration-v0.3, interface-chrome-v0.1.2, floorplan-fit-v0.1.3, inner-bevel-v0.1.4, power-brief-v0.1.5, compact-cabin-v0.1.7, main]
     paths:
       - 'src/**'
       - 'custom_components/**'
