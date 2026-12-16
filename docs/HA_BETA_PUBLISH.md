@@ -1,6 +1,6 @@
 # Living UI — local beta publication bridge
 
-Status: experimental, not installed or accepted on the vehicle. Based on chatgpt-first-v0.3. No production support in this milestone.
+Status: experimental beta. The publisher is installed in an owner HA instance and read-only status has confirmed a published local revision matching the hosted source revision (2026-12-16). Full acceptance remains pending. The manual installation procedure below is historical for chatgpt-first-v0.3; use the current [Marketplace integration instructions](MARKETPLACE.md) for new installations. Production release and physical-operation safety are separate.
 
 ## Design
 ChatGPT reads and validates a draft with Living UI MCP. With explicit owner approval, ChatGPT reads the HA publisher status, then sends the exact approved snapshot to the HA admin-only action through the existing Sprinter HA Native connection. Home Assistant validates the envelope and generated schema, saves a versioned local copy via Store, and retains the immediately previous release. No Site-to-HA network link, cloud credential, public webhook or polling is required. Publication is data only; renderer code changes still require separate reviewed installation. No live vehicle data is copied to the Site.

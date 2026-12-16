@@ -28,7 +28,7 @@ ChatGPT on web, iOS and desktop is the primary conversational interface for desi
 - Verify authentication, cross-account isolation, persistent storage after restart, no secrets in outputs and no dependency on Mac/Codex.
 
 ## Current boundary
-This branch implements the transport-neutral service foundation, not a connected cloud plugin. Sites provisioning and end-to-end client tests are required before claiming availability.
+The original branch implemented the transport-neutral foundation. Subsequent development has a working private hosted design read path and a local HA beta publisher; matching source-revision status was observed in one installation on 2026-12-16. This does not establish full current schema compatibility, cross-client/voice acceptance, durable history or security isolation. Verify actual hosted and local capabilities and revisions; a GitHub merge does not update either installed adapter automatically.
 
 ## Design revision first (2026-12-16)
 

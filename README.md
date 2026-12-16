@@ -2,6 +2,10 @@
 
 Living UI is a local Home Assistant interface framework with a conversational design workspace. The Marketplace installation category for integration releases is **Integration**.
 
+## Current development boundary
+
+The local HA beta publisher and a private hosted conversational design service have been observed working in one installation, including matching source-revision readback. This does not establish complete schema synchronization, all-client/voice acceptance, authorization isolation, physical controls, or offline fallback. Use [architecture](docs/ARCHITECTURE.md) and [current installation](docs/MARKETPLACE.md) for the intended workflow. The older local studio and standalone card instructions below are development/legacy alternatives, not prerequisites for ordinary hosted design editing. Never publish private bindings or credentials in this repository.
+
 ## Install Living UI Beta (Home Assistant 2026.12+)
 
 - Back up Home Assistant. If you already installed this repository as a dashboard plugin, preserve the existing JS resource and dashboard configuration before removing or reclassifying that Marketplace entry. Do not delete the old resource while dashboards depend on it. Previous standalone versions remain available under Releases.
@@ -45,7 +49,7 @@ Open `dist/studio-preview.html` in Safari or Chrome. It is self-contained and us
 
 MCP is a local stdio implementation of the legacy 2025-11-25 protocol (also accepts earlier listed revisions). It is not the 2026-07-28 stateless protocol, a remote HTTP endpoint, an MCP Apps UI, or an official SDK-based production server. Test client interoperability locally. Its design tools read, validate, modify, simulate, and export design JSON only. No Home Assistant credentials, shell commands, arbitrary file paths, or hardware operations are exposed. Revisions guard against overwriting another writer's changes. Studio follows saved revision changes via an event stream. Unsaved browser edits are protected. No automatic deployment.
 
-## Install via Marketplace / HACS (recommended)
+## Legacy standalone card installation via Marketplace / HACS (historical)
 
 Experimental beta; no catalog inclusion required. Once the GitHub repository is published, add its public URL under **Settings > Marketplace > Add from link** (HA 2026.11+) or **HACS > Custom repositories** on earlier versions. Select **Dashboard** (plugin), enable prerelease/beta versions if needed, and install the latest published prerelease or the default branch. Reload the browser. If dashboard resources are managed in YAML, add the installed JavaScript module using the URL supplied by the installer. Do not register it twice.
 

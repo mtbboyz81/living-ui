@@ -1,5 +1,7 @@
 # Living UI Marketplace integration migration
 
+Current status (2026-12-16): the local beta integration is installed and its revision status has been read successfully on one HA instance. This is not full visual, control, rollback or cross-client acceptance. Legacy version notes below describe their individual release scope; verify current installed capabilities rather than treating each note as a current limitation.
+
 The original mtbboyz81/living-ui repository is now the single engineering and distribution repository. The Marketplace supports one category per repository. New integration releases use custom_components/living_ui_publish with all frontend assets bundled. The old standalone dashboard card release tags and root JS file remain available, but are no longer the intended Marketplace update channel.
 
 ## Existing card users
