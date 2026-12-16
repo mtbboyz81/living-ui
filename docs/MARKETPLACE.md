@@ -55,3 +55,7 @@ Unavailable cards retain a single inherited texture, with no hatch or activity g
 
 ## Preconditioning standby affordance (0.1.16)
 The front dashboard preconditioning control is slightly larger, with a brighter neutral icon, stronger outline and subtly lifted face when idle and available. All colors inherit the theme; active heat/cool illumination and restricted-state dimming remain unchanged. No changes to the controller contract or equipment commands.
+
+## Editable appearance capability (0.1.17)
+
+Install this engine capability once. Subsequent appearance edits use a local beta design revision, not a software release. Admin service `living_ui_publish.read_beta_design` returns the installed release and exact local revision; `living_ui_publish.patch_beta_appearance` accepts `expected_revision` and `patch_json` (JSON object with `patch`, optional `card_id` and optional `clear`). Example: `{"card_id":"seat-climate","patch":{"preconditionIdleContrast":0.95,"preconditionWidth":20}}`. A global edit omits card_id. Clear a card field to inherit the global/default value. Use status and read_beta_design to verify, or rollback_beta with the current revision to restore the immediately preceding local design. Idle panels check every 5 seconds; open dialogs defer replacement. No physical actions are called. The hosted draft is not automatically synchronized with local beta edits; reconcile before a future hosted publish. The deployed hosted MCP needs the updated schema and design-service before it can accept these fields.
