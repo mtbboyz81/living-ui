@@ -206,6 +206,9 @@ export class PublishedLivingUI extends HTMLElement {
         let fitCard=null;
         const children=design.cards.map((c,index)=>{
           const el=document.createElement('living-ui');
+          // Opt in only for the local beta panel; standalone Lovelace cards stay unchanged.
+          if(c.kind==='seats')el.setAttribute('data-cabin-floorplan','');
+          if((c.layout?.columns??12)===6&&(c.kind==='climate'||(c.kind==='surface'&&c.role==='reserve')))el.setAttribute('data-cabin-compact','');
           el.setConfig({design:c,theme:design.theme});
           el.style.gridColumn='span '+(c.layout?.columns??(c.kind==='chip'?6:c.kind==='dot'?2:12));
           if(c.kind==='seats'&&index===design.cards.length-1&&(c.layout?.columns??12)===12){
