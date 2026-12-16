@@ -107,6 +107,8 @@ const seatPanelStyles = `
 .seat-sheet[data-simple=true] .seat-info{justify-content:center;padding:8px 0 0}
 .seat-sheet[data-simple=true] .seat-info img{width:76%;height:clamp(160px,34svh,300px)}
 .seat-sheet[data-simple=true] footer[hidden]{display:none}
+.seat-sheet[data-simple=true]:is([data-feedback=unavailable],[data-feedback=pending],[data-feedback=fault],[data-feedback=conflict]) .seat-info img{opacity:.5}
+.seat-sheet[data-simple=true]{box-sizing:border-box;width:min(calc(100% - 12px),414px);padding-inline:10px;max-height:90dvh;overflow:auto}
 .seat-command-status{font-size:12px;color:var(--lu-muted);margin:0 0 12px;line-height:1.35}
 .seat-command-status:empty{display:none}
 `;
@@ -161,7 +163,7 @@ export function createSeatView(root,config,theme,node,sendIntent) {
   function showDetails(item) {
     const {level,status,heat,vent,target} = item.state;
     const simple=!!sendIntent;
-    sheet.dataset.simple=String(simple);
+    sheet.dataset.simple=String(simple);sheet.dataset.feedback=status;
     find('small').textContent=item.row+(sendIntent&&item.config?'':' · Read only');
     find('#seat-name').textContent=item.name;
     find('img').src=seatArt['dial-'+(level?mode(level):'off')];
