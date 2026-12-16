@@ -1,4 +1,4 @@
-import { seatKeys, seatState } from './model.mjs';
+import { seatKeys, seatState, seatIntent } from './model.mjs';
 import { seatArt } from './seat-art.mjs';
 
 export const seatLayout = [
@@ -91,12 +91,21 @@ const seatPanelStyles = `
 .seat-level[data-mode=heat]{color:var(--heat)}
 .seat-level[data-mode=vent]{color:var(--vent)}
 .seat-level:empty{display:none}
+.seat-controls{display:grid;grid-template-columns:1fr .85fr 1fr;gap:8px;margin:4px 0 14px}
+.seat-controls[hidden]{display:none}
+.seat-controls button{width:100%;height:58px;border-radius:12px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:3px;font-size:13px;font-weight:600}
+.seat-controls button span{font-size:22px;line-height:1}
+.seat-controls button[data-intent=warmer]{color:var(--heat);border-color:color-mix(in srgb,var(--heat) 40%,transparent)}
+.seat-controls button[data-intent=colder]{color:var(--vent);border-color:color-mix(in srgb,var(--vent) 40%,transparent)}
+.seat-controls button:disabled{opacity:.35;cursor:default}
+.seat-command-status{font-size:12px;color:var(--lu-muted);margin:0 0 12px;line-height:1.35}
+.seat-command-status:empty{display:none}
 `;
 const readingText = v => v===null ? 'Unavailable' : v===0 ? 'Off' : label(v)+' · '+Math.abs(v)+' of 3';
 const badges = {pending:'Not fitted',unavailable:'No data',fault:'Fault',conflict:'Conflict'};
 
-// Receives a state snapshot only. No HA instance, services, or more-info actions.
-export function createSeatView(root,config,theme,node) {
+// Optional local beta callback; standalone seat cards remain read-only.
+export function createSeatView(root,config,theme,node,sendIntent) {
   const style = node('style');
   style.textContent = seatStyles + seatPanelStyles;
   const host = root.host;
@@ -115,9 +124,9 @@ export function createSeatView(root,config,theme,node) {
   const sheet = node('dialog','seat-sheet');
   sheet.setAttribute('aria-labelledby','seat-name');
   sheet.innerHTML = `<header><div><small></small><span id="seat-name"></span></div><button type="button" aria-label="Close">×</button></header>
-    <div class="seat-info"><img alt=""><div aria-live="polite"><div class="seat-level"></div><b></b><p></p></div></div><footer></footer>`;
+    <div class="seat-info"><img alt=""><div aria-live="polite"><div class="seat-level"></div><b></b><p></p></div></div><div class="seat-controls" hidden><button type="button" data-intent="colder"><span aria-hidden="true">❄</span>Colder</button><button type="button" data-intent="off"><span aria-hidden="true">⏻</span>Off</button><button type="button" data-intent="warmer"><span aria-hidden="true">♨</span>Warmer</button></div><p class="seat-command-status" role="status"></p><footer></footer>`;
   root.append(style,title,floor,sheet);
-  let selected;
+  let selected, latestStates={}, disposed=false;
   const find = selector => sheet.querySelector(selector);
   const close = () => { if(sheet.open) sheet.close(); };
   find('button').onclick = close;
@@ -125,9 +134,10 @@ export function createSeatView(root,config,theme,node) {
     const r=sheet.getBoundingClientRect();
     if(event.target===sheet && (event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom))close();
   };
+  const controls=()=>Array.from(sheet.querySelectorAll('[data-intent]'));
   function showDetails(item) {
     const {level,status,heat,vent,target} = item.state;
-    find('small').textContent=item.row+' · Read only';
+    find('small').textContent=item.row+(sendIntent&&item.config?'':' · Read only');
     find('#seat-name').textContent=item.name;
     find('img').src=seatArt['dial-'+(level?mode(level):'off')];
     const mark=find('.seat-level');
@@ -147,7 +157,43 @@ export function createSeatView(root,config,theme,node) {
     if(item.config?.target) notes.push('Requested setting: '+readingText(target));
     find('footer').textContent=notes.join(' ');
     find('footer').hidden=!notes.length;
+    find('.seat-controls').hidden=!sendIntent||!item.config;
+    for(const button of controls())button.disabled=!!item.pending||!seatIntent(item.config,latestStates,button.dataset.intent);
+    find('.seat-command-status').textContent=item.pending?'Sending request…':item.message||'';
   }
+  async function request(action){
+    const item=selected;
+    if(!sendIntent||!item?.config||item.pending||disposed)return;
+    const plan=seatIntent(item.config,latestStates,action);
+    if(!plan)return;
+    const pending={plan,sent:false,timer:null};
+    item.pending=pending;item.message='';showDetails(item);
+    const finish=message=>{
+      if(item.pending!==pending)return;
+      clearTimeout(pending.timer);item.pending=null;item.message=message;
+      if(sheet.open&&selected===item)showDetails(item);
+    };
+    // Never infer physical output from successful service dispatch.
+    pending.finish=finish;
+    pending.timer=setTimeout(()=>finish('Request not confirmed. Check the seat and try again.'),8000);
+    try{
+      for(const command of plan.commands){
+        if(disposed||item.pending!==pending)return;
+        await sendIntent(command);
+      }
+      if(disposed||item.pending!==pending)return;
+      pending.sent=true;
+      confirm(item);
+    }catch{finish('Request failed. Check the seat and try again.');}
+  }
+  function confirm(item){
+    const p=item.pending;
+    if(!p?.sent)return;
+    if(p.plan.commands.every(c=>Number(latestStates[c.entity_id]?.state)===c.value)){
+      p.finish(item.config.source==='feedback'&&item.state.level!==p.plan.level?'Requested · awaiting seat feedback':'');
+    }
+  }
+  for(const button of controls())button.onclick=()=>request(button.dataset.intent);
   const items = seatLayout.map(([,name,row,x,y],index)=>{
     const binding=config.seats[seatKeys[index]];
     const button=node('button','hotspot');
@@ -169,11 +215,12 @@ export function createSeatView(root,config,theme,node) {
     }
     return item;
   });
-  return {close,update(states){
+  return {close,dispose(){disposed=true;close();for(const item of items){clearTimeout(item.pending?.timer);item.pending=null;}},update(states){
+    latestStates=states;
     for(const item of items) {
       const next=seatState(item.config,states);
       const key=JSON.stringify(next);
-      if(key===item.key)continue;
+      if(key===item.key){confirm(item);if(sheet.open&&selected===item)showDetails(item);continue;}
       item.key=key;
       item.state=next;
       const {level,status}=next;
@@ -189,6 +236,8 @@ export function createSeatView(root,config,theme,node) {
       }else badge.textContent=badges[status]||'';
       const text=badges[status]||((status==='request'?'Requested ':'')+readingText(level));
       button.setAttribute('aria-label',item.row+' · '+item.name+', '+text);
+      confirm(item);
+      if(!item.pending&&item.message==='Requested · awaiting seat feedback'&&item.state.level===item.state.target)item.message='';
       if(sheet.open && selected===item)showDetails(item);
     }
   }};
