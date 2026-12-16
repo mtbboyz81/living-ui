@@ -1,0 +1,980 @@
+{
+  "type": "object",
+  "properties": {
+    "schemaVersion": {
+      "type": "integer",
+      "enum": [
+        1
+      ]
+    },
+    "theme": {
+      "type": "object",
+      "properties": {
+        "palette": {
+          "type": "object",
+          "properties": {
+            "background": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$"
+            },
+            "surface": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$"
+            },
+            "text": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$"
+            },
+            "muted": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$"
+            },
+            "reserve": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$"
+            },
+            "charging": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$"
+            },
+            "discharging": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$"
+            },
+            "cooling": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$"
+            },
+            "heating": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$"
+            },
+            "warning": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$"
+            },
+            "critical": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$"
+            },
+            "unavailable": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$"
+            },
+            "light": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$"
+            },
+            "active": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$"
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        },
+        "material": {
+          "type": "string",
+          "enum": [
+            "glass",
+            "metal",
+            "matte"
+          ]
+        },
+        "texture": {
+          "type": "string",
+          "enum": [
+            "none",
+            "topographic",
+            "brushed",
+            "grain",
+            "weave",
+            "frosted"
+          ]
+        },
+        "texturePlacement": {
+          "type": "string",
+          "enum": [
+            "fill",
+            "background",
+            "both"
+          ]
+        },
+        "textureOpacity": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 0.5
+        },
+        "textureScale": {
+          "type": "number",
+          "minimum": 0.5,
+          "maximum": 3
+        },
+        "opacity": {
+          "type": "number",
+          "minimum": 0.2,
+          "maximum": 1
+        },
+        "fillOpacity": {
+          "type": "number",
+          "minimum": 0.15,
+          "maximum": 1
+        },
+        "radius": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 40
+        },
+        "edgeWidth": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 4
+        },
+        "edgeGlow": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 0.5
+        },
+        "depth": {
+          "type": "string",
+          "enum": [
+            "flat",
+            "raised",
+            "inset"
+          ]
+        },
+        "shadow": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "highlight": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 0.5
+        },
+        "density": {
+          "type": "string",
+          "enum": [
+            "compact",
+            "standard",
+            "large"
+          ]
+        },
+        "fontSize": {
+          "type": "number",
+          "minimum": 14,
+          "maximum": 40
+        },
+        "fontWeight": {
+          "type": "number",
+          "minimum": 400,
+          "maximum": 800
+        },
+        "padding": {
+          "type": "number",
+          "minimum": 4,
+          "maximum": 24
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "cards": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 40,
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_-]{0,63}$"
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 180
+          },
+          "layout": {
+            "type": "object",
+            "properties": {
+              "columns": {
+                "type": "integer",
+                "enum": [
+                  6,
+                  12
+                ]
+              }
+            },
+            "required": [
+              "columns"
+            ],
+            "additionalProperties": false
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "surface",
+              "chip",
+              "dot",
+              "overlay",
+              "climate",
+              "seats"
+            ]
+          },
+          "seats": {
+            "type": "object",
+            "properties": {
+              "driver": {
+                "type": "object",
+                "properties": {
+                  "heat": {
+                    "type": "string",
+                    "pattern": "^[a-z_][a-z0-9_]*\\.[a-z0-9_]+$"
+                  },
+                  "vent": {
+                    "type": "string",
+                    "pattern": "^[a-z_][a-z0-9_]*\\.[a-z0-9_]+$"
+                  },
+                  "source": {
+                    "type": "string",
+                    "enum": [
+                      "request",
+                      "feedback"
+                    ]
+                  },
+                  "step": {
+                    "type": "integer",
+                    "enum": [
+                      1,
+                      2
+                    ]
+                  },
+                  "heatFresh": {
+                    "type": "string",
+                    "pattern": "^[a-z_][a-z0-9_]*\\.[a-z0-9_]+$"
+                  },
+                  "ventFresh": {
+                    "type": "string",
+                    "pattern": "^[a-z_][a-z0-9_]*\\.[a-z0-9_]+$"
+                  },
+                  "target": {
+                    "type": "string",
+                    "pattern": "^[a-z_][a-z0-9_]*\\.[a-z0-9_]+$"
+                  },
+                  "fault": {
+                    "type": "string",
+                    "pattern": "^[a-z_][a-z0-9_]*\\.[a-z0-9_]+$"
+                  }
+                },
+                "required": [
+                  "heat",
+                  "vent",
+                  "source"
+                ],
+                "additionalProperties": false
+              },
+              "passenger": {
+                "type": "object",
+                "properties": {
+                  "heat": {
+                    "type": "string",
+                    "pattern": "^[a-z_][a-z0-9_]*\\.[a-z0-9_]+$"
+                  },
+                  "vent": {
+                    "type": "string",
+                    "pattern": "^[a-z_][a-z0-9_]*\\.[a-z0-9_]+$"
+                  },
+                  "source": {
+                    "type": "string",
+                    "enum": [
+                      "request",
+                      "feedback"
+                    ]
+                  },
+                  "step": {
+                    "type": "integer",
+                    "enum": [
+                      1,
+                      2
+                    ]
+                  },
+                  "heatFresh": {
+                    "type": "string",
+                    "pattern": "^[a-z_][a-z0-9_]*\\.[a-z0-9_]+$"
+                  },
+                  "ventFresh": {
+                    "type": "string",
+                    "pattern": "^[a-z_][a-z0-9_]*\\.[a-z0-9_]+$"
+                  },
+                  "target": {
+                    "type": "string",
+                    "pattern": "^[a-z_][a-z0-9_]*\\.[a-z0-9_]+$"
+                  },
+                  "fault": {
+                    "type": "string",
+                    "pattern": "^[a-z_][a-z0-9_]*\\.[a-z0-9_]+$"
+                  }
+                },
+                "required": [
+                  "heat",
+                  "vent",
+                  "source"
+                ],
+                "additionalProperties": false
+              },
+              "secondLeft": {
+                "type": "object",
+                "properties": {
+                  "heat": {
+                    "type": "string",
+                    "pattern": "^[a-z_][a-z0-9_]*\\.[a-z0-9_]+$"
+                  },
+                  "vent": {
+                    "type": "string",
+                    "pattern": "^[a-z_][a-z0-9_]*\\.[a-z0-9_]+$"
+                  },
+                  "source": {
+                    "type": "string",
+                    "enum": [
+                      "request",
+                      "feedback"
+                    ]
+                  },
+                  "step": {
+                    "type": "integer",
+                    "enum": [
+                      1,
+                      2
+                    ]
+                  },
+                  "heatFresh": {
+                    "type": "string",
+                    "pattern": "^[a-z_][a-z0-9_]*\\.[a-z0-9_]+$"
+                  },
+                  "ventFresh": {
+                    "type": "string",
+                    "pattern": "^[a-z_][a-z0-9_]*\\.[a-z0-9_]+$"
+                  },
+                  "target": {
+                    "type": "string",
+                    "pattern": "^[a-z_][a-z0-9_]*\\.[a-z0-9_]+$"
+                  },
+                  "fault": {
+                    "type": "string",
+                    "pattern": "^[a-z_][a-z0-9_]*\\.[a-z0-9_]+$"
+                  }
+                },
+                "required": [
+                  "heat",
+                  "vent",
+                  "source"
+                ],
+                "additionalProperties": false
+              },
+              "secondCenter": {
+                "type": "object",
+                "properties": {
+                  "heat": {
+                    "type": "string",
+                    "pattern": "^[a-z_][a-z0-9_]*\\.[a-z0-9_]+$"
+                  },
+                  "vent": {
+                    "type": "string",
+                    "pattern": "^[a-z_][a-z0-9_]*\\.[a-z0-9_]+$"
+                  },
+                  "source": {
+                    "type": "string",
+                    "enum": [
+                      "request",
+                      "feedback"
+                    ]
+                  },
+                  "step": {
+                    "type": "integer",
+                    "enum": [
+                      1,
+                      2
+                    ]
+                  },
+                  "heatFresh": {
+                    "type": "string",
+                    "pattern": "^[a-z_][a-z0-9_]*\\.[a-z0-9_]+$"
+                  },
+                  "ventFresh": {
+                    "type": "string",
+                    "pattern": "^[a-z_][a-z0-9_]*\\.[a-z0-9_]+$"
+                  },
+                  "target": {
+                    "type": "string",
+                    "pattern": "^[a-z_][a-z0-9_]*\\.[a-z0-9_]+$"
+                  },
+                  "fault": {
+                    "type": "string",
+                    "pattern": "^[a-z_][a-z0-9_]*\\.[a-z0-9_]+$"
+                  }
+                },
+                "required": [
+                  "heat",
+                  "vent",
+                  "source"
+                ],
+                "additionalProperties": false
+              },
+              "thirdLeft": {
+                "type": "object",
+                "properties": {
+                  "heat": {
+                    "type": "string",
+                    "pattern": "^[a-z_][a-z0-9_]*\\.[a-z0-9_]+$"
+                  },
+                  "vent": {
+                    "type": "string",
+                    "pattern": "^[a-z_][a-z0-9_]*\\.[a-z0-9_]+$"
+                  },
+                  "source": {
+                    "type": "string",
+                    "enum": [
+                      "request",
+                      "feedback"
+                    ]
+                  },
+                  "step": {
+                    "type": "integer",
+                    "enum": [
+                      1,
+                      2
+                    ]
+                  },
+                  "heatFresh": {
+                    "type": "string",
+                    "pattern": "^[a-z_][a-z0-9_]*\\.[a-z0-9_]+$"
+                  },
+                  "ventFresh": {
+                    "type": "string",
+                    "pattern": "^[a-z_][a-z0-9_]*\\.[a-z0-9_]+$"
+                  },
+                  "target": {
+                    "type": "string",
+                    "pattern": "^[a-z_][a-z0-9_]*\\.[a-z0-9_]+$"
+                  },
+                  "fault": {
+                    "type": "string",
+                    "pattern": "^[a-z_][a-z0-9_]*\\.[a-z0-9_]+$"
+                  }
+                },
+                "required": [
+                  "heat",
+                  "vent",
+                  "source"
+                ],
+                "additionalProperties": false
+              },
+              "thirdRight": {
+                "type": "object",
+                "properties": {
+                  "heat": {
+                    "type": "string",
+                    "pattern": "^[a-z_][a-z0-9_]*\\.[a-z0-9_]+$"
+                  },
+                  "vent": {
+                    "type": "string",
+                    "pattern": "^[a-z_][a-z0-9_]*\\.[a-z0-9_]+$"
+                  },
+                  "source": {
+                    "type": "string",
+                    "enum": [
+                      "request",
+                      "feedback"
+                    ]
+                  },
+                  "step": {
+                    "type": "integer",
+                    "enum": [
+                      1,
+                      2
+                    ]
+                  },
+                  "heatFresh": {
+                    "type": "string",
+                    "pattern": "^[a-z_][a-z0-9_]*\\.[a-z0-9_]+$"
+                  },
+                  "ventFresh": {
+                    "type": "string",
+                    "pattern": "^[a-z_][a-z0-9_]*\\.[a-z0-9_]+$"
+                  },
+                  "target": {
+                    "type": "string",
+                    "pattern": "^[a-z_][a-z0-9_]*\\.[a-z0-9_]+$"
+                  },
+                  "fault": {
+                    "type": "string",
+                    "pattern": "^[a-z_][a-z0-9_]*\\.[a-z0-9_]+$"
+                  }
+                },
+                "required": [
+                  "heat",
+                  "vent",
+                  "source"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [],
+            "additionalProperties": false
+          },
+          "climateEntity": {
+            "type": "string",
+            "pattern": "^climate\\.[a-z0-9_]+$"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "proportional",
+              "scalar",
+              "binary",
+              "directional",
+              "discrete"
+            ]
+          },
+          "fill": {
+            "type": "object",
+            "properties": {
+              "entity": {
+                "type": "string",
+                "pattern": "^[a-z_][a-z0-9_]*\\.[a-z0-9_]+$"
+              },
+              "attribute": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 180
+              }
+            },
+            "required": [
+              "entity"
+            ],
+            "additionalProperties": false
+          },
+          "value": {
+            "type": "object",
+            "properties": {
+              "entity": {
+                "type": "string",
+                "pattern": "^[a-z_][a-z0-9_]*\\.[a-z0-9_]+$"
+              },
+              "attribute": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 180
+              }
+            },
+            "required": [
+              "entity"
+            ],
+            "additionalProperties": false
+          },
+          "activity": {
+            "type": "object",
+            "properties": {
+              "entity": {
+                "type": "string",
+                "pattern": "^[a-z_][a-z0-9_]*\\.[a-z0-9_]+$"
+              },
+              "attribute": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 180
+              }
+            },
+            "required": [
+              "entity"
+            ],
+            "additionalProperties": false
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "reserve",
+              "active",
+              "cooling",
+              "heating",
+              "light"
+            ]
+          },
+          "unit": {
+            "type": "string",
+            "maxLength": 12
+          },
+          "precision": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2
+          },
+          "min": {
+            "type": "number",
+            "minimum": -1000000,
+            "maximum": 1000000
+          },
+          "max": {
+            "type": "number",
+            "minimum": -1000000,
+            "maximum": 1000000
+          },
+          "low": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "critical": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "deadband": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1000
+          },
+          "showLabel": {
+            "type": "boolean"
+          },
+          "showValue": {
+            "type": "boolean"
+          },
+          "direction": {
+            "type": "string",
+            "enum": [
+              "horizontal",
+              "vertical",
+              "radial"
+            ]
+          },
+          "icon": {
+            "type": "string",
+            "enum": [
+              "battery",
+              "thermometer",
+              "light",
+              "wifi",
+              "seat",
+              "dot",
+              "none"
+            ]
+          },
+          "tap": {
+            "type": "object",
+            "properties": {
+              "action": {
+                "type": "string",
+                "enum": [
+                  "none",
+                  "more-info",
+                  "navigate"
+                ]
+              },
+              "entity": {
+                "type": "string",
+                "pattern": "^[a-z_][a-z0-9_]*\\.[a-z0-9_]+$"
+              },
+              "path": {
+                "type": "string",
+                "pattern": "^(#[-a-zA-Z0-9_]+|/[a-zA-Z0-9_/#.-]*)$"
+              }
+            },
+            "required": [
+              "action"
+            ],
+            "additionalProperties": false
+          },
+          "theme": {
+            "type": "object",
+            "properties": {
+              "palette": {
+                "type": "object",
+                "properties": {
+                  "background": {
+                    "type": "string",
+                    "pattern": "^#[0-9a-fA-F]{6}$"
+                  },
+                  "surface": {
+                    "type": "string",
+                    "pattern": "^#[0-9a-fA-F]{6}$"
+                  },
+                  "text": {
+                    "type": "string",
+                    "pattern": "^#[0-9a-fA-F]{6}$"
+                  },
+                  "muted": {
+                    "type": "string",
+                    "pattern": "^#[0-9a-fA-F]{6}$"
+                  },
+                  "reserve": {
+                    "type": "string",
+                    "pattern": "^#[0-9a-fA-F]{6}$"
+                  },
+                  "charging": {
+                    "type": "string",
+                    "pattern": "^#[0-9a-fA-F]{6}$"
+                  },
+                  "discharging": {
+                    "type": "string",
+                    "pattern": "^#[0-9a-fA-F]{6}$"
+                  },
+                  "cooling": {
+                    "type": "string",
+                    "pattern": "^#[0-9a-fA-F]{6}$"
+                  },
+                  "heating": {
+                    "type": "string",
+                    "pattern": "^#[0-9a-fA-F]{6}$"
+                  },
+                  "warning": {
+                    "type": "string",
+                    "pattern": "^#[0-9a-fA-F]{6}$"
+                  },
+                  "critical": {
+                    "type": "string",
+                    "pattern": "^#[0-9a-fA-F]{6}$"
+                  },
+                  "unavailable": {
+                    "type": "string",
+                    "pattern": "^#[0-9a-fA-F]{6}$"
+                  },
+                  "light": {
+                    "type": "string",
+                    "pattern": "^#[0-9a-fA-F]{6}$"
+                  },
+                  "active": {
+                    "type": "string",
+                    "pattern": "^#[0-9a-fA-F]{6}$"
+                  }
+                },
+                "required": [],
+                "additionalProperties": false
+              },
+              "material": {
+                "type": "string",
+                "enum": [
+                  "glass",
+                  "metal",
+                  "matte"
+                ]
+              },
+              "texture": {
+                "type": "string",
+                "enum": [
+                  "none",
+                  "topographic",
+                  "brushed",
+                  "grain",
+                  "weave",
+                  "frosted"
+                ]
+              },
+              "texturePlacement": {
+                "type": "string",
+                "enum": [
+                  "fill",
+                  "background",
+                  "both"
+                ]
+              },
+              "textureOpacity": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 0.5
+              },
+              "textureScale": {
+                "type": "number",
+                "minimum": 0.5,
+                "maximum": 3
+              },
+              "opacity": {
+                "type": "number",
+                "minimum": 0.2,
+                "maximum": 1
+              },
+              "fillOpacity": {
+                "type": "number",
+                "minimum": 0.15,
+                "maximum": 1
+              },
+              "radius": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 40
+              },
+              "edgeWidth": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 4
+              },
+              "edgeGlow": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 0.5
+              },
+              "depth": {
+                "type": "string",
+                "enum": [
+                  "flat",
+                  "raised",
+                  "inset"
+                ]
+              },
+              "shadow": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "highlight": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 0.5
+              },
+              "density": {
+                "type": "string",
+                "enum": [
+                  "compact",
+                  "standard",
+                  "large"
+                ]
+              },
+              "fontSize": {
+                "type": "number",
+                "minimum": 14,
+                "maximum": 40
+              },
+              "fontWeight": {
+                "type": "number",
+                "minimum": 400,
+                "maximum": 800
+              },
+              "padding": {
+                "type": "number",
+                "minimum": 4,
+                "maximum": 24
+              }
+            },
+            "required": [],
+            "additionalProperties": false
+          },
+          "artwork": {
+            "type": "string",
+            "pattern": "^(builtin:van|/local/[a-zA-Z0-9_/.-]+\\.(svg|webp|png|jpg|jpeg))$"
+          },
+          "hotspots": {
+            "type": "array",
+            "maxItems": 40,
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 180
+                },
+                "label": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 180
+                },
+                "x": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 100
+                },
+                "y": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 100
+                },
+                "binding": {
+                  "type": "object",
+                  "properties": {
+                    "entity": {
+                      "type": "string",
+                      "pattern": "^[a-z_][a-z0-9_]*\\.[a-z0-9_]+$"
+                    },
+                    "attribute": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 180
+                    }
+                  },
+                  "required": [
+                    "entity"
+                  ],
+                  "additionalProperties": false
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "dot",
+                    "chip"
+                  ]
+                },
+                "role": {
+                  "type": "string",
+                  "enum": [
+                    "active",
+                    "heating",
+                    "cooling",
+                    "light",
+                    "charging"
+                  ]
+                },
+                "tap": {
+                  "type": "object",
+                  "properties": {
+                    "action": {
+                      "type": "string",
+                      "enum": [
+                        "none",
+                        "more-info",
+                        "navigate"
+                      ]
+                    },
+                    "entity": {
+                      "type": "string",
+                      "pattern": "^[a-z_][a-z0-9_]*\\.[a-z0-9_]+$"
+                    },
+                    "path": {
+                      "type": "string",
+                      "pattern": "^(#[-a-zA-Z0-9_]+|/[a-zA-Z0-9_/#.-]*)$"
+                    }
+                  },
+                  "required": [
+                    "action"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "id",
+                "label",
+                "x",
+                "y",
+                "binding"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "kind"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "theme",
+    "cards"
+  ],
+  "additionalProperties": false
+}

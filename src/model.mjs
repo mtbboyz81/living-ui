@@ -1,5 +1,5 @@
 // The design contract is shared by the studio, Home Assistant and MCP.
-export const VERSION = '0.1.0-beta.5';
+export const VERSION = '0.2.0-beta.1';
 export const palette = { background:'#11161c', surface:'#35414c', text:'#f0f4f7', muted:'#aebbc7', reserve:'#879dad', charging:'#83c9a3', discharging:'#aab9c7', cooling:'#80b8e0', heating:'#d5a17b', warning:'#e2bd79', critical:'#ef8181', unavailable:'#788692', light:'#d8bb7c', active:'#83c9a3' };
 export const defaultTheme = { palette, material:'glass', texture:'topographic', texturePlacement:'fill', textureOpacity:0.13, textureScale:1, opacity:0.72, fillOpacity:0.66, radius:16, edgeWidth:1, edgeGlow:0.12, depth:'inset', shadow:0.45, highlight:0.20, density:'standard', fontSize:28, fontWeight:550, padding:14 };
 export const presets = {
@@ -26,7 +26,7 @@ const seatConfig = obj({
   heatFresh:seatEntity, ventFresh:seatEntity, target:seatEntity, fault:seatEntity
 },['heat','vent','source']);
 const seatMap = obj(Object.fromEntries(seatKeys.map(key=>[key,seatConfig])));
-export const cardSchema=obj({id:{type:'string',pattern:'^[a-z][a-z0-9_-]{0,63}$'},label:str,kind:enumOf('surface','chip','dot','overlay','climate','seats'),seats:seatMap,climateEntity:{type:'string',pattern:'^climate\\.[a-z0-9_]+$'},mode:enumOf('proportional','scalar','binary','directional','discrete'),fill:binding,value:binding,activity:binding,role:enumOf('reserve','active','cooling','heating','light'),unit:{type:'string',maxLength:12},precision:{type:'integer',minimum:0,maximum:2},min:num(-1000000,1000000),max:num(-1000000,1000000),low:num(0,100),critical:num(0,100),deadband:num(0,1000),showLabel:{type:'boolean'},showValue:{type:'boolean'},direction:enumOf('horizontal','vertical','radial'),icon:enumOf('battery','thermometer','light','wifi','seat','dot','none'),tap:action,theme:themeSchema,artwork:{type:'string',pattern:'^(builtin:van|/local/[a-zA-Z0-9_/.-]+\\.(svg|webp|png|jpg|jpeg))$'},hotspots:{type:'array',maxItems:40,items:hotspot}},['id','label','kind']);
+export const cardSchema=obj({id:{type:'string',pattern:'^[a-z][a-z0-9_-]{0,63}$'},label:str,layout:obj({columns:{type:'integer',enum:[6,12]}},['columns']),kind:enumOf('surface','chip','dot','overlay','climate','seats'),seats:seatMap,climateEntity:{type:'string',pattern:'^climate\\.[a-z0-9_]+$'},mode:enumOf('proportional','scalar','binary','directional','discrete'),fill:binding,value:binding,activity:binding,role:enumOf('reserve','active','cooling','heating','light'),unit:{type:'string',maxLength:12},precision:{type:'integer',minimum:0,maximum:2},min:num(-1000000,1000000),max:num(-1000000,1000000),low:num(0,100),critical:num(0,100),deadband:num(0,1000),showLabel:{type:'boolean'},showValue:{type:'boolean'},direction:enumOf('horizontal','vertical','radial'),icon:enumOf('battery','thermometer','light','wifi','seat','dot','none'),tap:action,theme:themeSchema,artwork:{type:'string',pattern:'^(builtin:van|/local/[a-zA-Z0-9_/.-]+\\.(svg|webp|png|jpg|jpeg))$'},hotspots:{type:'array',maxItems:40,items:hotspot}},['id','label','kind']);
 export const designSchema=obj({schemaVersion:{type:'integer',enum:[1]},theme:themeSchema,cards:{type:'array',minItems:1,maxItems:40,items:cardSchema}},['schemaVersion','theme','cards']);
 export function validate(schema,value,path='$') {
   const errors=[]; const visit=(s,v,p)=>{
@@ -83,7 +83,7 @@ export function seatState(config, states) {
   const level = heat>0 ? heat : vent>0 ? -vent : heat===0 && vent===0 ? 0 : null;
   return {status:level===null?'unavailable':config.source,level,target,heat,vent};
 }
-export function toDashboard(d){return {title:'Living UI preview',views:[{title:'Sprinter',path:'living-ui',type:'sections',max_columns:1,sections:[{type:'grid',cards:d.cards.map(c=>({type:'custom:living-ui',design:c,theme:d.theme}))}]}]};}
+export function toDashboard(d){return {title:'Living UI preview',views:[{title:'Sprinter',path:'living-ui',type:'sections',max_columns:1,sections:[{type:'grid',cards:d.cards.map(c=>({type:'custom:living-ui',design:c,theme:d.theme,...(c.layout?{grid_options:{columns:c.layout.columns,rows:'auto'}}:{})}))}]}]};}
 export const demoDesign={schemaVersion:1,theme:structuredClone(defaultTheme),cards:[
 {id:'battery',label:'House battery',kind:'surface',mode:'proportional',fill:{entity:'sensor.house_battery_soc'},value:{entity:'sensor.house_battery_power'},role:'reserve',unit:'W',icon:'battery',low:20,critical:10,deadband:5,tap:{action:'more-info',entity:'sensor.house_battery_soc'}},
 {id:'climate',label:'Cabin climate',kind:'climate',climateEntity:'climate.cabin',tap:{action:'more-info'}},

@@ -1,4 +1,18 @@
-# Living UI · v0.1.0-beta.5
+# Living UI
+
+Living UI is a local Home Assistant interface framework with a conversational design workspace. The Marketplace installation category for integration releases is **Integration**.
+
+## Install Living UI Beta (Home Assistant 2026.12+)
+
+- Back up Home Assistant. If you already installed this repository as a dashboard plugin, preserve the existing JS resource and dashboard configuration before removing or reclassifying that Marketplace entry. Do not delete the old resource while dashboards depend on it. Previous standalone versions remain available under Releases.
+- In Settings > Marketplace, Add from link: https://github.com/mtbboyz81/living-ui, choose Integration if prompted, and enable pre-releases for beta versions. Install only a release containing the integration (v0.1.1 or later).
+- Restart if prompted, then add Living UI Beta from Devices & services. Open the automatically registered administrator-only sidebar panel. No YAML or manual frontend registration is required for the new interface.
+- The new panel is intentionally empty until the first validated, approved design is published via the existing HA connection. Existing dashboard configuration is untouched by the integration.
+
+See [migration and installation](docs/MARKETPLACE.md) and [publication protocol](docs/HA_BETA_PUBLISH.md). Do not use the beta as your only control interface. This repository holds generic code only; private vehicle mappings and credentials remain private.
+
+## Development and legacy card documentation
+
 
 <img src="assets/living-ui-icon.png" alt="Living UI icon" width="120">
 
@@ -27,9 +41,9 @@ Open `dist/studio-preview.html` in Safari or Chrome. It is self-contained and us
    {"mcpServers":{"living-ui":{"command":"node","args":["/ABSOLUTE/PATH/living-ui/src/mcp.mjs"]}}}
    ```
    The exact client configuration syntax varies. Both the Node studio and MCP server resolve the same `design.json` by default. Set `LIVING_UI_DESIGN` to the same absolute filename in both environments to use a different design. If Node is not found by the client, use the absolute path from `which node`.
-5. Ask your agent: “Read the Living UI design. Use the schema to make the battery surface look like recessed smoked glass, reduce its glow and keep the underlying bindings unchanged. Validate, then save the change. Simulate the low and unavailable states and export the dashboard.” Reload saved in the studio to see it. Export the saved design before replacing it with a new one.
+5. Ask your agent: “Read the Living UI design. Use the schema to make the battery surface look like recessed smoked glass, reduce its glow and keep the underlying bindings unchanged. Validate, then save the change. Simulate the low and unavailable states and export the dashboard.” Saved changes update the Studio automatically when no unsaved browser edit is present. Export the saved design before replacing it with a new one.
 
-MCP is a local stdio implementation of the legacy 2025-11-25 protocol (also accepts earlier listed revisions). It is not the 2026-07-28 stateless protocol, a remote HTTP endpoint, an MCP Apps UI, or an official SDK-based production server. Test client interoperability locally. Its eight tools read, validate, modify, simulate, and export design JSON only. No Home Assistant credentials, shell commands, arbitrary file paths, or hardware operations are exposed. Revisions guard against overwriting another writer's changes. The UI requires reload after MCP edits; no live push or automatic deployment.
+MCP is a local stdio implementation of the legacy 2025-11-25 protocol (also accepts earlier listed revisions). It is not the 2026-07-28 stateless protocol, a remote HTTP endpoint, an MCP Apps UI, or an official SDK-based production server. Test client interoperability locally. Its design tools read, validate, modify, simulate, and export design JSON only. No Home Assistant credentials, shell commands, arbitrary file paths, or hardware operations are exposed. Revisions guard against overwriting another writer's changes. Studio follows saved revision changes via an event stream. Unsaved browser edits are protected. No automatic deployment.
 
 ## Install via Marketplace / HACS (recommended)
 
@@ -81,3 +95,15 @@ Textures can be placed on the proportional fill (the default), the entire card b
 `npm test` runs the state and configuration tests. `npm run build` generates both the HA module and the standalone HTML in `dist/` and mirrors them in the repository root for default-branch installations. The build checks that the package and renderer versions match. No dependency install is needed. The browser and local server use the same renderer/model. `examples/design.schema.json` is the schema snapshot, `design.json` the editable source, and `examples/dashboard.json` a generated example. To refresh both example files after schema or design changes, run `node src/export-examples.mjs`.
 
 See `AGENTS.md` for AI working rules, `docs/ARCHITECTURE.md` for the boundaries and roadmap, and `docs/TESTING.md` for verified results and limitations.
+
+## Collaborative Studio v0.2 beta — local acceptance required
+
+Run npm test and npm run build from this source branch before installing any generated assets. Do not use the previously checked-in beta.5 bundle as the new release. Studio itself serves source modules with npm start. Open the loopback Studio in ChatGPT Desktop's browser, and check the WebMCP status under AI collaboration. The page registers tools using document.modelContext (with navigator fallback for earlier implementations). Browser/host feature availability and actual ChatGPT tool discovery are separate from successful registration. Unsupported hosts retain manual Studio and stdio MCP functionality.
+
+In Studio select a card and choose Half width, Save design, then repeat for the adjacent card. WebMCP or stdio clients can read_design and set_card_layout using the exact current revision. The exported Sections dashboard uses six of twelve columns for half width. Existing cards without layout retain default behavior. The renderer may require further narrow-width visual tuning; review on the actual phone. Browser geometry reports host boxes, not a pixel screenshot or guaranteed internal text fit.
+
+Revision updates use filesystem watching plus server-sent events; no periodic design polling. Draft edits never overwrite unsaved browser changes. Save archives the previous design in a sibling .history directory. Restore explicitly selects a previous revision. Back up the editable design.json before switching branches; the branch does not change existing design.json.
+
+For opt-in live read-only snapshots, set LIVING_UI_HA_URL to the HTTPS Home Assistant origin (no /api path) and LIVING_UI_HA_TOKEN to a dedicated, minimally privileged token in the shell environment. Never commit the token or paste it into the conversation. The server uses GET /api/states/{entity_id} only for current saved design dependencies, with redirects blocked. Click Live HA snapshot / Refresh HA to sample. Missing bindings are unavailable, never simulated. There is no continuous HA subscription yet. The renderer receives only state objects, not a hass service client; climate controls in the preview may simulate locally but cannot change hardware. The default repository design has placeholder bindings; use your existing saved design or import verified bindings.
+
+Production promotion remains explicit manual export/import on a separate HA preview dashboard; no Lovelace write API is exposed. This branch does not implement embedded MCP Apps panels, screenshot capture, automatic deployment, or production rollback. Revision restore applies only to local drafts. Validate rendering, browser tool discovery and the actual HA layout before publishing.
