@@ -1,0 +1,14 @@
+{
+  "title": "Living UI Beta",
+  "config": {
+    "step": {
+      "user": {
+        "title": "Set up Living UI Beta",
+        "description": "Create a local beta sidebar interface. Publication is administrator-only and your existing dashboards will not change. No external credentials are required."
+      }
+    },
+    "abort": {
+      "already_configured": "Living UI Beta is already configured."
+    }
+  }
+}
