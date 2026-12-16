@@ -13,7 +13,7 @@ test('Marketplace distribution is self-contained and isolates its element names'
   const manifest=JSON.parse(read(dir+'manifest.json'));
   assert.equal(manifest.domain,'living_ui_publish');
   assert.equal(manifest.config_flow,true);
-  assert.equal(manifest.version,'0.1.18');
+  assert.equal(manifest.version,'0.1.19');
   assert.equal(JSON.parse(read(base+'hacs.json')).homeassistant,'2026.12.0');
   assert.deepEqual(JSON.parse(read(dir+'strings.json')),JSON.parse(read(dir+'translations/en.json')));
   assert.ok(JSON.parse(read(dir+'design.schema.json')).properties.cards);
@@ -34,6 +34,13 @@ test('Marketplace distribution is self-contained and isolates its element names'
   assert.ok(js.includes("callService('number','set_value',command)"));
   assert.ok(js.includes('function seatSelection('));
   assert.ok(js.includes('grid-template-columns:repeat(7,minmax(0,1fr))'));
+  assert.ok(js.includes('var(--lu-seat-idle-tint)'));
+  assert.ok(js.includes('var(--lu-seat-selected-tint)'));
+  assert.ok(js.includes('sheet.dataset.borderMode=theme.seatBorderMode'));
+  assert.ok(js.includes('.seat-controls button[aria-pressed=true]{border-color:currentColor'));
+  assert.ok(js.includes('.seat-sheet[data-border-mode=all] .seat-controls button:is([data-side=heat],[data-side=vent])'));
+  assert.ok(!js.includes('--lu-material-edge:var(--vent);--lu-base'));
+  assert.ok(!js.includes('--lu-material-edge:var(--heat);--lu-base'));
   assert.ok(js.includes("button.textContent='Off'"));
   assert.ok(js.includes('Opposite channel not cleared'));
   assert.ok(js.includes('while(item.pending===pending&&!disposed&&!acknowledged(command))'));
