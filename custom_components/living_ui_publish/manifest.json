@@ -1,7 +1,7 @@
 {
   "domain": "living_ui_publish",
   "name": "Living UI Beta Publisher",
-  "version": "0.1.10",
+  "version": "0.1.11",
   "documentation": "https://github.com/mtbboyz81/living-ui/blob/marketplace-integration-v0.3/docs/MARKETPLACE.md",
   "codeowners": [],
   "dependencies": [

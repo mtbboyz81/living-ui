@@ -12,6 +12,6 @@ for(const name of ['__init__.py','revisions.py','manifest.json','services.yaml']
 fs.writeFileSync(new URL('custom_components/living_ui_publish/design.schema.json',target),JSON.stringify(designSchema,null,2)+'\n');
 const renderer=get('../dist/living-ui.js');
 if(!renderer.startsWith('// Living UI '+VERSION))throw Error('Run npm run build first');
-const panel=get('./published-interface.mjs').replace(/^import .*?;\n/m,'');
+const panel=get('./published-interface.mjs').replace(/^import .*?;\n/gm,'');
 fs.writeFileSync(new URL('www/living-ui/living-ui-published.js',target),renderer+'\n'+panel);
 fs.copyFileSync(new URL('examples/published-beta-dashboard.yaml',root),new URL('published-beta-dashboard.yaml',target));
