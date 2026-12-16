@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {seatState,seatIntent,cardErrors,dependencies,designErrors,toDashboard,defaultTheme} from '../src/model.mjs';
+import {seatState,seatIntent,seatSelection,cardErrors,dependencies,designErrors,toDashboard,defaultTheme} from '../src/model.mjs';
 const request={heat:'number.heat',vent:'number.vent',step:2,source:'request'};
 const feedback={heat:'sensor.heat',vent:'sensor.vent',heatFresh:'binary_sensor.heating',ventFresh:'binary_sensor.ventilation',target:'number.target',fault:'binary_sensor.fault',source:'feedback'};
 const states=(c,h,v)=>({[c.heat]:{state:String(h)},[c.vent]:{state:String(v)}});
@@ -61,4 +61,26 @@ test('BMW uses actual feedback when known, target otherwise, and refuses faults'
  assert.equal(seatIntent(feedback,missing,'off').level,0);
  assert.equal(seatIntent(feedback,{...s,[feedback.fault]:{state:'on'}},'warmer'),null);
  assert.equal(seatIntent(undefined,s,'warmer'),null);
+});
+
+test('absolute Audi strip selects any detent and clears the opposite channel first',()=>{
+ const state=(h,v)=>({[request.heat]:num(h,0,6,2),[request.vent]:num(v,0,6,2)});
+ for(let level=-3;level<=3;level++){
+   const plan=seatSelection(request,state(0,0),level);
+   assert.equal(plan.level,level);
+   assert.deepEqual(plan.commands,level===0?[]:[{entity_id:level>0?request.heat:request.vent,value:Math.abs(level)*2}]);
+ }
+ assert.deepEqual(seatSelection(request,state(6,0),-3).commands,[{entity_id:request.heat,value:0},{entity_id:request.vent,value:6}]);
+ assert.deepEqual(seatSelection(request,state(0,6),3).commands,[{entity_id:request.vent,value:0},{entity_id:request.heat,value:6}]);
+ assert.deepEqual(seatSelection(request,state(2,2),0).commands,[{entity_id:request.heat,value:0},{entity_id:request.vent,value:0}]);
+ assert.equal(seatSelection(request,state(2,2),3),null);
+ assert.equal(seatSelection(request,state(0,0),4),null);
+ assert.equal(seatSelection(request,state(0,0),1.5),null);
+ assert.equal(seatSelection(request,{...state(0,0),[request.vent]:num(0,0,6,1)},3),null);
+});
+test('absolute BMW strip uses signed target and keeps unknown feedback distinct',()=>{
+ const s={...fresh,[feedback.target]:num(-2,-3,3,1)};
+ assert.deepEqual(seatSelection(feedback,s,3),{level:3,commands:[{entity_id:feedback.target,value:3}]});
+ assert.equal(seatSelection(feedback,{...s,[feedback.fault]:{state:'on'}},3),null);
+ assert.equal(seatSelection(undefined,s,0),null);
 });
