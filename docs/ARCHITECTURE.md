@@ -64,3 +64,21 @@ Seat popup settings expose `seatIdleTint`, `seatSelectedTint` and `seatBorderMod
 Power brief and cabin climate opt into the common content-popup profile. It defines label/title/value typography, border weight and contrast, radius, highlight/shadow strength and mobile bottom gap separately from floor-plan and seat settings. Rounded corners and safe-area-aware bottom spacing prevent clipped iOS edges; overflow remains scrollable. Nested material texture is half the popup background strength. `detailTextureStrength` defaults to 0.16. `popupClimateIdleTint` and `popupClimateSelectedTint` express available vs selected modes without changing confirmed-state semantics. `popupPowerEnergyLayout` switches Today between plain rows and tiles. All fields inherit from the global theme and accept scoped overrides via existing appearance patch services; no equipment binding or command changes. Seat and preconditioning styling are not opted into this profile in this release.
 
 Power source tiles and climate ambient tiles, setpoint buttons and mode buttons share the popup segment material. `popupAmbientStyle` selects material segments or plain readings; `popupSegmentTextureStrength` scales the inherited detail texture for nested material surfaces, preserving a common visual language. Both are editable without an engine release after installation.
+
+## Shared appearance families (v0.1.22)
+
+Every reusable visual element must join a semantic appearance family rather than define a private material. These roles are composable CSS classes resolved by `appearance.mjs` in each shadow root:
+
+| Family | Shared role | Editable properties |
+|---|---|---|
+| Popup | `lu-dialog[data-popup-profile]` | Existing popup radius, label/title/value sizes, texture, edge, reflection, shadow and safe-area gap |
+| Material segment | `lu-segment` | segmentEdgeWidth, segmentEdgeContrast, segmentRadius, segmentPadding, segmentGap, popupSegmentTextureStrength |
+| Interactive control | `lu-button`, `lu-button-face` | buttonEdgeWidth, buttonEdgeContrast, buttonRadius, buttonMinHeight, buttonTextureStrength, buttonIdleTint, buttonIconScale |
+| Selection | `lu-selectable` and the precondition active face | selectedEdgeWidth, selectedEdgeContrast, buttonSelectedTint for heat/vent and climate mode buttons |
+| Typography | `lu-title`, `lu-label`, `lu-value`, `lu-primary-value` | Existing popup typography, readingScale |
+| Icons | `lu-icon`, `lu-icon-path` | Existing iconScale/iconStroke and buttonIconScale |
+| Status | `lu-status`, pending selectable state | statusTextSize, statusPendingOpacity; existing semantic colors and state rules |
+
+Global values are inherited; card-scoped overrides are exceptional. New group fields are optional; absent values retain existing per-role/context defaults, including the carefully tuned precondition face. Explicit group fields override legacy local styling defaults for that role; clear the group field to restore inheritance/fallback. Preserve specialized spatial hit geometry, seat artwork, controller binding and state acknowledgement. The fixed spatial precondition touch target remains 44px; group minimum height applies to popup controls. The seat popup adopts the common safe-area-aware popup profile. Plain readings and energy rows remain deliberate layout variants rather than fake buttons. No appearance field may infer a selected state, hide a fault or change an equipment command.
+
+Acceptance: a global segment border edit applies to the battery summary, power source tiles, thermostat summary and ambient temperature tiles; a global button edit applies to supported climate and seat buttons and the precondition face where spatial constraints permit. New components must reuse the roles and tokens; justify any special case. Tests verify sparse inheritance, validation, clearing, CSS role assignments and packaging. Native iOS visual verification remains required.
