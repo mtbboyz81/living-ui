@@ -1,5 +1,6 @@
 // Headerless local HA beta panel; maintenance controls are separate from driving UI.
 import { designErrors, VERSION, mergeTheme } from './model.mjs';
+import { themeVars, sharedMaterialCSS, svg } from './appearance.mjs';
 const REFRESH_INTERVAL = 30_000;
 // Read the configured local sensors without sending any equipment commands.
 // Missing, unmetered and zero values are intentionally distinct.
@@ -47,47 +48,47 @@ export class PublishedLivingUI extends HTMLElement {
       button{font:inherit;color:inherit;cursor:pointer;background:transparent;touch-action:manipulation}
       .admin-trigger{border:0;width:44px;height:44px;display:grid;place-items:center;opacity:.38;border-radius:50%;font:24px system-ui}
       .admin-trigger:hover,.admin-trigger:focus-visible{opacity:1;background:#ffffff0d}
-      .admin-sheet{box-sizing:border-box;width:min(100% - 24px,414px);max-width:100%;margin:auto auto 0;border:1px solid #ffffff26;border-radius:24px 24px 0 0;background:#172029;color:#f0f4f7;padding:20px 20px max(20px,env(safe-area-inset-bottom));box-shadow:0 -12px 56px #0007;font:14px system-ui}
-      .admin-sheet::backdrop{background:#020509ad;backdrop-filter:blur(4px)}
+      .admin-sheet{box-sizing:border-box;width:min(calc(100% - 24px),414px);max-width:100%;margin:auto auto 0;padding:var(--lu-padding) var(--lu-padding) max(var(--lu-padding),env(safe-area-inset-bottom));font:14px system-ui}
+      
       .admin-sheet header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px;font-size:19px;font-weight:600}
-      .admin-sheet header button{width:44px;height:44px;border:1px solid #ffffff26;border-radius:50%;font-size:24px}
-      .admin-sheet .action{display:block;width:100%;min-height:48px;border:1px solid #ffffff26;border-radius:12px;text-align:left;padding:10px 14px;margin-top:8px}
-      .admin-status{overflow-wrap:anywhere;line-height:1.45;color:#aebbc7;margin:0 0 12px}
-      @media(min-width:600px){.admin-sheet{margin:auto;border-radius:24px}}
-      .power-sheet{width:min(calc(100% - 16px),460px);max-height:90dvh;overflow:auto;padding:16px 16px max(16px,env(safe-area-inset-bottom));background:radial-gradient(ellipse at 16% 0,#303e4b,transparent 65%),#111820}
-      .power-sheet header{font-size:18px;margin-bottom:8px}.power-sheet header button{width:44px;height:44px;border:0;background:#ffffff08;outline-offset:2px}.power-sheet header button:focus-visible{outline:2px solid #879dad}
+      
+      .admin-sheet .action{display:block;width:100%;min-height:48px;text-align:left;padding:10px var(--lu-padding);margin-top:8px}
+      .admin-status{overflow-wrap:anywhere;line-height:1.45;color:var(--lu-muted);margin:0 0 12px}
+      @media(min-width:600px){.admin-sheet{margin:auto}}
+      .power-sheet{width:min(calc(100% - 16px),460px);max-height:90dvh;overflow:auto;padding:var(--lu-padding) var(--lu-padding) max(var(--lu-padding),env(safe-area-inset-bottom))}
+      .power-sheet header{font-size:18px;margin-bottom:8px}
       .power-sheet .brief-block{margin-top:16px}
-      .power-sheet h3{font-size:12px;font-weight:600;letter-spacing:.045em;color:#aebbc7;margin:0 0 8px}
-      .power-sheet .hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:12px;padding:14px;border:1px solid #75879855;border-radius:17px;background:linear-gradient(155deg,#34414c88,#11161ca0);box-shadow:inset 0 3px 7px #0008,inset 0 -2px 1px #ffffff15}
+      .power-sheet h3{font-size:var(--lu-detail-size);font-weight:600;letter-spacing:.045em;color:var(--lu-muted);margin:0 0 8px}
+      .power-sheet .hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:var(--lu-spacing);padding:var(--lu-padding)}
       .power-sheet .hero-battery{height:102px;display:grid;place-items:center;position:relative}
       .power-sheet .hero:has(.hero-battery):not(:has(.hero-net)),.power-sheet .hero:has(.hero-net):not(:has(.hero-battery)){grid-template-columns:1fr}
       .power-sheet .hero-battery svg{width:100%;height:100%;overflow:visible}
-      .power-sheet .hero-battery .soc{position:absolute;font-size:clamp(22px,7vw,34px);font-weight:600;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+      .power-sheet .hero-battery .soc{position:absolute;font-size:clamp(20px,7vw,calc(var(--lu-font-size) * 1.21));font-weight:600;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
       .power-sheet .hero-net{text-align:center;min-width:0}
-      .power-sheet .hero-net strong{display:block;font-size:clamp(22px,6.7vw,34px);font-weight:560;letter-spacing:-.035em;font-variant-numeric:tabular-nums;white-space:nowrap}
-      .power-sheet .hero-net small,.power-sheet .hero-meta{color:#aebbc7;font-size:12px}
+      .power-sheet .hero-net strong{display:block;font-size:clamp(20px,6.7vw,calc(var(--lu-font-size) * 1.21));font-weight:var(--lu-font-weight);letter-spacing:-.035em;font-variant-numeric:tabular-nums;white-space:nowrap}
+      .power-sheet .hero-net small,.power-sheet .hero-meta{color:var(--lu-muted);font-size:var(--lu-detail-size)}
       .power-sheet .hero-net svg{width:25px;height:25px}
       .power-sheet .hero-meta{grid-column:1/-1;display:flex;justify-content:center;flex-wrap:wrap;gap:4px 10px;padding-top:8px;border-top:1px solid #ffffff15;font-variant-numeric:tabular-nums}
       .power-sheet .source-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(84px,1fr));gap:8px}
-      .power-sheet .source-tile{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0;padding:12px 5px;border-radius:12px;border:1px solid #72879a40;background:linear-gradient(145deg,#29343d,#172029);box-shadow:inset 0 2px 4px #0007,inset 0 -1px 0 #ffffff13}
-      .power-sheet .source-tile svg{width:24px;height:24px;color:var(--tone)}
-      .power-sheet .source-tile strong{font-size:20px;font-weight:570;white-space:nowrap;font-variant-numeric:tabular-nums}
-      .power-sheet .source-tile small{font-size:11px;color:#aebbc7;text-align:center;line-height:1.2}
+      .power-sheet .source-tile{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0;padding:12px 5px;border-radius:var(--lu-control-radius)}
+      .power-sheet .source-tile svg{width:var(--lu-icon-size);height:var(--lu-icon-size);color:var(--tone)}
+      .power-sheet .source-tile strong{font-size:calc(var(--lu-font-size) * .72);font-weight:var(--lu-font-weight);white-space:nowrap;font-variant-numeric:tabular-nums}
+      .power-sheet .source-tile small{font-size:11px;color:var(--lu-muted);text-align:center;line-height:1.2}
       .power-sheet .source-tile[data-inactive=true]{opacity:.65}
       .power-sheet .source-tile[data-estimate=true]{border-style:dashed}
       .power-sheet .brief-energy{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-      .power-sheet .energy-tile{display:flex;gap:8px;align-items:center;padding:10px 8px;background:#ffffff05;border-radius:10px;min-width:0}
-      .power-sheet .energy-tile svg{width:21px;height:21px;flex:none;color:var(--tone,#aebbc7)}
-      .power-sheet .energy-tile small{display:block;color:#aebbc7;font-size:11px;line-height:1.25}
-      .power-sheet .energy-tile strong{display:block;font-size:18px;font-weight:560;white-space:nowrap;font-variant-numeric:tabular-nums}
+      .power-sheet .energy-tile{display:flex;gap:8px;align-items:center;padding:10px 8px;background:color-mix(in srgb,var(--lu-base) 25%,transparent);border-radius:var(--lu-control-radius);min-width:0}
+      .power-sheet .energy-tile svg{width:21px;height:21px;flex:none;color:var(--tone,var(--lu-muted))}
+      .power-sheet .energy-tile small{display:block;color:var(--lu-muted);font-size:11px;line-height:1.25}
+      .power-sheet .energy-tile strong{display:block;font-size:18px;font-weight:var(--lu-font-weight);white-space:nowrap;font-variant-numeric:tabular-nums}
       .power-sheet .condition{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;padding-top:12px;border-top:1px solid #ffffff18}
-      .power-sheet .condition-chip{display:flex;align-items:center;gap:5px;font-size:12px;color:#aebbc7;white-space:nowrap;padding:4px 6px}
-      .power-sheet .condition-chip svg{width:17px;height:17px;color:var(--tone,#aebbc7)}
-      .power-sheet .positive{color:#83c9a3}.power-sheet .warning{color:#e2bd79}
-      .power-sheet .brief-note{font-size:11px;color:#aebbc7;line-height:1.35;margin:6px 2px 0}
-      .power-sheet .brief-alert{display:flex;gap:6px;align-items:center;font-size:12px;color:#e2bd79;margin-top:8px}
+      .power-sheet .condition-chip{display:flex;align-items:center;gap:5px;font-size:var(--lu-detail-size);color:var(--lu-muted);white-space:nowrap;padding:4px 6px}
+      .power-sheet .condition-chip svg{width:17px;height:17px;color:var(--tone,var(--lu-muted))}
+      .power-sheet .positive{color:var(--lu-role-charging)}.power-sheet .warning{color:var(--lu-role-warning)}
+      .power-sheet .brief-note{font-size:11px;color:var(--lu-muted);line-height:1.35;margin:6px 2px 0}
+      .power-sheet .brief-alert{display:flex;gap:6px;align-items:center;font-size:var(--lu-detail-size);color:var(--lu-role-warning);margin-top:8px}
       .power-sheet .brief-alert svg{width:16px;height:16px;flex:none}
-    `;
+    `+sharedMaterialCSS;
     this._page=node('div','page');
     this._grid=node('div','grid');
     this._empty=node('div','empty','Loading Living UI…');this._empty.setAttribute('role','status');
@@ -95,7 +96,7 @@ export class PublishedLivingUI extends HTMLElement {
     const trigger=node('button','admin-trigger','⋯');trigger.type='button';
     trigger.setAttribute('aria-label','Living UI administration');trigger.setAttribute('aria-haspopup','dialog');
     trigger.title='Administration';footer.append(trigger);
-    const sheet=node('dialog','admin-sheet');this._admin=sheet;sheet.setAttribute('aria-label','Living UI administration');
+    const sheet=node('dialog','admin-sheet lu-dialog');this._admin=sheet;sheet.setAttribute('aria-label','Living UI administration');
     const heading=node('header',null,'Administration');
     const close=node('button',null,'×');close.type='button';close.setAttribute('aria-label','Close administration');heading.append(close);
     this._status=node('p','admin-status','Living UI — loading');this._status.setAttribute('role','status');
@@ -105,7 +106,7 @@ export class PublishedLivingUI extends HTMLElement {
     close.onclick=()=>sheet.close();
     sheet.onclick=e=>{const r=sheet.getBoundingClientRect();if(e.target===sheet&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))sheet.close();};
     sheet.append(heading,this._status,refresh,menu);
-    const power=node('dialog','admin-sheet power-sheet');this._power=power;power.setAttribute('aria-label','Power brief');
+    const power=node('dialog','admin-sheet power-sheet lu-dialog');this._power=power;power.setAttribute('aria-label','Power brief');
     const powerHeader=node('header',null,'Power brief');
     const powerClose=node('button',null,'×');powerClose.type='button';powerClose.setAttribute('aria-label','Close power brief');powerClose.onclick=()=>power.close();powerHeader.append(powerClose);
     this._powerBody=node('div');power.append(powerHeader,this._powerBody);
@@ -170,19 +171,14 @@ export class PublishedLivingUI extends HTMLElement {
     const root=this._powerBody;root.replaceChildren();
     const node=(tag,cls,value)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(value!==undefined)e.textContent=value;return e;};
     const fmt=(v,u,p=0)=>v.toFixed(p)+' '+u;
-    const svg=(name)=>{
-      const paths={sun:'M12 2v2m0 16v2M2 12h2m16 0h2M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2 M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0',car:'M3 17v-5l2-6h14l2 6v5H3Zm0-5h18M5 17v3m14-3v3M7 14h1m8 0h1',plug:'M8 3v6m8-6v6M6 9h12v3a6 6 0 0 1-6 6v4m0-4a6 6 0 0 1-6-6V9',up:'M12 20V4m-6 6 6-6 6 6',down:'M12 4v16m-6-6 6 6 6-6',idle:'M5 12h14',thermo:'M10 14V5a2 2 0 0 1 4 0v9a5 5 0 1 1-4 0Z',cells:'M3 7h7v10H3zm11 0h7v10h-7zM5 5h3m8 0h3',check:'m5 12 4 4L19 6',alert:'M12 3 2 21h20L12 3Zm0 6v5m0 3v1',bolt:'m13 2-9 12h7l-1 8 10-13h-7l1-7',calendar:'M4 5h16v15H4zm0 5h16M8 3v4m8-4v4'};
-      const el=document.createElementNS('http://www.w3.org/2000/svg','svg');el.setAttribute('viewBox','0 0 24 24');el.setAttribute('aria-hidden','true');
-      const path=document.createElementNS(el.namespaceURI,'path');path.setAttribute('d',paths[name]);path.setAttribute('stroke','currentColor');path.setAttribute('fill','none');path.setAttribute('stroke-width','1.7');path.setAttribute('stroke-linecap','round');path.setAttribute('stroke-linejoin','round');el.append(path);return el;
-    };
     const block=(label)=>{const b=node('section','brief-block');b.append(node('h3',null,label));root.append(b);return b;};
-    const hero=node('div','hero');
+    const hero=node('div','hero lu-material');
     if(d.soc!==null){
       const gauge=node('div','hero-battery');
       const art=document.createElementNS('http://www.w3.org/2000/svg','svg');art.setAttribute('viewBox','0 0 150 96');art.setAttribute('aria-hidden','true');
       const rect=(x,y,w,h,rx,fill,stroke)=>{const e=document.createElementNS(art.namespaceURI,'rect');for(const [k,v] of Object.entries({x,y,width:w,height:h,rx,fill,stroke:stroke||'none'}))e.setAttribute(k,v);return e;};
-      const tone=d.soc<=10?'#ef8181':d.soc<=20?'#e2bd79':d.net>0?'#83c9a3':'#879dad';
-      art.append(rect(136,34,8,28,3,'#879dad'),rect(4,8,132,80,13,'#11161c','#879dad'),rect(10,14,120,68,9,'#27343f'));
+      const tone=d.soc<=10?'var(--lu-role-critical)':d.soc<=20?'var(--lu-role-warning)':d.net>0?'var(--lu-role-charging)':'var(--lu-role-reserve)';
+      art.append(rect(136,34,8,28,3,'var(--lu-role-reserve)'),rect(4,8,132,80,13,'var(--lu-bg)','var(--lu-role-reserve)'),rect(10,14,120,68,9,'var(--lu-base)'));
       // Segments stay inside the gauge; no opaque fill over the readout.
       for(let i=0;i<10;i++){const fraction=Math.min(1,Math.max(0,d.soc/10-i));if(fraction>0){const segment=rect(12+i*11.6,16,10*fraction,64,2,tone);segment.setAttribute('opacity','.43');art.append(segment);}}
       gauge.append(art,node('strong','soc',Math.round(d.soc)+'%'));hero.append(gauge);
@@ -196,9 +192,9 @@ export class PublishedLivingUI extends HTMLElement {
     if(d.shoreEstimate!==null)sourceTiles.push({key:'shore',value:d.shoreEstimate,estimate:true});
     if(sourceTiles.length){
       const b=block('Power sources'),grid=node('div','source-grid');
-      const specs={solar:['sun','Solar','#d8bb7c'],alternator:['car','Alternator','#879dad'],shore:['plug','Shore','#83c9a3']};
+      const specs={solar:['sun','Solar','var(--lu-role-light)'],alternator:['car','Alternator','var(--lu-role-reserve)'],shore:['plug','Shore','var(--lu-role-charging)']};
       for(const s of sourceTiles){
-        const [icon,label,tone]=specs[s.key],tile=node('div','source-tile');
+        const [icon,label,tone]=specs[s.key],tile=node('div','source-tile lu-material');
         tile.style.setProperty('--tone',tone);tile.dataset.inactive=String(s.value===0);tile.dataset.estimate=String(s.estimate);
         tile.append(svg(icon),node('strong',null,(s.estimate?'~':'')+fmt(s.value,'W')),node('small',null,s.estimate?'Shore / other · est.':label));
         grid.append(tile);
@@ -212,13 +208,13 @@ export class PublishedLivingUI extends HTMLElement {
       const section=block(label),tiles=node('div','brief-energy');
       for(const [name,value,icon,tone] of valid){const tile=node('div','energy-tile'),content=node('div');tile.style.setProperty('--tone',tone);content.append(node('strong',null,fmt(value,'kWh',2)),node('small',null,name));tile.append(svg(icon),content);tiles.append(tile);}section.append(tiles);
     };
-    metrics('Today', [['Charged',d.chargeToday,'up','#83c9a3'],['Discharged',d.dischargeToday,'down','#879dad'],['Solar',d.solarToday,'sun','#d8bb7c'],['Alternator',d.alternatorToday>0?d.alternatorToday:null,'car','#879dad'],['Shore',d.shoreToday,'plug','#83c9a3']]);
-    metrics('Solar outlook',[['Today remaining',d.solarRemaining,'sun','#d8bb7c'],['Tomorrow',d.solarTomorrow,'calendar','#d8bb7c']]);
+    metrics('Today', [['Charged',d.chargeToday,'up','var(--lu-role-charging)'],['Discharged',d.dischargeToday,'down','var(--lu-role-reserve)'],['Solar',d.solarToday,'sun','var(--lu-role-light)'],['Alternator',d.alternatorToday>0?d.alternatorToday:null,'car','var(--lu-role-reserve)'],['Shore',d.shoreToday,'plug','var(--lu-role-charging)']]);
+    metrics('Solar outlook',[['Today remaining',d.solarRemaining,'sun','var(--lu-role-light)'],['Tomorrow',d.solarTomorrow,'calendar','var(--lu-role-light)']]);
     const condition=node('div','condition brief-block');
     const chip=(icon,value,label,tone)=>{const el=node('span','condition-chip');el.title=label;el.setAttribute('aria-label',label+': '+value);if(tone)el.style.setProperty('--tone',tone);el.append(svg(icon),node('span',null,value));condition.append(el);};
-    if(d.temperature!==null)chip('thermo',fmt(d.temperature,d.temperatureUnit??'',1),'Battery temperature');
+    if(d.temperature!==null)chip('thermometer',fmt(d.temperature,d.temperatureUnit??'',1),'Battery temperature');
     if(d.cellDelta!==null)chip('cells',fmt(d.cellDelta,'mV'),'Cell voltage difference');
-    if(d.chargeAllowed==='on')chip('check','Charge OK','Charging permitted','#83c9a3');
+    if(d.chargeAllowed==='on')chip('check','Charge OK','Charging permitted','var(--lu-role-charging)');
     if(condition.childNodes.length)root.append(condition);
     const alert=message=>{const row=node('div','brief-alert');row.append(svg('alert'),node('span',null,message));root.append(row);};
     if(d.chargeAllowed==='off')alert('Charging blocked');
@@ -244,6 +240,9 @@ export class PublishedLivingUI extends HTMLElement {
       this._powerBrief=response.power_brief??null;
       if(this._installed!==response.status.revision){
         const theme=mergeTheme(design.theme);
+        themeVars(this,theme);
+        const powerCard=design.cards.find(c=>c.id===this._powerBrief?.card_id);
+        themeVars(this._power,mergeTheme(design.theme,powerCard?.theme));
         let fitCard=null;
         const children=design.cards.map((c,index)=>{
           const el=document.createElement('living-ui');
