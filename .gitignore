@@ -1,0 +1,4 @@
+design.json.history/
+*.lock
+*.tmp
+.env

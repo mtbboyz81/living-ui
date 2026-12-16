@@ -17,7 +17,7 @@ export class LivingUI extends HTMLElement {
   set states(states){this._states=states||{};this.update();}
   static get version(){return VERSION;}
   getCardSize(){return this._c?.kind==='seats'?12:this._c?.kind==='overlay'?6:1;}
-  getGridOptions(){if(this._c?.kind==='seats')return {columns:12,rows:'auto',min_columns:8};if(this._c?.kind==='climate')return {columns:12,rows:'auto',min_columns:6};return {columns:this._c?.kind==='dot'?2:this._c?.kind==='chip'?6:12,rows:this._c?.kind==='overlay'?6:'auto',min_columns:2};}
+  getGridOptions(){if(this._c?.layout)return {columns:this._c.layout.columns,rows:'auto',min_columns:6};if(this._c?.kind==='seats')return {columns:12,rows:'auto',min_columns:8};if(this._c?.kind==='climate')return {columns:12,rows:'auto',min_columns:6};return {columns:this._c?.kind==='dot'?2:this._c?.kind==='chip'?6:12,rows:this._c?.kind==='overlay'?6:'auto',min_columns:2};}
   static getStubConfig(){return {design:{id:'battery',label:'Battery',kind:'surface',mode:'proportional',fill:{entity:'sensor.house_battery_soc'},value:{entity:'sensor.house_battery_power'},role:'reserve',unit:'W',icon:'battery',tap:{action:'more-info'}}};}
   build(){const c=this._c;const root=this.shadowRoot;root.replaceChildren();const style=node('style');style.textContent=css;root.append(style);themeVars(this,this._t);this.renderCount++;this._hot=[];
     this._seatView=null;
