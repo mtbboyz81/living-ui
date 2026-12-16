@@ -59,7 +59,7 @@ export class LivingUI extends HTMLElement {
 .climate-sheet .set-reading strong{font-size:calc(var(--lu-font-size) * 1.5);font-weight:var(--lu-font-weight);letter-spacing:-.045em;font-variant-numeric:tabular-nums;white-space:nowrap}
 .climate-sheet small{font-size:var(--lu-detail-size);color:var(--lu-muted)}
 .climate-sheet .ambient{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:var(--lu-spacing);margin-top:var(--lu-spacing)}
-.climate-sheet .ambient>div{display:grid;justify-items:center;padding:8px;gap:2px;text-align:center;min-width:0}
+.climate-sheet .ambient>div{display:grid;justify-items:center;align-content:center;padding:12px 5px;gap:4px;text-align:center;min-width:0}
 .climate-sheet .ambient strong{font-size:calc(var(--lu-font-size) * .9);font-weight:var(--lu-font-weight);font-variant-numeric:tabular-nums}
 .climate-sheet [hidden]{display:none!important}
 .climate-sheet .mode-strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--lu-spacing);margin-top:var(--lu-spacing)}
@@ -75,12 +75,12 @@ export class LivingUI extends HTMLElement {
     const heading=node('header',null,'Cabin climate'),close=node('button','lu-close');close.type='button';close.setAttribute('aria-label','Close climate');close.append(svg('close'));close.onclick=()=>sheet.close();heading.append(close);
     const thermostat=node('div','thermostat lu-material'),set=node('div','set-reading');
     this._sheetTarget=node('strong');set.append(this._sheetTarget,node('small',null,'Set temperature'));
-    const tempButton=(dir)=>{const b=node('button','lu-material');b.type='button';b.append(svg(dir<0?'down':'up'));b.setAttribute('aria-label',dir<0?'Decrease set temperature':'Increase set temperature');b.onclick=()=>this.adjustClimate(dir);return b;};
+    const tempButton=(dir)=>{const b=node('button','popup-segment lu-material');b.type='button';b.append(svg(dir<0?'down':'up'));b.setAttribute('aria-label',dir<0?'Decrease set temperature':'Increase set temperature');b.onclick=()=>this.adjustClimate(dir);return b;};
     this._sheetDown=tempButton(-1);this._sheetUp=tempButton(1);thermostat.append(this._sheetDown,set,this._sheetUp);
-    const ambient=node('div','ambient'),inside=node('div'),outside=node('div');this._sheetInside=node('strong');this._sheetOutside=node('strong');this._sheetOutsideTile=outside;this._sheetInsideTile=inside;inside.append(this._sheetInside,node('small',null,'Inside'));outside.append(this._sheetOutside,node('small',null,'Outside'),node('small','weather-source','Home weather'));ambient.append(inside,outside);
+    const ambient=node('div','ambient'),inside=node('div','popup-segment lu-material'),outside=node('div','popup-segment lu-material');for(const tile of [inside,outside])tile.dataset.surface=this._t.popupAmbientStyle==='plain'?'plain':'material';this._sheetInside=node('strong');this._sheetOutside=node('strong');this._sheetOutsideTile=outside;this._sheetInsideTile=inside;inside.append(this._sheetInside,node('small',null,'Inside'));outside.append(this._sheetOutside,node('small',null,'Outside'),node('small','weather-source','Home weather'));ambient.append(inside,outside);
     const strip=node('div','mode-strip');this._modeButtons=new Map();
     for(const [mode,label,icon,role] of [['heat','Heat','flame','heating'],['cool','Cool','snow','cooling'],['off','Off','power','muted']]){
-      const b=node('button','lu-material');b.type='button';b.style.setProperty('--mode-tone','var(--lu-role-'+role+')');b.append(svg(icon),node('span',null,label));b.setAttribute('aria-pressed','false');b.onclick=()=>this.requestClimateMode(mode);strip.append(b);this._modeButtons.set(mode,b);
+      const b=node('button','popup-segment lu-material');b.type='button';b.style.setProperty('--mode-tone','var(--lu-role-'+role+')');b.append(svg(icon),node('span',null,label));b.setAttribute('aria-pressed','false');b.onclick=()=>this.requestClimateMode(mode);strip.append(b);this._modeButtons.set(mode,b);
     }
     this._climateNotice=node('p','climate-notice');this._climateNotice.setAttribute('role','status');sheet.append(heading,thermostat,ambient,strip,this._climateNotice);
     sheet.onclick=e=>{const r=sheet.getBoundingClientRect();if(e.target===sheet&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))sheet.close();};
