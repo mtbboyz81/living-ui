@@ -72,3 +72,17 @@ test('concurrent writes enforce the storage compare-and-swap',async()=>{
   assert.equal(outcomes.filter(x=>x.status==='fulfilled').length,1);
   assert.equal(outcomes.filter(x=>x.status==='rejected').length,1);
 });
+
+test('scoped appearance edits need no engine release and do not mutate bindings',async()=>{
+ const {service}=fixture();const initial=await service.call('read_design');const id=initial.design.cards[0].id;
+ const next=await service.call('patch_appearance',{revision:initial.revision,card_id:id,patch:{detailTextureStrength:.18,iconScale:1.15}});
+ assert.equal(next.design.cards[0].theme.detailTextureStrength,.18);
+ assert.deepEqual(next.design.theme,initial.design.theme);
+ assert.deepEqual(next.design.cards.slice(1),initial.design.cards.slice(1));
+ const {theme:oldTheme,...before}=initial.design.cards[0];const {theme:newTheme,...after}=next.design.cards[0];assert.deepEqual(after,before);
+ const cleared=await service.call('patch_appearance',{revision:next.revision,card_id:id,patch:{},clear:['detailTextureStrength']});
+ assert.equal(cleared.design.cards[0].theme.detailTextureStrength,undefined);
+ await assert.rejects(service.call('patch_appearance',{revision:initial.revision,patch:{preconditionWidth:20}}),/Revision conflict/);
+ await assert.rejects(service.call('patch_appearance',{revision:cleared.revision,card_id:id,patch:{climateEntity:'climate.invalid'}}));
+ assert.deepEqual(await service.call('read_design'),cleared);
+});
