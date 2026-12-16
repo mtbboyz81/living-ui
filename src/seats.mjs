@@ -73,30 +73,31 @@ const seatPanelStyles = `
 
 @media(min-width:600px){.seat-sheet{margin:auto}}
 .seat-sheet header{display:flex;align-items:center;justify-content:space-between;font-size:23px;font-weight:590}
-.seat-sheet small{color:var(--lu-muted);font-size:11px;letter-spacing:1.8px;text-transform:uppercase;display:block;margin-bottom:4px}
+.seat-sheet small{color:var(--lu-muted);font-size:var(--lu-popup-label-size);letter-spacing:1.8px;text-transform:uppercase;display:block;margin-bottom:4px}
 .seat-sheet button{cursor:pointer}
 .seat-info{display:flex;align-items:center;gap:7%;padding-block:18px}
 .seat-info img{width:43%;height:clamp(125px,24svh,206px);object-fit:contain;filter:drop-shadow(2px 10px 7px #0009)}
 .seat-sheet[data-mode=heat] .seat-info img{filter:hue-rotate(var(--lu-heat-art-hue)) drop-shadow(2px 10px 7px #0009)}
 .seat-sheet[data-mode=vent] .seat-info img{filter:hue-rotate(var(--lu-vent-art-hue)) drop-shadow(2px 10px 7px #0009)}
 .seat-info b{font-size:19px;font-weight:570}
-.seat-info p,.seat-sheet footer{color:var(--lu-muted);font-size:14px;margin:5px 0 0;line-height:1.4}
+.seat-info p,.seat-sheet footer{color:var(--lu-muted);font-size:var(--lu-popup-label-size);margin:5px 0 0;line-height:1.4}
 .seat-sheet footer{padding-top:12px;border-top:1px solid #ffffff22}
 .seat-level{display:flex;gap:9px;align-items:center;margin-bottom:10px}
 .seat-level svg{width:32px;fill:currentColor}
 .seat-level[data-mode=heat]{color:var(--heat)}
 .seat-level[data-mode=vent]{color:var(--vent)}
 .seat-level:empty{display:none}
-.seat-controls{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin:12px 0 4px}
+.seat-controls{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:var(--lu-segment-gap,4px);margin:12px 0 4px}
 .seat-controls[hidden]{display:none}
-.seat-controls button{position:relative;width:100%;min-width:0;height:54px;border-radius:var(--lu-control-radius);display:flex;justify-content:center;align-items:center;gap:2px;font-size:var(--lu-detail-size);font-weight:var(--lu-font-weight);padding:0}
-.seat-controls button[data-side=vent]{color:var(--vent);--lu-base:color-mix(in srgb,var(--vent) var(--lu-seat-idle-tint),var(--lu-shell))}
-.seat-controls button[data-side=heat]{color:var(--heat);--lu-base:color-mix(in srgb,var(--heat) var(--lu-seat-idle-tint),var(--lu-shell))}
+.seat-controls button{position:relative;width:100%;min-width:0;height:max(54px,var(--lu-button-min-height,44px));border-radius:var(--lu-button-radius,var(--lu-control-radius));display:flex;justify-content:center;align-items:center;gap:2px;font-size:var(--lu-detail-size);font-weight:var(--lu-font-weight);padding:0}
+.seat-controls button[data-side=vent]{color:var(--vent);--lu-selection-tone:var(--vent)}
+.seat-controls button[data-side=heat]{color:var(--heat);--lu-selection-tone:var(--heat)}
 .seat-sheet[data-border-mode=all] .seat-controls button:is([data-side=heat],[data-side=vent]){--lu-material-edge:currentColor}
-.seat-controls button[aria-pressed=true]{border-color:currentColor;background:linear-gradient(180deg,var(--lu-highlight),transparent 45%),color-mix(in srgb,currentColor var(--lu-seat-selected-tint),var(--lu-shell))}
-.seat-controls button[data-pending=true]{outline:1px dashed currentColor;outline-offset:-4px}
+.seat-controls button{--lu-local-idle-tint:var(--lu-seat-idle-tint);--lu-local-selected-tint:var(--lu-seat-selected-tint)}
+.seat-controls button[aria-pressed=true]{background:linear-gradient(180deg,var(--lu-highlight),transparent 45%),color-mix(in srgb,currentColor var(--lu-button-selected-tint,var(--lu-seat-selected-tint)),var(--lu-shell))}
+
 .seat-controls button:disabled{opacity:.38;cursor:default}
-.seat-controls button[aria-pressed=true]:disabled,.seat-controls button[data-pending=true]:disabled{opacity:1}
+.seat-controls button[aria-pressed=true]:disabled{opacity:1}
 .seat-controls .strip-bars{display:flex;align-items:flex-end;gap:2px;height:25px}
 .seat-controls .strip-bars i{display:block;width:4px;border-radius:1.5px;background:currentColor}
 .seat-sheet[data-simple=true] header{justify-content:flex-end;position:absolute;top:10px;right:10px;z-index:2}
@@ -106,7 +107,7 @@ const seatPanelStyles = `
 .seat-sheet[data-simple=true] footer[hidden]{display:none}
 .seat-sheet[data-simple=true]:is([data-feedback=unavailable],[data-feedback=pending],[data-feedback=fault],[data-feedback=conflict]) .seat-info img{opacity:.5}
 .seat-sheet[data-simple=true]{box-sizing:border-box;width:min(calc(100% - 12px),414px);padding-inline:10px;max-height:90dvh;overflow:auto}
-.seat-command-status{font-size:12px;color:var(--lu-muted);margin:0 0 12px;line-height:1.35}
+.seat-command-status{color:var(--lu-muted);margin:0 0 12px;line-height:1.35}
 .seat-command-status:empty{display:none}
 `;
 const readingText = v => v===null ? 'Unavailable' : v===0 ? 'Off' : label(v)+' · '+Math.abs(v)+' of 3';
@@ -160,17 +161,17 @@ export function createSeatView(root,config,theme,node,sendIntent,sendPreconditio
 .spatial-control[data-placement=floor] .precondition-face:has(.precondition-time:not(:empty)){gap:1px}
 .spatial-control[data-placement=floor] .precondition-face:has(.precondition-time:not(:empty)) svg{width:min(15px,var(--lu-precondition-icon-max));height:min(15px,var(--lu-precondition-icon-max))}
 .precondition-control[hidden]{display:none}
-.precondition-control .precondition-face{width:100%;height:clamp(29px,var(--lu-precondition-height),40px);display:flex;align-items:center;justify-content:center;gap:3px;border-radius:calc(var(--lu-radius)*.5);--lu-material-edge:var(--lu-muted);color:inherit}
+.precondition-control .precondition-face{width:100%;height:clamp(29px,var(--lu-precondition-height),40px);display:flex;align-items:center;justify-content:center;gap:3px;border-radius:var(--lu-button-radius,calc(var(--lu-radius)*.5));--lu-material-edge:var(--lu-muted);color:inherit}
 .precondition-control svg{width:clamp(var(--lu-precondition-icon-min),var(--lu-precondition-icon-size),var(--lu-precondition-icon-max));height:clamp(var(--lu-precondition-icon-min),var(--lu-precondition-icon-size),var(--lu-precondition-icon-max));flex:none}
 .precondition-control[data-mode=idle]:not(:disabled){color:color-mix(in srgb,var(--lu-text) var(--lu-precondition-idle-contrast),var(--lu-muted))}
-.precondition-control[data-mode=idle]:not(:disabled) .precondition-face{border-color:color-mix(in srgb,var(--lu-text) var(--lu-precondition-edge-contrast),var(--lu-role-reserve));--lu-base:color-mix(in srgb,var(--lu-role-reserve) var(--lu-precondition-face-lift),var(--lu-shell))}
+.precondition-control[data-mode=idle]:not(:disabled) .precondition-face{border-color:color-mix(in srgb,var(--lu-text) var(--lu-button-edge-contrast,var(--lu-precondition-edge-contrast)),var(--lu-role-reserve));--lu-base:color-mix(in srgb,var(--lu-role-reserve) var(--lu-precondition-face-lift),var(--lu-shell))}
 .precondition-control[data-mode=idle]:not(:disabled) svg{stroke-width:var(--lu-precondition-idle-stroke)}
 .precondition-control[data-mode=idle]:not(:disabled) svg path{stroke-width:var(--lu-precondition-idle-stroke)}
 .precondition-control .precondition-time{font-size:clamp(9px,3cqw,11px);font-variant-numeric:tabular-nums;white-space:nowrap}
 .precondition-control .precondition-time:empty{display:none}
 .precondition-control[data-mode=heat]{color:var(--lu-role-heating)}
 .precondition-control[data-mode=cool]{color:var(--lu-role-cooling)}
-.precondition-control:is([data-mode=heat],[data-mode=cool]) .precondition-face{--lu-material-edge:currentColor;border-color:currentColor;box-shadow:var(--lu-inset),0 0 12px color-mix(in srgb,currentColor 30%,transparent)}
+.precondition-control:is([data-mode=heat],[data-mode=cool]) .precondition-face{--lu-edge-width:var(--lu-selected-edge-width,var(--lu-button-edge-width,var(--lu-base-edge-width)));--lu-material-edge:currentColor;border-color:color-mix(in srgb,currentColor var(--lu-selected-edge-contrast,100%),transparent);box-shadow:var(--lu-inset),0 0 12px color-mix(in srgb,currentColor 30%,transparent)}
 .precondition-control[data-pending=true] .precondition-face{border-style:dashed}
 .precondition-control:disabled{cursor:default}
 .precondition-control:disabled[data-mode=idle]{opacity:.5}
@@ -208,7 +209,7 @@ export function createSeatView(root,config,theme,node,sendIntent,sendPreconditio
   }
   if(sendPrecondition){
     prepButton=node('button','precondition-control');prepButton.type='button';prepButton.hidden=true;
-    const face=node('span','precondition-face lu-material');prepIcon=node('span');prepTime=node('span','precondition-time');
+    const face=node('span','precondition-face lu-material lu-button-face');prepIcon=node('span');prepTime=node('span','precondition-time');
     face.append(prepIcon,prepTime);prepButton.append(face);spatial.mount(theme.preconditionSlot,prepButton);
     prepButton.onclick=async()=>{
       const d=preconditionState(prepLatest);
@@ -220,9 +221,10 @@ export function createSeatView(root,config,theme,node,sendIntent,sendPreconditio
     };
   }
   const sheet = node('dialog','seat-sheet lu-dialog');
+  sheet.setAttribute('data-popup-profile','');sheet.setAttribute('data-content-focus','');
   sheet.setAttribute('aria-labelledby','seat-name');
   sheet.innerHTML = `<header><div><small></small><span id="seat-name"></span></div><button class="lu-close" type="button" aria-label="Close"></button></header>
-    <div class="seat-info"><img alt=""><div aria-live="polite"><div class="seat-level"></div><b></b><p></p></div></div><div class="seat-controls" role="group" aria-label="Seat comfort" hidden></div><p class="seat-command-status" role="status"></p><footer></footer>`;
+    <div class="seat-info"><img alt=""><div aria-live="polite"><div class="seat-level"></div><b></b><p></p></div></div><div class="seat-controls" role="group" aria-label="Seat comfort" hidden></div><p class="seat-command-status lu-status" role="status"></p><footer></footer>`;
   root.append(style,title,floor,tray,sheet);spatial.layout();
   let selected, latestStates={}, disposed=false;
   const find = selector => sheet.querySelector(selector);
@@ -234,7 +236,7 @@ export function createSeatView(root,config,theme,node,sendIntent,sendPreconditio
   };
   const strip=find('.seat-controls');
   for(let level=-3;level<=3;level++){
-    const button=node('button','lu-material');button.type='button';button.dataset.level=String(level);
+    const button=node('button','lu-button lu-selectable lu-material');button.type='button';if(level!==0)button.dataset.tone=mode(level);button.dataset.level=String(level);
     button.dataset.side=mode(level);
     button.setAttribute('aria-label',readingText(level));
     button.setAttribute('aria-pressed','false');

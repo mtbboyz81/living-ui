@@ -71,3 +71,6 @@ Power and climate popups have safe-area-aware rounded lower corners, quieter tex
 
 ## Shared popup segments (0.1.21)
 Inside/outside climate readings now use the same material segments as power sources. `popupAmbientStyle` (`segments` or `plain`) and `popupSegmentTextureStrength` (0–1, default 0.5) support future live refinements. Existing power styling and control behavior are preserved.
+
+## Shared appearance families (0.1.22)
+Power, climate and seat popups use shared popup, segment, button, selected-state, typography, icon and status roles. Appearance patches can set global fields such as `segmentEdgeWidth`, `buttonEdgeWidth`, `buttonRadius`, `selectedEdgeWidth`, `buttonIdleTint`, `buttonSelectedTint`, `readingScale` and `statusTextSize`; scope to a card only when intentional. Absent fields retain previous context defaults; clear an override to inherit. The seat popup joins the common safe-area profile. Precondition geometry and existing device bindings remain unchanged. See ARCHITECTURE.md for the complete contract.

@@ -347,6 +347,96 @@
           "type": "number",
           "minimum": 0,
           "maximum": 1
+        },
+        "segmentEdgeWidth": {
+          "type": "number",
+          "minimum": 0.5,
+          "maximum": 3
+        },
+        "segmentEdgeContrast": {
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 0.8
+        },
+        "segmentRadius": {
+          "type": "number",
+          "minimum": 4,
+          "maximum": 32
+        },
+        "segmentPadding": {
+          "type": "number",
+          "minimum": 6,
+          "maximum": 24
+        },
+        "segmentGap": {
+          "type": "number",
+          "minimum": 4,
+          "maximum": 20
+        },
+        "buttonEdgeWidth": {
+          "type": "number",
+          "minimum": 0.5,
+          "maximum": 3
+        },
+        "buttonEdgeContrast": {
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 0.8
+        },
+        "buttonRadius": {
+          "type": "number",
+          "minimum": 4,
+          "maximum": 24
+        },
+        "buttonMinHeight": {
+          "type": "number",
+          "minimum": 44,
+          "maximum": 68
+        },
+        "buttonTextureStrength": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "buttonIdleTint": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 0.5
+        },
+        "buttonSelectedTint": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 0.65
+        },
+        "selectedEdgeWidth": {
+          "type": "number",
+          "minimum": 0.5,
+          "maximum": 4
+        },
+        "selectedEdgeContrast": {
+          "type": "number",
+          "minimum": 0.3,
+          "maximum": 1
+        },
+        "buttonIconScale": {
+          "type": "number",
+          "minimum": 0.75,
+          "maximum": 1.5
+        },
+        "statusTextSize": {
+          "type": "number",
+          "minimum": 12,
+          "maximum": 20
+        },
+        "statusPendingOpacity": {
+          "type": "number",
+          "minimum": 0.35,
+          "maximum": 1
+        },
+        "readingScale": {
+          "type": "number",
+          "minimum": 0.85,
+          "maximum": 1.2
         }
       },
       "required": [],
@@ -1183,6 +1273,96 @@
                 "type": "number",
                 "minimum": 0,
                 "maximum": 1
+              },
+              "segmentEdgeWidth": {
+                "type": "number",
+                "minimum": 0.5,
+                "maximum": 3
+              },
+              "segmentEdgeContrast": {
+                "type": "number",
+                "minimum": 0.1,
+                "maximum": 0.8
+              },
+              "segmentRadius": {
+                "type": "number",
+                "minimum": 4,
+                "maximum": 32
+              },
+              "segmentPadding": {
+                "type": "number",
+                "minimum": 6,
+                "maximum": 24
+              },
+              "segmentGap": {
+                "type": "number",
+                "minimum": 4,
+                "maximum": 20
+              },
+              "buttonEdgeWidth": {
+                "type": "number",
+                "minimum": 0.5,
+                "maximum": 3
+              },
+              "buttonEdgeContrast": {
+                "type": "number",
+                "minimum": 0.1,
+                "maximum": 0.8
+              },
+              "buttonRadius": {
+                "type": "number",
+                "minimum": 4,
+                "maximum": 24
+              },
+              "buttonMinHeight": {
+                "type": "number",
+                "minimum": 44,
+                "maximum": 68
+              },
+              "buttonTextureStrength": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "buttonIdleTint": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 0.5
+              },
+              "buttonSelectedTint": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 0.65
+              },
+              "selectedEdgeWidth": {
+                "type": "number",
+                "minimum": 0.5,
+                "maximum": 4
+              },
+              "selectedEdgeContrast": {
+                "type": "number",
+                "minimum": 0.3,
+                "maximum": 1
+              },
+              "buttonIconScale": {
+                "type": "number",
+                "minimum": 0.75,
+                "maximum": 1.5
+              },
+              "statusTextSize": {
+                "type": "number",
+                "minimum": 12,
+                "maximum": 20
+              },
+              "statusPendingOpacity": {
+                "type": "number",
+                "minimum": 0.35,
+                "maximum": 1
+              },
+              "readingScale": {
+                "type": "number",
+                "minimum": 0.85,
+                "maximum": 1.2
               }
             },
             "required": [],
