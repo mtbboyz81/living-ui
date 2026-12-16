@@ -68,3 +68,6 @@ Seat heat/vent options have neutral borders except the selected setting, and sli
 
 ## Shared content popup profile (0.1.20)
 Power and climate popups have safe-area-aware rounded lower corners, quieter textures and reflections, lighter borders and larger labels. Battery metadata is labeled, daily energy uses rows, climate modes retain warm/cool tint with a selected border. Editable parameters: `detailTextureStrength`, `popupLabelSize`, `popupTitleSize`, `popupValueSize`, `popupEdgeWidth`, `popupEdgeContrast`, `popupRadius`, `popupHighlightStrength`, `popupShadowStrength`, `popupBottomGap`, `popupClimateIdleTint`, `popupClimateSelectedTint`, `popupPowerEnergyLayout`. Use scoped appearance revisions for subsequent tuning. No live equipment or seat/preconditioning changes.
+
+## Shared popup segments (0.1.21)
+Inside/outside climate readings now use the same material segments as power sources. `popupAmbientStyle` (`segments` or `plain`) and `popupSegmentTextureStrength` (0–1, default 0.5) support future live refinements. Existing power styling and control behavior are preserved.
