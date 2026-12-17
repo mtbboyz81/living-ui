@@ -20,13 +20,20 @@ try{
   const states=demoStates('idle');states['sensor.house_battery_soc'].attributes.unit_of_measurement='%';states['sensor.house_battery_power'].attributes.unit_of_measurement='W';
   states['climate.cabin'].attributes.hvac_modes=['off','heat','cool'];states['climate.cabin'].attributes.state_fresh=true;
   let response={status:{revision:'original-revision',previous_source_revision:null},release:{design,renderer_version:VERSION},power_brief:{card_id:'battery',bindings:{soc:'sensor.house_battery_soc',net:'sensor.house_battery_power'}}};
-  let previous=null;window.requests=[];
+  let previous=null;let desktop={revision:'empty',current:null,previous:null,can_restore:false};window.requests=[];
   const clone=x=>structuredClone(x);
   const panel=document.createElement('living-ui-developer-panel');document.body.append(panel);
   panel.hass={states,callService:async()=>{throw Error('Real HA equipment action attempted');},callWS:async msg=>{
     window.requests.push(clone(msg));
-    if(msg.type==='living_ui_publish/get_beta')return clone(response);
+    if(msg.type==='living_ui_publish/get_beta')return clone({...response,desktop});
     if(msg.type!=='call_service'||msg.domain!=='living_ui_publish')throw Error('Unexpected request');
+    if(['save_desktop_profile','rollback_desktop_profile'].includes(msg.service)){
+      if(msg.service_data.expected_revision!==desktop.revision)throw Error('Desktop revision conflict');
+      const before=desktop.current;
+      const next=msg.service==='save_desktop_profile'?JSON.parse(msg.service_data.profile_json):desktop.previous;
+      desktop={revision:msg.service==='save_desktop_profile'?'desktop-saved':'desktop-restored',current:next,previous:before,can_restore:true};
+      return {response:clone(desktop)};
+    }
     if(msg.service_data.expected_revision!==response.status.revision)throw Error('Revision conflict');
     const old=clone(response);
     if(msg.service==='patch_beta_appearance'){
@@ -65,5 +72,33 @@ try{
  await page.getByRole('combobox',{name:'Preview scenario'}).selectOption('low');
  await page.waitForFunction(()=>window.consolePanel._previewTransport.states['sensor.house_battery_soc'].state==='15');
  assert.equal(await page.evaluate(()=>window.requests.filter(r=>r.type==='call_service').length),2);
- console.log('Developer Console: packaged desktop UI, diagnostics filter, guarded preview, apply/rollback readback and scenario simulation passed.');
+
+ await page.getByRole('button',{name:'Desktop layout',exact:true}).click();
+ await page.waitForFunction(()=>window.consolePanel._desktopEditor);
+ const initial=await page.evaluate(()=>JSON.stringify(window.consolePanel._desktopProfile));
+ const mobileBefore=await page.evaluate(()=>JSON.stringify(window.consolePanel._design));
+ await page.getByRole('combobox',{name:'Desktop appearance scope'}).selectOption('card');
+ await page.getByRole('textbox',{name:'Desktop card label',exact:true}).fill('Desktop test battery');
+ await page.getByRole('textbox',{name:'Desktop card label',exact:true}).dispatchEvent('change');
+ await page.getByRole('combobox',{name:'Desktop card width'}).selectOption('8');
+ await page.getByRole('button',{name:'Move Desktop test battery later',exact:true}).click();
+ await page.getByRole('combobox',{name:'Desktop appearance scope'}).selectOption('desktop');
+ const desktopRadius=page.getByRole('spinbutton',{name:'Desktop Radius',exact:true});await desktopRadius.fill('25');await desktopRadius.dispatchEvent('change');
+ await page.getByRole('textbox',{name:'Read-only entity ID'}).fill('sensor.house_battery_soc');
+ await page.getByRole('button',{name:'Add entity card',exact:true}).click();
+ await page.getByRole('button',{name:'Save desktop layout',exact:true}).click();
+ await page.waitForFunction(()=>window.consolePanel._desktopState.revision==='desktop-saved');
+ const saved=await page.evaluate(()=>window.consolePanel._desktopProfile);
+ assert.equal(saved.design.theme.radius,25);assert.equal(saved.design.cards[1].label,'Desktop test battery');assert.equal(saved.spans[saved.design.cards[1].id],8);
+ assert.equal(await page.evaluate(()=>JSON.stringify(window.consolePanel._design)),mobileBefore);
+ await page.getByRole('button',{name:'Vehicle overview',exact:true}).click();
+ await page.waitForFunction(()=>window.consolePanel._desktopCards?.some(c=>c._c.label==='Desktop test battery'));
+ await page.getByRole('button',{name:'Edit desktop layout',exact:true}).click();
+ await page.getByRole('button',{name:'Restore desktop revision',exact:true}).click();
+ await page.waitForFunction(()=>window.consolePanel._desktopState.revision==='desktop-restored');
+ assert.equal(await page.evaluate(()=>JSON.stringify(window.consolePanel._desktopProfile)),initial);
+ assert.equal(await page.evaluate(()=>JSON.stringify(window.consolePanel._design)),mobileBefore);
+ assert.equal(await page.evaluate(()=>window.requests.filter(r=>r.type==='call_service').length),4);
+ console.log('Desktop layout editing, independent theme, add/reorder/resize, persisted save/restore and mobile isolation passed.');
+
 }finally{await browser?.close();await new Promise(r=>server.close(r));}
