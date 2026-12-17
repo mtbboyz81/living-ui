@@ -129,7 +129,7 @@ def patch_beta_appearance(state, expected, raw, schema):
             for control_id, fields in value.items():
                 controls[control_id] = {**controls.get(control_id, {}), **fields}
         else:
-            theme[key] = {**theme.get(key, {}), **value} if key == "palette" else value
+            theme[key] = {**theme.get(key, {}), **value} if key in ("palette", "consoleLayout") else value
     # Validate the complete document, not just the edited fields.
     validated = parse_release(json.dumps(release, allow_nan=False), schema)
     if validated == state["current"]:
