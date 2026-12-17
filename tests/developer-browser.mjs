@@ -82,6 +82,7 @@ try{
   const {demoDesign,demoStates,VERSION}=await import('/panel.js');
   const requests=[],panel=document.createElement('living-ui-beta-panel');
   const design=structuredClone(demoDesign);
+  design.cards.push({id:'seat-climate',label:'Cabin',kind:'seats',seats:{driver:{heat:'sensor.demo_heat',vent:'sensor.demo_vent',source:'request'}}});
   const response={status:{revision:'mobile-test',renderer_version:VERSION},release:{renderer_version:VERSION,design},power_brief:null};
   let preference={other:'preserved'};
   const callWS=async msg=>{
