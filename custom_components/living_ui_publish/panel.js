@@ -1132,7 +1132,7 @@ if(!customElements.get('living-ui-beta-panel'))customElements.define('living-ui-
 // document is still the source for mobile cards and the shared vehicle theme.
 export const interfaceProfiles=Object.freeze({
  mobile:Object.freeze({id:'mobile',label:'Mobile Dashboard',viewport:390,composition:'published-cards'}),
- developer:Object.freeze({id:'developer',label:'Developer Console',viewport:1280,composition:'workspaces',workspaces:Object.freeze(['overview','design','diagnostics'])})
+ developer:Object.freeze({id:'developer',label:'Developer Console',viewport:1280,composition:'workspaces',workspaces:Object.freeze(['overview','desktop','design','diagnostics'])})
 });
 export function resolveInterfaceProfile(design,id,themeOverride={}){
  const profile=Object.hasOwn(interfaceProfiles,id)?interfaceProfiles[id]:null;if(!profile)throw Error('Unknown interface profile');
@@ -1198,6 +1198,160 @@ export function previewStates(design,bindings,live,scene){
 }
 
 
+export const desktopWidths=Object.freeze([3,4,6,8,12]);
+export function desktopProfileErrors(profile){
+ if(!profile||typeof profile!=='object'||Array.isArray(profile)||Object.keys(profile).sort().join(',')!=='design,spans')return ['Invalid desktop profile'];
+ const errors=designErrors(profile.design);if(errors.length)return errors;
+ const cards=profile.design.cards,spans=profile.spans;
+ if(!spans||typeof spans!=='object'||Array.isArray(spans)||Object.keys(spans).length!==cards.length||cards.some(c=>!Object.hasOwn(spans,c.id)||!desktopWidths.includes(spans[c.id])))errors.push('Every desktop card needs a supported width');
+ for(const c of cards){
+  if(c.tap?.action&&c.tap.action!=='none'||c.hotspots?.some(h=>h.tap?.action&&h.tap.action!=='none'))errors.push('Desktop cards cannot define actions');
+  if(c.kind==='overlay'&&c.artwork!=='builtin:van')errors.push('Only built-in artwork supported');
+ }
+ return errors;
+}
+export function desktopCardCopy(card,id=card.id){
+ const copy=structuredClone(card);copy.id=id;delete copy.tap;
+ for(const h of copy.hotspots??[])delete h.tap;
+ delete copy.layout;return copy;
+}
+export function initialDesktopProfile(mobile,bindings={}){
+ const cards=mobile.cards.map(c=>desktopCardCopy(c));
+ const spans=Object.fromEntries(cards.map(c=>[c.id,c.kind==='seats'||c.kind==='overlay'?8:4]));
+ for(const [key,label,unit,precision] of [['soc','Battery reserve','%',0],['energy','Remaining energy','kWh',2],['net','Net battery power','W',0],['solar','Solar input','W',0],['alternator','Alternator input','W',0],['engine','Engine evidence','',0],['health','Battery telemetry','',0]]){
+  if(!bindings?.[key]||cards.length>=40||cards.some(c=>c.value?.entity===bindings[key]))continue;
+  let id='desktop-'+key;while(cards.some(c=>c.id===id))id+='-copy';
+  cards.push({id,label,kind:'surface',mode:'scalar',value:{entity:bindings[key]},unit,precision,showLabel:true});spans[id]=4;
+ }
+ return {design:{schemaVersion:1,theme:{},cards},spans};
+}
+export function resolveDesktopProfile(mobile,profile){
+ const errors=desktopProfileErrors(profile);if(errors.length)throw Error(errors.join('; '));
+ return {theme:mergeTheme(mobile.theme,profile.design.theme),cards:structuredClone(profile.design.cards),spans:{...profile.spans}};
+}
+
+
+const desktopNode=(tag,cls,label)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(label!==undefined)el.textContent=label;return el;};
+const desktopLabel=k=>k.replace(/([a-z])([A-Z])/g,'$1 $2').replace(/^./,s=>s.toUpperCase());
+const desktopButton=(label,fn)=>{const b=desktopNode('button','action lu-material',label);b.type='button';b.onclick=fn;return b;};
+export const desktopWorkspaceCSS=`
+.desktop-cards{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:var(--lu-spacing);align-items:start;min-width:0}
+.desktop-cards>living-ui-beta-card{min-width:0;width:100%;max-width:none;margin:0;grid-column:span var(--desktop-span,4)}
+.desktop-layout-editor{display:grid;grid-template-columns:minmax(0,1fr) minmax(270px,330px);gap:var(--lu-spacing);align-items:start}
+.desktop-edit-column{display:grid;gap:12px;min-width:0}.desktop-editor-panel{display:grid;gap:10px;padding:var(--lu-padding);min-width:0}
+.desktop-card-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.desktop-card-row button:first-child{flex:1;text-align:left}.desktop-card-row button[aria-pressed=true]{border-color:var(--lu-role-active)}
+.desktop-editor-panel input,.desktop-editor-panel select,.desktop-editor-panel textarea{max-width:100%;min-width:0}
+.desktop-editor-panel textarea{width:100%;min-height:140px;font:12px ui-monospace,monospace;background:var(--lu-shell);color:var(--lu-text);border:1px solid var(--lu-role-reserve);border-radius:7px;padding:8px;resize:vertical}
+.desktop-editor-panel .fields{max-height:340px}
+.desktop-editor-panel label{display:grid;gap:4px}.desktop-editor-panel .field label{display:block}
+.desktop-canvas{min-width:0;border:1px solid var(--lu-role-reserve);border-radius:var(--lu-radius);padding:var(--lu-padding);background:var(--lu-bg)}
+@media(max-width:1250px){.desktop-layout-editor{grid-template-columns:1fr}}
+@media(max-width:850px){.desktop-cards>living-ui-beta-card{grid-column:span max(6,var(--desktop-span,4))}}
+@media(max-width:540px){.desktop-cards>living-ui-beta-card{grid-column:span 12}}
+`;
+export function renderDesktopCards(container,mobile,profile,states){
+ const resolved=resolveDesktopProfile(mobile,profile);themeVars(container,resolved.theme);
+ const grid=desktopNode('div','desktop-cards');
+ const children=resolved.cards.map(card=>{
+  const el=document.createElement('living-ui-beta-card');el.setAttribute('data-read-only-preview','');el.dataset.cardId=card.id;
+  el.style.setProperty('--desktop-span',resolved.spans[card.id]);
+  if(card.kind==='seats')el.setAttribute('data-cabin-floorplan','');
+  el.setConfig({design:card,theme:resolved.theme});el.states=states;
+  el.addEventListener('hass-more-info',e=>e.stopPropagation());el.addEventListener('living-preview-action',e=>e.stopPropagation());
+  grid.append(el);return el;
+ });container.replaceChildren(grid);return children;
+}
+export function createDesktopEditor(root,options){
+ const n=desktopNode;
+ let draft=structuredClone(options.profile),selected=draft.design.cards[0]?.id??'',scope='desktop',cards=[];
+ const status=n('p','status','Edit a card or the desktop theme. Changes are drafts until Save.');
+ const title=n('h2',null,'Desktop layout'),note=n('p','muted','Independent desktop composition · inherited shared theme · read-only vehicle preview');
+ const bar=n('div','toolbar');
+ const save=desktopButton('Save desktop layout',async()=>{await perform(false);});
+ const discard=desktopButton('Discard desktop draft',()=>{draft=structuredClone(options.profile);selected=draft.design.cards[0]?.id??'';update(true);});
+ const restore=desktopButton('Restore desktop revision',async()=>{if(window.confirm('Restore the previous desktop layout?'))await perform(true);});
+ bar.append(save,discard,restore);
+ const layout=n('div','desktop-layout-editor'),left=n('div','desktop-edit-column'),right=n('div','desktop-edit-column');
+ const canvas=n('div','desktop-canvas');left.append(n('h3',null,'Live desktop preview'),canvas);
+ const listing=n('section','desktop-editor-panel lu-material'),inspector=n('section','desktop-editor-panel lu-material');
+ right.append(listing,inspector);layout.append(left,right);root.append(title,note,bar,status,layout);
+ let busy=false;
+ const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ const dirty=()=>!same(draft,options.profile);
+ function message(s,error=false){status.textContent=s;status.dataset.error=String(error);}
+ function update(rebuild=false){
+  const errors=desktopProfileErrors(draft);options.onDirty(dirty());
+  save.disabled=busy||!dirty()||errors.length>0;discard.disabled=busy||!dirty();restore.disabled=busy||dirty()||!options.canRestore;
+  if(errors.length){message(errors.join('; '),true);return;}
+  message(dirty()?'Unsaved desktop changes · mobile design unaffected':'Desktop revision '+options.revision.slice(0,8)+(options.revision==='empty'?' · inherited starter layout':''));
+  cards=renderDesktopCards(canvas,options.mobile,draft,options.states());
+  if(rebuild){buildList();buildInspector();}
+ }
+ function mutate(fn,rebuild=true){
+  if(busy)return;const next=structuredClone(draft);try{fn(next);const errors=desktopProfileErrors(next);if(errors.length)throw Error(errors.join('; '));draft=next;update(rebuild);}catch(e){message(e.message,true);}
+ }
+ function addCard(card){
+  if(draft.design.cards.length>=40){message('Maximum 40 cards',true);return;}
+  let base=card.id.slice(0,48),id=base,index=2;while(draft.design.cards.some(c=>c.id===id))id=base+'-'+index++;
+  const c=desktopCardCopy(card,id);
+  mutate(p=>{p.design.cards.push(c);p.spans[id]=c.kind==='seats'||c.kind==='overlay'?8:4;selected=id;scope='card';});
+ }
+ function buildList(){
+  listing.replaceChildren(n('h3',null,'Cards · order and size'));
+  for(const [i,c] of draft.design.cards.entries()){
+   const row=n('div','desktop-card-row'),choose=desktopButton(c.label||c.id,()=>{selected=c.id;scope='card';buildList();buildInspector();});choose.setAttribute('aria-pressed',String(c.id===selected));
+   const move=(offset)=>mutate(p=>{const a=p.design.cards;[a[i],a[i+offset]]=[a[i+offset],a[i]];});
+   const up=desktopButton('↑',()=>move(-1)),down=desktopButton('↓',()=>move(1)),remove=desktopButton('×',()=>mutate(p=>{p.design.cards.splice(i,1);delete p.spans[c.id];if(selected===c.id)selected=p.design.cards[0].id;}));
+   up.setAttribute('aria-label','Move '+c.label+' earlier');down.setAttribute('aria-label','Move '+c.label+' later');remove.setAttribute('aria-label','Remove '+c.label);up.disabled=i===0;down.disabled=i===draft.design.cards.length-1;remove.disabled=draft.design.cards.length===1;
+   row.append(choose,up,down,remove);listing.append(row);
+  }
+  const source=n('select');source.setAttribute('aria-label','Copy mobile card');for(const c of options.mobile.cards){const o=n('option',null,c.label||c.id);o.value=c.id;source.append(o);}
+  listing.append(source,desktopButton('Copy mobile card',()=>{const c=options.mobile.cards.find(c=>c.id===source.value);if(c)addCard(c);}));
+  const entity=n('input');entity.setAttribute('aria-label','Read-only entity ID');entity.placeholder='sensor.example';entity.setAttribute('list','desktop-entities');
+  const choices=n('datalist');choices.id='desktop-entities';for(const id of Object.keys(options.states()).filter(id=>/^(sensor|binary_sensor|update|automation)\./.test(id)).sort()){const o=n('option');o.value=id;choices.append(o);}
+  listing.append(entity,choices,desktopButton('Add entity card',()=>{
+   const id=entity.value.trim();if(!/^(sensor|binary_sensor|update|automation)\.[a-z0-9_]+$/.test(id)){message('Choose a read-only state entity',true);return;}
+   const state=options.states()[id];addCard({id:'entity-'+id.split('.')[1].replaceAll('_','-').slice(0,45),label:String(state?.attributes?.friendly_name??id).slice(0,180),kind:'surface',mode:'scalar',value:{entity:id},unit:String(state?.attributes?.unit_of_measurement??'').slice(0,12),showLabel:true});
+  }));
+ }
+ function buildInspector(){
+  inspector.replaceChildren(n('h3',null,'Layout and appearance'));
+  const target=draft.design.cards.find(c=>c.id===selected);
+  const selector=n('select');selector.setAttribute('aria-label','Desktop appearance scope');for(const [v,label] of [['desktop','Desktop theme'],['card','Selected card']]){const o=n('option',null,label);o.value=v;selector.append(o);}selector.value=scope;selector.onchange=()=>{scope=selector.value;buildInspector();};inspector.append(selector);
+  if(scope==='card'&&target){
+   const label=n('input');label.value=target.label;label.setAttribute('aria-label','Desktop card label');label.onchange=()=>mutate(p=>{p.design.cards.find(c=>c.id===selected).label=label.value;});
+   const width=n('select');width.setAttribute('aria-label','Desktop card width');for(const value of desktopWidths){const o=n('option',null,({3:'Quarter',4:'Third',6:'Half',8:'Two thirds',12:'Full'})[value]);o.value=String(value);width.append(o);}width.value=String(draft.spans[selected]);width.onchange=()=>mutate(p=>{p.spans[selected]=Number(width.value);});
+   inspector.append(n('small',null,'Card label'),label,n('small',null,'Card width'),width);
+   const advanced=n('textarea');advanced.setAttribute('aria-label','Desktop card definition');advanced.value=JSON.stringify(target,null,2);
+   const apply=desktopButton('Update card definition',()=>{try{const c=JSON.parse(advanced.value);if(c.id!==selected)throw Error('Card ID cannot change');mutate(p=>{p.design.cards[p.design.cards.findIndex(x=>x.id===selected)]=c;});}catch(e){message(e.message,true);}});
+   const details=n('details');details.append(n('summary',null,'Advanced card definition'),advanced,apply);inspector.append(details);
+  }
+  const current=scope==='card'&&target?target.theme??{}:draft.design.theme;
+  const effective=mergeTheme(options.mobile.theme,draft.design.theme,scope==='card'?target?.theme:undefined),fallback=appearanceGroupDefaults(effective);
+  const fields=n('div','fields');
+  const change=(key,value,clear=false)=>mutate(p=>{const t=scope==='card'?p.design.cards.find(c=>c.id===selected):p.design;t.theme=patchAppearance(t.theme??{},clear?{}:{[key]:value},clear?[key]:[]);});
+  for(const [key,spec] of Object.entries(themeSchema.properties)){
+   if(key==='palette')continue;const row=n('div','field'),input=n(spec.enum?'select':'input');
+   input.setAttribute('aria-label','Desktop '+desktopLabel(key));input.title=Object.hasOwn(current,key)?'Explicit desktop value':'Inherited value';
+   if(spec.enum){for(const v of spec.enum){const o=n('option',null,v);o.value=v;input.append(o);}}else{input.type='number';input.min=spec.minimum;input.max=spec.maximum;input.step='any';}
+   input.value=effective[key]??fallback[key];input.onchange=()=>{if(input.value===''||!input.checkValidity()){message('Invalid '+key,true);return;}change(key,spec.enum?input.value:Number(input.value));};
+   const reset=desktopButton('↺',()=>change(key,null,true));reset.setAttribute('aria-label','Inherit desktop '+desktopLabel(key));row.append(n('label',null,desktopLabel(key)),input,reset);fields.append(row);
+  }
+  for(const [role,value] of Object.entries(effective.palette)){const row=n('div','field'),input=n('input');input.type='color';input.value=value;input.setAttribute('aria-label','Desktop palette '+role);input.onchange=()=>change('palette',{[role]:input.value});row.append(n('label',null,desktopLabel(role)),input);fields.append(row);}
+  fields.append(desktopButton('Inherit shared palette',()=>change('palette',null,true)));inspector.append(fields);
+ }
+ async function perform(rollback){
+  if(busy||(!rollback&&!dirty())||(rollback&&dirty()))return;busy=true;update();
+  try{await options.save(rollback,structuredClone(draft));}
+  catch(e){message(e.message,true);}
+  finally{busy=false;save.disabled=!dirty();discard.disabled=!dirty();restore.disabled=dirty()||!options.canRestore;}
+ }
+ update(true);
+ return {updateStates(){for(const c of cards)c.states=options.states();},dirty};
+}
+
+
+
 const consoleNode=(tag,cls,label)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(label!==undefined)e.textContent=label;return e;};
 const consoleTitle=k=>k.replace(/([a-z])([A-Z])/g,'$1 $2').replace(/^./,c=>c.toUpperCase());
 const consoleFmt=(v,u='',p=0)=>v==null?'Unavailable':typeof v==='number'?v.toFixed(p)+(u?' '+u:''):String(v);
@@ -1225,21 +1379,22 @@ input,select{background:var(--lu-shell);border:1px solid var(--lu-role-reserve);
 .table-wrap{overflow:auto;max-height:68vh}table{width:100%;border-collapse:collapse;text-align:left;font-size:13px}th,td{padding:9px;border-bottom:1px solid color-mix(in srgb,var(--lu-role-reserve) 25%,transparent)}th{position:sticky;top:0;background:var(--lu-shell)}td{overflow-wrap:anywhere}tr[data-missing=true] td:nth-child(2){color:var(--lu-role-warning)}
 @media(max-width:1050px){.console{grid-template-columns:160px minmax(0,1fr)}.design-grid{grid-template-columns:1fr}}
 @media(max-width:640px){.console{grid-template-columns:1fr}.nav{display:flex;flex-wrap:wrap}.nav button{flex:1}.console-header{grid-column:1}}
-`+sharedMaterialCSS;
+`+sharedMaterialCSS+desktopWorkspaceCSS;
 
 export class DeveloperConsole extends HTMLElement{
  constructor(){
-  super();this.attachShadow({mode:'open'});this._tab='overview';this._scene='live';this._scope='';this._patch={};this._clear=[];this._generation=0;this._previewGeneration=0;this._stateSignature='';
+  super();this.attachShadow({mode:'open'});this._tab='overview';this._scene='live';this._scope='';this._patch={};this._clear=[];this._generation=0;this._previewGeneration=0;this._stateSignature='';this._desktopDirty=false;
   const n=consoleNode,root=this.shadowRoot,style=n('style');style.textContent=consoleStyle;root.append(style);
   const page=n('div','console'),header=n('header','console-header'),title=n('div');title.append(n('h1',null,'Developer Console'),n('small',null,'Living UI · local engineering workspace'));
   this._reload=this._button('Refresh design',()=>this.load(true));header.append(title,this._reload);page.append(header);
   const nav=n('nav','nav lu-material');nav.setAttribute('aria-label','Developer workspaces');this._nav=new Map();
-  for(const [id,label] of [['overview','Vehicle overview'],['design','Interface design'],['diagnostics','System diagnostics']]){const b=this._button(label,()=>this.select(id));b.setAttribute('aria-pressed',String(id===this._tab));nav.append(b);this._nav.set(id,b);}
+  for(const [id,label] of [['overview','Vehicle overview'],['desktop','Desktop layout'],['design','Interface design'],['diagnostics','System diagnostics']]){const b=this._button(label,()=>this.select(id));b.setAttribute('aria-pressed',String(id===this._tab));nav.append(b);this._nav.set(id,b);}
   this._main=n('main','workspace lu-material');this._status=n('p','status','Loading local design…');this._status.setAttribute('role','status');this._body=n('div');this._main.append(this._status,this._body);page.append(nav,this._main);root.append(page);
-  this._visibility=()=>{if(document.visibilityState==='visible'&&!this.dirty)this.load();};
+  this._visibility=()=>{if(document.visibilityState==='visible'&&!this.anyDirty)this.load();};
  }
  _button(label,fn){const b=consoleNode('button','action lu-material',label);b.type='button';b.onclick=fn;return b;}
  get dirty(){return Object.keys(this._patch).length>0||this._clear.length>0;}
+ get anyDirty(){return this.dirty||this._desktopDirty;}
  get states(){return this._hass?.states??{};}
  set hass(hass){this._hass=hass;if(!this.isConnected)return;if(!this._response){if(!this._attempted)this.load();}else this._refreshData();}
  connectedCallback(){themeVars(this,mergeTheme());document.addEventListener('visibilitychange',this._visibility);this.load();}
@@ -1247,34 +1402,63 @@ export class DeveloperConsole extends HTMLElement{
  _message(message,error=false){this._status.textContent=message;this._status.dataset.error=String(error);}
  async load(explicit=false){
   if(!this.isConnected||!this._hass||this._loading||this._saving)return;
-  if(this.dirty){if(explicit)this._message('Discard or apply your draft before refreshing.',true);return;}
+  if(this.anyDirty){if(explicit)this._message('Discard or apply your draft before refreshing.',true);return;}
   this._attempted=true;this._loading=true;const generation=++this._generation;
-  try{const response=await this._hass.callWS({type:'living_ui_publish/get_beta'});if(generation!==this._generation||!this.isConnected||this.dirty)return;this._adopt(response);}
+  try{const response=await this._hass.callWS({type:'living_ui_publish/get_beta'});if(generation!==this._generation||!this.isConnected||this.anyDirty)return;this._adopt(response);}
   catch(e){if(generation===this._generation)this._message('Design read failed: '+(e?.message??'Check Home Assistant'),true);}
   finally{if(generation===this._generation)this._loading=false;}
  }
  _adopt(response){
   if(!response.release?.design||response.release.renderer_version!==VERSION||designErrors(response.release.design).length)throw Error('No compatible published mobile design');
   this._response=response;this._design=structuredClone(response.release.design);this._patch={};this._clear=[];if(this._scope&&!this._design.cards.some(c=>c.id===this._scope))this._scope='';
-  themeVars(this,resolveInterfaceProfile(this._design,'developer').theme);this._message('Saved revision '+response.status.revision.slice(0,8)+' · equipment operations disabled in this console');this.render();
+  this._desktopState=response.desktop??{revision:'empty',current:null,can_restore:false};
+  const candidate=this._desktopState.current??initialDesktopProfile(this._design,response.power_brief?.bindings);
+  if(desktopProfileErrors(candidate).length)throw Error('Invalid desktop profile');
+  this._desktopProfile=structuredClone(candidate);this._desktopDirty=false;
+  themeVars(this,resolveDesktopProfile(this._design,this._desktopProfile).theme);this._message('Saved revision '+response.status.revision.slice(0,8)+' · equipment operations disabled in this console');this.render();
  }
- select(tab){if(this._saving)return;this._tab=tab;for(const [id,b] of this._nav)b.setAttribute('aria-pressed',String(id===tab));this.render();}
+ select(tab){if(this._saving)return;if(tab!==this._tab&&this.anyDirty){this._message('Save or discard the current draft before changing workspaces.',true);return;}if(tab===this._tab)return;this._tab=tab;for(const [id,b] of this._nav)b.setAttribute('aria-pressed',String(id===tab));this.render();}
  _refreshData(){
   if(!this._design)return;
+  if(this._tab==='desktop'){this._desktopEditor?.updateStates();return;}
+  if(this._tab==='overview'){for(const c of this._desktopCards??[])c.states=this.states;return;}
   if(this._tab==='design'){if(this._preview&&this._scene==='live'){this._previewTransport.states=previewStates(this._draft(),this._response.power_brief?.bindings,this.states,'live');this._preview.hass=this._previewTransport;}return;}
-  const rows=diagnosticRows(this._design,this._response.power_brief?.bindings,this.states);
+  const rows=diagnosticRows({...this._design,cards:[...this._design.cards,...(this._desktopProfile?.design.cards??[])]},this._response.power_brief?.bindings,this.states);
   const signature=JSON.stringify(rows);if(signature===this._stateSignature)return;this._stateSignature=signature;
   if(this._tab==='overview')this._overview();else this._diagnostics();
  }
- render(){this._preview=null;this._body.replaceChildren();this._stateSignature='';if(!this._design)return;if(this._tab==='overview')this._overview();else if(this._tab==='diagnostics')this._buildDiagnostics();else this._buildDesign();}
+ render(){this._desktopEditor=null;this._desktopCards=[];this._preview=null;this._body.replaceChildren();this._stateSignature='';if(!this._design)return;if(this._tab==='overview')this._overview();else if(this._tab==='diagnostics')this._buildDiagnostics();else if(this._tab==='desktop')this._buildDesktop();else this._buildDesign();}
  _overview(){
-  const n=consoleNode,root=this._body;root.replaceChildren(n('h2',null,'Vehicle overview'),n('p','muted','Live Home Assistant readings · no equipment controls.'));
-  const bindings=this._response.power_brief?.bindings,d=derivePowerBrief(bindings,this.states),comfort=comfortSummary(this._design,this.states);
-  const metrics=[['Battery reserve',consoleFmt(d.soc,'%')],['Net battery power',consoleFmt(d.net,'W')],['Remaining energy',consoleFmt(d.energy,'kWh',2)],['Solar input',consoleFmt(d.sources.find(s=>s.key==='solar')?.value,'W')],['Alternator input',consoleFmt(d.sources.find(s=>s.key==='alternator')?.value,'W')],['Battery telemetry',d.health??'Unavailable'],['Engine evidence',d.engine??'Unavailable']];
-  for(const c of comfort.climate)metrics.push([c.label,c.fresh&&c.current!==null?consoleFmt(c.current,'°')+' · '+c.mode:'Unavailable / stale']);
-  metrics.push(['Seat feedback',comfort.seats.filter(s=>s.level!==null).length+' / '+comfort.seats.length+' configured readings']);
-  const grid=n('div','tiles');for(const [label,value] of metrics){const tile=n('div','metric lu-material');tile.append(n('small',null,label),n('strong',null,value));grid.append(tile);}root.append(grid);
-  const rows=diagnosticRows(this._design,bindings,this.states);root.append(n('p','muted',rows.filter(r=>r.missing).length+' of '+rows.length+' monitored entities missing or unavailable. Open System diagnostics for details.'));
+  const n=consoleNode,root=this._body;
+  root.replaceChildren(n('h2',null,'Vehicle overview'),n('p','muted','Live Home Assistant readings · editable desktop composition · no equipment controls.'));
+  const actions=n('div','toolbar');actions.append(this._button('Edit desktop layout',()=>this.select('desktop')));root.append(actions);
+  const canvas=n('div','desktop-canvas');root.append(canvas);
+  this._desktopCards=renderDesktopCards(canvas,this._design,this._desktopProfile,this.states);
+ }
+ _buildDesktop(){
+  this._desktopEditor=createDesktopEditor(this._body,{
+   mobile:this._design,profile:this._desktopProfile,revision:this._desktopState.revision,
+   canRestore:this._desktopState.can_restore,states:()=>this.states,
+   onDirty:dirty=>{this._desktopDirty=dirty;},
+   save:(rollback,profile)=>this._saveDesktop(rollback,profile)
+  });
+ }
+ async _saveDesktop(rollback,profile){
+  if(this._saving)throw Error('Another edit is saving');
+  const expected=this._desktopState.revision;
+  this._saving=true;this._reload.disabled=true;const generation=this._generation;
+  try{
+   const service=rollback?'rollback_desktop_profile':'save_desktop_profile';
+   const service_data={expected_revision:expected};
+   if(!rollback)service_data.profile_json=JSON.stringify(profile);
+   await this._hass.callWS({type:'call_service',domain:'living_ui_publish',service,service_data,return_response:true});
+   const response=await this._hass.callWS({type:'living_ui_publish/get_beta'});
+   if(generation!==this._generation||!this.isConnected)return;
+   const stable=o=>JSON.stringify(o,(_,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]])):v);
+   if(!response.desktop||(!rollback&&stable(response.desktop.current)!==stable(profile))||(rollback&&response.desktop.revision===expected))throw Error('Desktop write not confirmed; discard draft and refresh to reconcile');
+   this._adopt(response);
+   this._message('Desktop revision '+this._desktopState.revision.slice(0,8)+' · Mobile Dashboard unchanged by this edit');
+  }finally{this._saving=false;this._reload.disabled=false;}
  }
  _buildDiagnostics(){
   const n=consoleNode;this._body.append(n('h2',null,'System diagnostics'),n('p','muted','Bound interface entities, configured power sensors, automations and update entities. Last updated is a state timestamp, not a freshness guarantee.'));
@@ -1282,7 +1466,7 @@ export class DeveloperConsole extends HTMLElement{
   this._table=n('div','table-wrap');this._body.append(this._search,this._table);this._diagnostics();
  }
  _diagnostics(){
-  if(!this._table)return;const n=consoleNode,rows=diagnosticRows(this._design,this._response.power_brief?.bindings,this.states),q=this._search.value.toLowerCase();
+  if(!this._table)return;const n=consoleNode,rows=diagnosticRows({...this._design,cards:[...this._design.cards,...(this._desktopProfile?.design.cards??[])]},this._response.power_brief?.bindings,this.states),q=this._search.value.toLowerCase();
   const filtered=rows.filter(r=>[r.id,r.name,r.state].some(v=>String(v).toLowerCase().includes(q))).sort((a,b)=>Number(b.missing)-Number(a.missing)||a.id.localeCompare(b.id));
   const table=n('table'),head=n('thead'),hr=n('tr');for(const label of ['Entity','State','Last updated'])hr.append(n('th',null,label));head.append(hr);table.append(head);const body=n('tbody');
   for(const r of filtered){const tr=n('tr');tr.dataset.missing=String(r.missing);const name=n('td');name.append(n('div',null,r.name),n('small',null,r.id));tr.append(name,n('td',null,r.state+(r.unit?' '+r.unit:'')),n('td',null,r.updated?new Date(r.updated).toLocaleString():'—'));body.append(tr);}

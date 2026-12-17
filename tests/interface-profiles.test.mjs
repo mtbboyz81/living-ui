@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {demoDesign,designErrors} from '../src/model.mjs';
-import {resolveInterfaceProfile,editAppearanceDraft,diagnosticRows,comfortSummary,previewStates} from '../src/interface-profiles.mjs';
+import {resolveInterfaceProfile,editAppearanceDraft,diagnosticRows,comfortSummary,previewStates,initialDesktopProfile,desktopProfileErrors,resolveDesktopProfile,desktopCardCopy} from '../src/interface-profiles.mjs';
 test('existing schema-v1 design remains intact; desktop has independent composition',()=>{
  const original=structuredClone(demoDesign),m=resolveInterfaceProfile(original,'mobile'),d=resolveInterfaceProfile(original,'developer',{radius:22});
  assert.deepEqual(m.cards,original.cards);assert.deepEqual(d.cards,[]);
- assert.deepEqual(d.workspaces,['overview','design','diagnostics']);assert.equal(d.theme.radius,22);
+ assert.deepEqual(d.workspaces,['overview','desktop','design','diagnostics']);assert.equal(d.theme.radius,22);
  assert.equal(m.theme.radius,original.theme.radius);assert.deepEqual(original,demoDesign);
  assert.throws(()=>resolveInterfaceProfile(original,'toString'));assert.throws(()=>resolveInterfaceProfile(original,'developer',{radius:500}));
 });
@@ -28,4 +28,18 @@ test('simulated and live previews preserve the actual entity bindings and never 
  assert.equal(comfortSummary(demoDesign,low).climate[0].current,64);
  const missing=previewStates(demoDesign,bindings,live,'unavailable');assert.equal(missing['sensor.house_battery_soc'].state,'unavailable');
  const rows=diagnosticRows(demoDesign,bindings,live);assert.ok(rows.some(r=>r.id==='sensor.house_battery_soc'&&!r.missing));assert.ok(rows.some(r=>r.id==='climate.cabin'&&r.missing));
+});
+
+test('desktop cards, widths and theme are independently editable',()=>{
+ const mobile=structuredClone(demoDesign),profile=initialDesktopProfile(mobile,{soc:'sensor.soc',net:'sensor.net'});
+ assert.equal(desktopProfileErrors(profile).length,0);
+ const first=profile.design.cards[0];profile.spans[first.id]=8;first.label='Desktop battery';
+ profile.design.theme={radius:24};first.theme={radius:12};
+ assert.equal(resolveDesktopProfile(mobile,profile).theme.radius,24);
+ assert.equal(resolveDesktopProfile(mobile,profile).spans[first.id],8);
+ assert.deepEqual(mobile,demoDesign);
+ assert.equal(desktopProfileErrors(profile).length,0);
+ const invalid=structuredClone(profile);invalid.spans[first.id]=5;assert.ok(desktopProfileErrors(invalid).length);
+ invalid.spans[first.id]=4;invalid.design.cards[0].tap={action:'navigate',path:'/config'};assert.ok(desktopProfileErrors(invalid).length);
+ const copy=desktopCardCopy(mobile.cards[0],'copy');assert.equal(copy.id,'copy');assert.equal(copy.tap,undefined);
 });
