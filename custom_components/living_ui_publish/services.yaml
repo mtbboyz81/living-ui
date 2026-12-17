@@ -49,31 +49,6 @@ patch_beta_appearance:
         text:
           multiline: true
 
-read_desktop_profile:
-  name: Read desktop design
-  description: Read independent desktop composition and revision.
-save_desktop_profile:
-  name: Save desktop design
-  description: Save a validated desktop composition with revision conflict protection. Does not change mobile design or operate equipment.
-  fields:
-    expected_revision:
-      required: true
-      selector:
-        text:
-    profile_json:
-      required: true
-      selector:
-        text:
-          multiline: true
-rollback_desktop_profile:
-  name: Restore previous desktop design
-  description: Restore the preceding desktop revision, independent of mobile.
-  fields:
-    expected_revision:
-      required: true
-      selector:
-        text:
-
 set_mobile_default:
   name: Set Mobile Dashboard as vehicle default
   description: Administrator-only explicit action. Sets the native system default and the personal start page of existing active non-admin human accounts. Preserves other preferences and administrator personal defaults. New users inherit the system default.
