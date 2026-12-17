@@ -28,7 +28,12 @@ export class LivingUI extends HTMLElement {
         if(!this.isConnected||!this._hass)throw Error('Precondition controller unavailable');
         await this._hass.callService('script','turn_on',{entity_id,variables:{request}});
       }:undefined;
-      this._seatView=createSeatView(root,c,this._t,node,send,precondition);this._seatView.refreshPrecondition(this._states);this._seatView.refreshEngine(this._states,this._hass?.connected!==false);return;
+      const readFuelHistory=send?async entityId=>{
+        if(this.hasAttribute('data-read-only-preview')||!this.isConnected||this._hass?.connected===false||typeof this._hass?.callWS!=='function'||this._states[entityId]?.attributes?.unit_of_measurement!=='%')return null;
+        const end=new Date(),start=new Date(end.getTime()-7*86400000);
+        return this._hass.callWS({type:'history/history_during_period',start_time:start.toISOString(),end_time:end.toISOString(),entity_ids:[entityId],minimal_response:true,no_attributes:true,significant_changes_only:false});
+      }:undefined;
+      this._seatView=createSeatView(root,c,this._t,node,send,precondition,readFuelHistory);this._seatView.refreshPrecondition(this._states);this._seatView.refreshEngine(this._states,this._hass?.connected!==false);return;
     }
     if(c.kind==='climate'){this.buildClimate(root);return;}
     if(c.kind==='overlay'){const wrap=node('div','overlay');const img=node('img','art');img.alt=c.label;img.addEventListener('load',()=>{if(img.naturalWidth&&img.naturalHeight)wrap.style.aspectRatio=img.naturalWidth+' / '+img.naturalHeight;});img.src=c.artwork==='builtin:van'?builtIn:c.artwork;wrap.append(img);for(const h of c.hotspots){const b=node('button','hotspot');b.type='button';b.style.left=h.x+'%';b.style.top=h.y+'%';const mark=node('span',h.kind==='chip'?'chip':'dot-mark');b.append(mark);b.addEventListener('click',()=>this.action(h.tap||{action:'more-info'},h.binding.entity,h.label));wrap.append(b);this._hot.push({h,b,mark});}root.append(wrap);return;}
