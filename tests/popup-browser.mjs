@@ -22,6 +22,7 @@ try{
   themeVars(panel,theme);themeVars(panel._power,theme);
   panel._powerBrief={bindings:{soc:'sensor.house_battery_soc',net:'sensor.house_battery_power',solar:'sensor.solar'}};
   const states=demoStates('idle');states['sensor.house_battery_soc'].attributes.unit_of_measurement='%';states['sensor.house_battery_power'].attributes.unit_of_measurement='W';states['sensor.solar']={state:'0',attributes:{unit_of_measurement:'W'}};
+  states['weather.home']={state:'sunny',attributes:{temperature:42,temperature_unit:'°F'}};
   states['climate.cabin'].attributes.hvac_modes=['heat','cool','off'];states['climate.cabin'].attributes.state_fresh=true;
   states['sensor.heat']={state:'2',attributes:{}};states['sensor.vent']={state:'0',attributes:{}};
   panel._hass={states};panel._renderPowerBrief();
@@ -33,7 +34,12 @@ try{
   const frames=[],faces=[],buttons=[],selected=[];
   for(const [i,dialog] of dialogs.entries()){
    if(i===2)seat.shadowRoot.querySelector('button.hotspot').click();else dialog.showModal();
-   if(i===1)climate.renderClimateSheet(true);
+   if(i===1){
+    climate.renderClimateSheet(true);
+    const tiles=[...dialog.querySelectorAll('.ambient .popup-segment')];
+    if(tiles.length!==2||tiles.some(t=>t.hidden)||tiles.map(t=>t.querySelector('small')?.textContent).join(',')!=='Inside,Outside'||tiles.some(t=>t.children.length!==2)||!tiles[1].querySelector('strong').textContent.includes('42'))throw Error('Ambient temperatures must have matching value-and-label layouts');
+    if(Math.abs(tiles[0].getBoundingClientRect().height-tiles[1].getBoundingClientRect().height)>1)throw Error('Ambient tiles must have matching height');
+   }
    frames.push({frame:read(dialog),bevel:read(dialog,'::after'),texture:read(dialog,'::before'),width:dialog.getBoundingClientRect().width,header:read(dialog.querySelector('header'))});
    const face=dialog.querySelector('.lu-segment[data-variant=hero]');if(face)faces.push({face:read(face),bevel:read(face,'::after'),texture:read(face,'::before')});
    const b=i===1?dialog.querySelector('.mode-strip button[data-tone=heating]'):i===2?dialog.querySelector('.seat-controls button[data-level="1"]'):i===3?dialog.querySelector('.action'):null;
