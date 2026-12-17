@@ -50,7 +50,7 @@ export function engineTelemetry(states={},now=Date.now(),connected=true){
   metrics.push({key,label,value:Number(value.toFixed(precision)),unit:output??unit,current});
  }
  let connection= !connected?'Home Assistant disconnected':adapters.length>1?'Multiple OBD adapters':!adapter?'OBD telemetry unavailable':adapter.state==='car_on'?'OBD adapter active':adapter.state==='car_off'?'OBD parked':adapter.state==='grace_period'?'OBD entering standby':adapter.state==='out_of_range'?'OBD out of range':'OBD telemetry unavailable';
- return {visible,mode,speed,metrics,connection,expires};
+ return {visible,mode,speed,metrics,connection,expires,fuelEntity:prefix?prefix+'fuel_level':null};
 }
 
 // Presentation-only parked readiness. Do not treat republished ECU values as
@@ -91,4 +91,19 @@ export function parkedEngineSummary(states,telemetry,now=Date.now(),connected=tr
  // Coolant is intentionally absent: the installed adapter caches ECU PIDs
  // while parked; only a proven fresh parked ECU response can change that.
  return {since,duration,metrics,next};
+}
+
+// Read a valid historical fuel sample from native HA Recorder; never use a
+// statistic average, invalid state, or another entity as the retained value.
+export function retainedFuelMetric(history,id,now=Date.now()){
+ const rows=Array.isArray(history?.[id])?history[id]:[];
+ let latest=null;
+ for(const row of rows){
+  const raw=row.s??row.state,time=row.lu??row.last_updated??row.last_changed;
+  const value=raw==null||String(raw).trim()===''?NaN:Number(raw);
+  const at=typeof time==='number'?time*1000:Date.parse(time??'');
+  if(!Number.isFinite(value)||value<0||value>100||!validTime(at,now))continue;
+  if(!latest||at>=latest.at)latest={value,at};
+ }
+ return latest?{key:'fuel',label:'Fuel level',value:Math.round(latest.value),unit:'%',current:false}:null;
 }

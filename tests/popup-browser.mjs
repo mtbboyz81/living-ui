@@ -78,14 +78,24 @@ try{
   const css=getComputedStyle(button.querySelector('.engine-face'));
   const conflict=document.createElement('living-ui-beta-card');conflict.setAttribute('data-cabin-floorplan','');conflict.setConfig({...config,theme:mergeTheme({preconditionSlot:'dashboard'})});document.body.append(conflict);conflict.states=states;await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
   const fallback=conflict.shadowRoot.querySelector('.engine-control').dataset.placement;
-  card.remove();conflict.remove();return {off,parked,running,idle,lost,disconnected,fallback,radius:css.borderRadius};
+  const historyCalls=[];
+  const missing={...states,'binary_sensor.vehicle_engine_running':entity('off'),[prefix+'adapter_state']:{...states[prefix+'adapter_state'],state:'car_off'},[prefix+'fuel_level']:entity('unknown','%')};
+  const restored=document.createElement('living-ui-beta-card');restored.setAttribute('data-cabin-floorplan','');restored.setConfig(config);document.body.append(restored);
+  const restoredHass={states:missing,connected:true,callService:()=>{throw Error('History must be read only');},callWS:async msg=>{historyCalls.push(msg);return {[prefix+'fuel_level']:[{state:'83.9',last_updated:new Date(now-3600000).toISOString()},{s:'unknown',lu:(now-10000)/1000}]};}};
+  restored.hass=restoredHass;
+  const rr=restored.shadowRoot,rs=rr.querySelector('.engine-sheet');rr.querySelector('.engine-control').click();
+  await new Promise(r=>setTimeout(r,30));
+  const retained=rs.querySelector('[data-metric=fuel]')?.innerText;
+  restored.hass=restoredHass;await new Promise(r=>setTimeout(r,10));
+  const calls=historyCalls.length;rs.close();restored.remove();
+  card.remove();conflict.remove();return {off,parked,running,idle,lost,disconnected,fallback,radius:css.borderRadius,retained,calls,historyRequest:historyCalls[0]};
  });
  assert.equal(engine.off.mode,'stopped');assert.equal(engine.off.hidden,true);assert.equal(engine.off.visible,true);assert.equal(engine.off.placement,'dashboard');assert.ok(engine.off.height>=44);assert.ok(engine.off.centerY>=.045&&engine.off.centerY<=.06,'engine button sits forward in dashboard');
  assert.equal(engine.parked.open,true);assert.deepEqual(engine.parked.metrics,['fuel','voltage']);assert.ok(engine.parked.text.includes('Last known'));assert.ok(!engine.parked.text.includes('OBD parked'));assert.ok(engine.parked.text.includes('Time parked'));assert.ok(!engine.parked.text.includes('Coolant'));
  assert.equal(engine.running.mode,'running');assert.equal(engine.running.hidden,false);assert.equal(engine.running.text,'65 mph');assert.equal(engine.running.width,engine.off.width);
  assert.ok(engine.running.metrics.includes('rpm'));assert.ok(engine.running.metrics.includes('coolant'));assert.equal(engine.idle,'0 mph');
  assert.equal(engine.lost.speed,'— mph');assert.deepEqual(engine.lost.metrics,['fuel','voltage']);assert.equal(engine.disconnected.mode,'unknown');assert.equal(engine.disconnected.hidden,true);
- assert.equal(engine.fallback,'tray');
+ assert.equal(engine.fallback,'tray');assert.ok(engine.retained.includes('84 %'));assert.ok(engine.retained.includes('Last known'));assert.equal(engine.calls,1);assert.equal(engine.historyRequest.type,'history/history_during_period');assert.deepEqual(engine.historyRequest.entity_ids,['sensor.demo_adapter_fuel_level']);
  console.log('Engine floorplan placement, parked icon, live telemetry, stale/disconnected states and slot collision passed.');
 
 }finally{await browser?.close();await new Promise(r=>server.close(r));}

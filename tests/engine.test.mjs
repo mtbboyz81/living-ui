@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {engineTelemetry,engineSampleMaxAge,parkedEngineSummary} from '../src/engine.mjs';
+import {engineTelemetry,engineSampleMaxAge,parkedEngineSummary,retainedFuelMetric} from '../src/engine.mjs';
 const now=Date.parse('2026-12-17T17:00:00Z');
 const ts=t=>new Date(t).toISOString();
 const entity=(state,unit,time=now-1000)=>({state:String(state),attributes:unit?{unit_of_measurement:unit}:{},last_updated:ts(time),last_changed:ts(time)});
@@ -95,4 +95,13 @@ test('parked readiness uses observed stop, current post-stop OBD voltage, fallba
  assert.equal(get().metrics[1].current,false);
  assert.equal(get(now,false),null);
  states[prefix+'adapter_state'].state='grace_period';assert.equal(get(),null);
+});
+
+test('retained fuel selects latest valid historical percentage including zero',()=>{
+ const id=prefix+'fuel_level', rows=[{state:'85',last_updated:ts(now-30000)},{s:'83.9',lu:(now-20000)/1000},{s:'unknown',lu:(now-10000)/1000},{s:'101',lu:(now-5000)/1000},{s:'',lu:(now-1000)/1000},{s:'12',lu:(now+1000)/1000}];
+ assert.equal(retainedFuelMetric({[id]:rows},id,now).value,84);
+ assert.equal(retainedFuelMetric({[id]:rows},id,now).current,false);
+ assert.equal(retainedFuelMetric({[id]:[{s:'0',lu:(now-1000)/1000}]},id,now).value,0);
+ assert.equal(retainedFuelMetric({[id]:[{s:'unavailable',lu:(now-1000)/1000}]},id,now),null);
+ assert.equal(retainedFuelMetric({'sensor.other_fuel':rows},id,now),null);
 });

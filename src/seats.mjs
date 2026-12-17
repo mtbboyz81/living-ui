@@ -1,5 +1,5 @@
 import { seatKeys, seatState, seatSelection, preconditionState, preconditionContract, resolveSpatialControl, resolveSpatialLayout } from './model.mjs';
-import { engineTelemetry, parkedEngineSummary } from './engine.mjs';
+import { engineTelemetry, parkedEngineSummary, retainedFuelMetric } from './engine.mjs';
 import { seatArt } from './seat-art.mjs';
 import { iconPaths, svg } from './appearance.mjs';
 
@@ -135,7 +135,7 @@ export function createSpatialControlRegistry(floor,tray,theme){
     layout,dispose(){observer?.disconnect();entries.clear();}
   };
 }
-export function createSeatView(root,config,theme,node,sendIntent,sendPrecondition) {
+export function createSeatView(root,config,theme,node,sendIntent,sendPrecondition,readFuelHistory) {
   const style = node('style');
   style.textContent = seatStyles + seatPanelStyles + `
 .spatial-control{width:var(--lu-spatial-width,48px);height:var(--lu-spatial-height,44px);border:0;background:transparent;padding:0;display:grid;place-items:center;touch-action:manipulation;color:color-mix(in srgb,var(--lu-text) var(--lu-spatial-idle-contrast,0%),var(--lu-muted))}
@@ -219,6 +219,7 @@ export function createSeatView(root,config,theme,node,sendIntent,sendPreconditio
   }
   // Only the published cabin floor plan exposes vehicle telemetry. No service transport.
   let engineButton,engineSpeed,engineSheet,engineStatus,engineGrid,engineNote,engineLatest={},engineConnected=true,engineTimer,engineSignature='',engineSeen=false;
+  let fuelHistoryId=null,fuelHistory=null,fuelHistoryAttempted=false,fuelHistoryPending=false;
   const closeEngine=()=>{if(engineSheet?.open)engineSheet.close();};
   function refreshEngine(states=engineLatest,connected=engineConnected){
     engineLatest=states;engineConnected=connected;clearTimeout(engineTimer);
@@ -237,7 +238,23 @@ export function createSeatView(root,config,theme,node,sendIntent,sendPreconditio
     const next=Math.min(d.expires??Infinity,parked?.next??Infinity);
     if(Number.isFinite(next)&&host.isConnected)engineTimer=setTimeout(()=>refreshEngine(),Math.max(1,next-Date.now()+10));
     if(!engineSheet.open)return;
-    const metrics=parked?.metrics??d.metrics;
+    let metrics=parked?.metrics??d.metrics;
+    if(fuelHistoryId!==d.fuelEntity){fuelHistoryId=d.fuelEntity;fuelHistory=null;fuelHistoryAttempted=false;fuelHistoryPending=false;}
+    const liveFuel=metrics.find(m=>m.key==='fuel'&&m.value!==null);
+    if(liveFuel)fuelHistory={...liveFuel,current:false};
+    if(!liveFuel&&d.mode==='stopped'&&d.fuelEntity){
+      if(!fuelHistory&&connected&&readFuelHistory&&!fuelHistoryAttempted&&!fuelHistoryPending){
+        const id=d.fuelEntity;fuelHistoryAttempted=true;fuelHistoryPending=true;
+        Promise.resolve().then(()=>readFuelHistory(id)).then(history=>{
+          if(disposed||id!==fuelHistoryId)return;
+          if(!fuelHistory)fuelHistory=retainedFuelMetric(history,id);
+        }).catch(()=>{}).finally(()=>{
+          if(disposed||id!==fuelHistoryId)return;
+          fuelHistoryPending=false;if(engineSheet.open&&host.isConnected)refreshEngine();
+        });
+      }
+      metrics=[fuelHistory??{key:'fuel',label:'Fuel level',value:null,unit:'%',current:false},...metrics.filter(m=>m.key!=='fuel')];
+    }
     const signature=JSON.stringify([label,d.mode,d.connection,metrics,parked?.duration]);
     if(signature===engineSignature)return;engineSignature=signature;
     engineStatus.dataset.mode=d.mode;
@@ -261,7 +278,7 @@ export function createSeatView(root,config,theme,node,sendIntent,sendPreconditio
     const header=node('header','lu-title','Engine & vehicle'),x=node('button','lu-close');x.type='button';x.setAttribute('aria-label','Close engine telemetry');x.append(svg('close'));x.onclick=closeEngine;header.append(x);
     engineStatus=node('div','engine-summary lu-material lu-segment');engineStatus.append(svg('engine'),node('strong','lu-value','Engine status unavailable'));
     engineGrid=node('div','engine-readings lu-segment-grid');engineNote=node('p','engine-note lu-label');engineSheet.append(header,engineStatus,engineGrid,engineNote);
-    engineButton.onclick=()=>{if(engineSheet.open)return;engineSignature='';engineSheet.showModal();refreshEngine();};
+    engineButton.onclick=()=>{if(engineSheet.open)return;engineSignature='';if(!fuelHistoryPending)fuelHistoryAttempted=false;engineSheet.showModal();refreshEngine();};
     engineSheet.addEventListener('close',()=>refreshEngine());
     engineSheet.onclick=e=>{const r=engineSheet.getBoundingClientRect();if(e.target===engineSheet&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))closeEngine();};
   }
