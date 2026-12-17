@@ -662,7 +662,8 @@ export function createSeatView(root,config,theme,node,sendIntent,sendPreconditio
       if(!metric.current)tile.append(node('small','lu-label','Last known'));
       engineGrid.append(tile);
     }
-    engineNote.textContent=d.connection+(d.metrics.length?'':' · No available readings');
+    engineNote.hidden=d.connection==='OBD parked'&&d.metrics.length>0;
+    engineNote.textContent=d.connection==='OBD parked'?(d.metrics.length?'':'No available readings'):d.connection+(d.metrics.length?'':' · No available readings');
   }
   if(host.hasAttribute('data-cabin-floorplan')){
     engineButton=node('button','engine-control');engineButton.type='button';engineButton.hidden=true;engineButton.setAttribute('aria-haspopup','dialog');
@@ -909,7 +910,7 @@ export class LivingUI extends HTMLElement {
     this._sheetTarget=node('strong','lu-primary-value');set.append(this._sheetTarget,node('small','lu-label','Set temperature'));
     const tempButton=(dir)=>{const b=node('button','lu-button lu-material');b.dataset.size='step';b.type='button';b.append(svg(dir<0?'down':'up'));b.setAttribute('aria-label',dir<0?'Decrease set temperature':'Increase set temperature');b.onclick=()=>this.adjustClimate(dir);return b;};
     this._sheetDown=tempButton(-1);this._sheetUp=tempButton(1);thermostat.append(this._sheetDown,set,this._sheetUp);
-    const ambient=node('div','ambient lu-segment-grid'),inside=node('div','popup-segment lu-material lu-segment'),outside=node('div','popup-segment lu-material lu-segment');for(const tile of [inside,outside])tile.dataset.surface=this._t.popupAmbientStyle==='plain'?'plain':'material';this._sheetInside=node('strong','lu-primary-value');this._sheetOutside=node('strong','lu-primary-value');this._sheetOutsideTile=outside;this._sheetInsideTile=inside;inside.append(this._sheetInside,node('small','lu-label','Inside'));outside.append(this._sheetOutside,node('small','lu-label','Outside'),node('small','weather-source lu-label','Home weather'));ambient.append(inside,outside);
+    const ambient=node('div','ambient lu-segment-grid'),inside=node('div','popup-segment lu-material lu-segment'),outside=node('div','popup-segment lu-material lu-segment');for(const tile of [inside,outside])tile.dataset.surface=this._t.popupAmbientStyle==='plain'?'plain':'material';this._sheetInside=node('strong','lu-primary-value');this._sheetOutside=node('strong','lu-primary-value');this._sheetOutsideTile=outside;this._sheetInsideTile=inside;inside.append(this._sheetInside,node('small','lu-label','Inside'));outside.append(this._sheetOutside,node('small','lu-label','Outside'));ambient.append(inside,outside);
     const strip=node('div','mode-strip lu-segment-grid');this._modeButtons=new Map();
     for(const [mode,label,icon,role] of [['heat','Heat','flame','heating'],['cool','Cool','snow','cooling'],['off','Off','power','muted']]){
       const b=node('button','lu-button lu-selectable lu-material');b.type='button';b.dataset.tone=role;b.style.setProperty('--mode-tone','var(--lu-role-'+role+')');b.append(svg(icon),node('span',null,label));b.setAttribute('aria-pressed','false');b.onclick=()=>this.requestClimateMode(mode);strip.append(b);this._modeButtons.set(mode,b);
