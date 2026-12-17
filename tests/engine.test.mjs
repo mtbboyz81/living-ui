@@ -22,7 +22,7 @@ test('driving and idling: speed and current data from one active OBD session',()
  assert.equal(engineTelemetry(states,now).speed,62);
 });
 test('parked and grace period never display retained RPM, speed or coolant even if recently republished',()=>{
- for(const mode of ['car_off','grace_period','out_of_range','car_on']){
+ for(const mode of ['car_off','grace_period','out_of_range']){
   const d=engineTelemetry(fixture(mode,'off'),now);
   assert.equal(d.mode,'stopped');assert.equal(d.speed,null);
   assert.deepEqual(d.metrics.map(m=>m.key),['fuel','voltage']);assert.ok(d.metrics.every(m=>!m.current));
@@ -40,7 +40,8 @@ test('engine state unknown, adapter lost, or HA disconnected does not infer movi
  const states=fixture('out_of_range'),d=engineTelemetry(states,now);
  assert.equal(d.mode,'running');assert.equal(d.speed,null);
  const lost=engineTelemetry(fixture(),now,false);assert.equal(lost.mode,'unknown');assert.equal(lost.speed,null);
- const unknown=engineTelemetry(fixture('car_on','unavailable'),now);assert.equal(unknown.mode,'unknown');assert.equal(unknown.speed,null);
+ const unknownStates=fixture('car_on','unavailable');unknownStates[prefix+'engine_speed']=entity(2100,'rpm',now-20000);
+ const unknown=engineTelemetry(unknownStates,now);assert.equal(unknown.mode,'unknown');assert.equal(unknown.speed,null);
  assert.equal(engineTelemetry({},now).visible,false);
 });
 test('multiple adapter matches are ambiguous, invalid numerical values not shown',()=>{
@@ -48,4 +49,31 @@ test('multiple adapter matches are ambiguous, invalid numerical values not shown
  assert.equal(engineTelemetry(states,now).speed,null);assert.equal(engineTelemetry(states,now).metrics.length,0);
  delete states['sensor.second_adapter_state'];states[prefix+'fuel_level']=entity(120,'%');states[prefix+'vehicle_speed']=entity(-1,'mph');
  assert.equal(engineTelemetry(states,now).speed,null);assert.ok(!engineTelemetry(states,now).metrics.some(m=>m.key==='fuel'));
+});
+
+test('current-session positive RPM overrides stopped or unavailable charging evidence',()=>{
+ for(const fallback of ['off','unavailable']){
+  const states=fixture('car_on',fallback),d=engineTelemetry(states,now);
+  assert.equal(d.mode,'running');assert.equal(d.speed,65);
+  states[prefix+'vehicle_speed']=entity(0,'mph');
+  assert.equal(engineTelemetry(states,now).speed,0);
+ }
+});
+test('cached positive RPM does not override stopped evidence or become fresh on republish',()=>{
+ const states=fixture('car_on','off');
+ states[prefix+'engine_speed']={...entity(2100,'rpm',now-20000),last_reported:ts(now)};
+ assert.equal(engineTelemetry(states,now).mode,'unknown');
+ assert.equal(engineTelemetry(states,now).speed,null);
+ states[prefix+'adapter_state']={...states[prefix+'adapter_state'],state:'car_off'};
+ assert.equal(engineTelemetry(states,now).mode,'stopped');
+});
+test('qualified zero RPM is stopped, expiry returns to fallback or unknown',()=>{
+ const states=fixture('car_on','on');
+ states[prefix+'engine_speed']=entity(0,'rpm');
+ const stopped=engineTelemetry(states,now);
+ assert.equal(stopped.mode,'stopped');assert.equal(stopped.speed,null);
+ assert.equal(stopped.expires,now-1000+engineSampleMaxAge);
+ assert.equal(engineTelemetry(states,now+engineSampleMaxAge).mode,'running');
+ states['binary_sensor.vehicle_engine_running']=entity('off');
+ assert.equal(engineTelemetry(states,now+engineSampleMaxAge).mode,'unknown');
 });

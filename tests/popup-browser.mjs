@@ -64,10 +64,10 @@ try{
   const floorRect=root.querySelector('.overlay').getBoundingClientRect(),buttonRect=button.getBoundingClientRect();
   const off={centerY:(buttonRect.top+buttonRect.height/2-floorRect.top)/floorRect.height,mode:button.dataset.mode,hidden:speed.hidden,visible:!button.hidden,placement:button.dataset.placement,width:button.getBoundingClientRect().width,height:button.getBoundingClientRect().height};
   button.click();const parked={open:sheet.open,metrics:[...sheet.querySelectorAll('[data-metric]')].map(e=>e.dataset.metric),text:sheet.innerText};sheet.close();
-  states['binary_sensor.vehicle_engine_running']=entity('on');states[prefix+'adapter_state']={...states[prefix+'adapter_state'],state:'car_on'};apply();button.click();
+  states['binary_sensor.vehicle_engine_running']=entity('off');states[prefix+'adapter_state']={...states[prefix+'adapter_state'],state:'car_on'};apply();button.click();
   const running={mode:button.dataset.mode,hidden:speed.hidden,text:speed.textContent,width:button.getBoundingClientRect().width,metrics:[...sheet.querySelectorAll('[data-metric]')].map(e=>e.dataset.metric)};
   states[prefix+'vehicle_speed']=entity(0,'mph');apply();const idle=speed.textContent;
-  states[prefix+'adapter_state']={...states[prefix+'adapter_state'],state:'out_of_range'};apply();const lost={speed:speed.textContent,metrics:[...sheet.querySelectorAll('[data-metric]')].map(e=>e.dataset.metric)};
+  states['binary_sensor.vehicle_engine_running']=entity('on');states[prefix+'adapter_state']={...states[prefix+'adapter_state'],state:'out_of_range'};apply();const lost={speed:speed.textContent,metrics:[...sheet.querySelectorAll('[data-metric]')].map(e=>e.dataset.metric)};
   apply(false);const disconnected={mode:button.dataset.mode,hidden:speed.hidden};sheet.close();
   const css=getComputedStyle(button.querySelector('.engine-face'));
   const conflict=document.createElement('living-ui-beta-card');conflict.setAttribute('data-cabin-floorplan','');conflict.setConfig({...config,theme:mergeTheme({preconditionSlot:'dashboard'})});document.body.append(conflict);conflict.states=states;await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));

@@ -298,15 +298,26 @@ const stateTime=s=>Date.parse(s?.last_updated??'');
 export function engineTelemetry(states={},now=Date.now(),connected=true){
  const adapters=Object.keys(states).filter(id=>/^sensor\..+_adapter_state$/.test(id)&&Array.isArray(states[id]?.attributes?.options)&&obdModes.every(v=>states[id].attributes.options.includes(v)));
  const visible=Object.hasOwn(states,engineEntity)||adapters.length>0;
- const running=connected&&states[engineEntity]?.state==='on';
- const stopped=connected&&states[engineEntity]?.state==='off';
- const mode=running?'running':stopped?'stopped':'unknown';
+ const fallbackRunning=connected&&states[engineEntity]?.state==='on';
+ const fallbackStopped=connected&&states[engineEntity]?.state==='off';
  const adapterId=adapters.length===1?adapters[0]:null;
  const adapter=adapterId?states[adapterId]:null;
  const prefix=adapterId?.slice(0,-'adapter_state'.length);
- const active=connected&&running&&adapter?.state==='car_on';
+ const active=connected&&adapter?.state==='car_on';
  const session=Date.parse(adapter?.last_changed??'');
- const metrics=[];let speed=null,expires=null;
+ // The installed integration merges cached PID values into each coordinator result.
+ // A repeated HA report is not proof of a fresh ECU reply, even while car_on.
+ const fresh=s=>{
+  const time=stateTime(s);
+  return active&&Number.isFinite(session)&&Number.isFinite(time)&&time>=session&&time<=now+1000&&now-time<engineSampleMaxAge;
+ };
+ const rpmState=prefix?states[prefix+'engine_speed']:null;
+ const rpm=rpmState?.attributes?.unit_of_measurement==='rpm'&&rpmState.state!=null&&String(rpmState.state).trim()!==''?Number(rpmState.state):NaN;
+ const rpmCurrent=fresh(rpmState)&&Number.isFinite(rpm)&&rpm>=0;
+ // Positive current-session RPM is independent evidence; Orion is only a fallback.
+ // A car_on adapter without qualified RPM does not itself prove the engine running.
+ const mode=rpmCurrent&&rpm>0?'running':rpmCurrent&&rpm===0?'stopped':fallbackRunning?'running':fallbackStopped&&!active?'stopped':'unknown';
+ const metrics=[];let speed=null,expires=rpmCurrent?stateTime(rpmState)+engineSampleMaxAge:null;
  for(const [key,suffix,label,units,output,precision] of engineFields){
   const s=prefix?states[prefix+suffix]:null;
   const unit=s?.attributes?.unit_of_measurement;
@@ -316,7 +327,7 @@ export function engineTelemetry(states={},now=Date.now(),connected=true){
   const time=stateTime(s);
   // last_reported can advance while the adapter republishes cached values with the car off.
   // Demand current-session, recently changed data for dynamic readings; conservative on steady values.
-  const current=active&&Number.isFinite(session)&&Number.isFinite(time)&&time>=session&&time<=now+1000&&now-time<engineSampleMaxAge;
+  const current=mode==='running'&&fresh(s);
   if(current)expires=Math.min(expires??Infinity,time+engineSampleMaxAge);
   if(!current&&!['fuel','voltage'].includes(key))continue;
   if(key==='speed'&&current)speed=Math.round(value);
