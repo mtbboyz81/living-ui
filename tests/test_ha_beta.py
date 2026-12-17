@@ -66,7 +66,7 @@ class Beta(unittest.TestCase):
 
     def test_spatial_revision(self):
         fixture=json.loads(json.dumps(design))
-        fixture["cards"].append({"id":"seat-climate-test","label":"Cabin","kind":"seats","seats":{}})
+        fixture["cards"].append({"id":"seat-climate-test","label":"Cabin","kind":"seats","seats":{"driver":{"heat":"sensor.demo_heat","vent":"sensor.demo_vent","source":"request"}}})
         initial=m.transition(m.empty(),"empty",m.parse_release(release(fixture),schema))
         card_id="seat-climate-test"
         def edit(state,patch,clear=[]):
