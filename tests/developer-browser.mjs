@@ -91,7 +91,7 @@ try{
  const saved=await page.evaluate(()=>window.consolePanel._desktopProfile);
  assert.equal(saved.design.theme.radius,25);assert.equal(saved.design.cards[1].label,'Desktop test battery');assert.equal(saved.spans[saved.design.cards[1].id],8);
  assert.equal(await page.evaluate(()=>JSON.stringify(window.consolePanel._design)),mobileBefore);
- await page.getByRole('button',{name:'Vehicle overview',exact:true}).click();
+ await page.getByLabel('Developer workspaces').getByRole('button',{name:'Vehicle overview',exact:true}).click();
  await page.waitForFunction(()=>window.consolePanel._desktopCards?.some(c=>c._c.label==='Desktop test battery'));
  await page.getByRole('button',{name:'Edit desktop layout',exact:true}).click();
  await page.getByRole('button',{name:'Restore desktop revision',exact:true}).click();
