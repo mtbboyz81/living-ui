@@ -10,6 +10,268 @@
     "theme": {
       "type": "object",
       "properties": {
+        "consoleLayout": {
+          "type": "object",
+          "properties": {
+            "energy": {
+              "type": "integer",
+              "enum": [
+                4,
+                6,
+                8,
+                12
+              ]
+            },
+            "engine": {
+              "type": "integer",
+              "enum": [
+                4,
+                6,
+                8,
+                12
+              ]
+            },
+            "climate": {
+              "type": "integer",
+              "enum": [
+                4,
+                6,
+                8,
+                12
+              ]
+            },
+            "seats": {
+              "type": "integer",
+              "enum": [
+                4,
+                6,
+                8,
+                12
+              ]
+            },
+            "connectivity": {
+              "type": "integer",
+              "enum": [
+                4,
+                6,
+                8,
+                12
+              ]
+            },
+            "intelligence": {
+              "type": "integer",
+              "enum": [
+                4,
+                6,
+                8,
+                12
+              ]
+            },
+            "chassis": {
+              "type": "integer",
+              "enum": [
+                4,
+                6,
+                8,
+                12
+              ]
+            },
+            "utilities": {
+              "type": "integer",
+              "enum": [
+                4,
+                6,
+                8,
+                12
+              ]
+            },
+            "health": {
+              "type": "integer",
+              "enum": [
+                4,
+                6,
+                8,
+                12
+              ]
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        },
+        "consolePopupWidth": {
+          "type": "number",
+          "minimum": 320,
+          "maximum": 900
+        },
+        "spatialControls": {
+          "type": "object",
+          "properties": {
+            "defaults": {
+              "type": "object",
+              "properties": {
+                "slot": {
+                  "type": "string",
+                  "enum": [
+                    "dashboard",
+                    "console-1",
+                    "console-2",
+                    "console-3",
+                    "door-1",
+                    "door-2",
+                    "rear-1",
+                    "rear-2"
+                  ]
+                },
+                "offsetX": {
+                  "type": "number",
+                  "minimum": -25,
+                  "maximum": 25
+                },
+                "offsetY": {
+                  "type": "number",
+                  "minimum": -15,
+                  "maximum": 15
+                },
+                "width": {
+                  "type": "number",
+                  "minimum": 10,
+                  "maximum": 40
+                },
+                "height": {
+                  "type": "number",
+                  "minimum": 24,
+                  "maximum": 64
+                },
+                "iconSize": {
+                  "type": "number",
+                  "minimum": 12,
+                  "maximum": 36
+                },
+                "iconStroke": {
+                  "type": "number",
+                  "minimum": 1,
+                  "maximum": 3
+                },
+                "idleContrast": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "idleTint": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 0.5
+                },
+                "activeTint": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 0.65
+                },
+                "edgeContrast": {
+                  "type": "number",
+                  "minimum": 0.1,
+                  "maximum": 1
+                },
+                "glow": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 0.6
+                },
+                "radius": {
+                  "type": "number",
+                  "minimum": 4,
+                  "maximum": 24
+                }
+              },
+              "required": [],
+              "additionalProperties": false
+            }
+          },
+          "patternProperties": {
+            "^(?!constructor$|prototype$)[a-z][a-z0-9_-]{0,31}$": {
+              "type": "object",
+              "properties": {
+                "slot": {
+                  "type": "string",
+                  "enum": [
+                    "dashboard",
+                    "console-1",
+                    "console-2",
+                    "console-3",
+                    "door-1",
+                    "door-2",
+                    "rear-1",
+                    "rear-2"
+                  ]
+                },
+                "offsetX": {
+                  "type": "number",
+                  "minimum": -25,
+                  "maximum": 25
+                },
+                "offsetY": {
+                  "type": "number",
+                  "minimum": -15,
+                  "maximum": 15
+                },
+                "width": {
+                  "type": "number",
+                  "minimum": 10,
+                  "maximum": 40
+                },
+                "height": {
+                  "type": "number",
+                  "minimum": 24,
+                  "maximum": 64
+                },
+                "iconSize": {
+                  "type": "number",
+                  "minimum": 12,
+                  "maximum": 36
+                },
+                "iconStroke": {
+                  "type": "number",
+                  "minimum": 1,
+                  "maximum": 3
+                },
+                "idleContrast": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "idleTint": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 0.5
+                },
+                "activeTint": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 0.65
+                },
+                "edgeContrast": {
+                  "type": "number",
+                  "minimum": 0.1,
+                  "maximum": 1
+                },
+                "glow": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 0.6
+                },
+                "radius": {
+                  "type": "number",
+                  "minimum": 4,
+                  "maximum": 24
+                }
+              },
+              "required": [],
+              "additionalProperties": false
+            }
+          },
+          "maxProperties": 24,
+          "additionalProperties": false
+        },
         "palette": {
           "type": "object",
           "properties": {
@@ -1007,6 +1269,268 @@
           "theme": {
             "type": "object",
             "properties": {
+              "consoleLayout": {
+                "type": "object",
+                "properties": {
+                  "energy": {
+                    "type": "integer",
+                    "enum": [
+                      4,
+                      6,
+                      8,
+                      12
+                    ]
+                  },
+                  "engine": {
+                    "type": "integer",
+                    "enum": [
+                      4,
+                      6,
+                      8,
+                      12
+                    ]
+                  },
+                  "climate": {
+                    "type": "integer",
+                    "enum": [
+                      4,
+                      6,
+                      8,
+                      12
+                    ]
+                  },
+                  "seats": {
+                    "type": "integer",
+                    "enum": [
+                      4,
+                      6,
+                      8,
+                      12
+                    ]
+                  },
+                  "connectivity": {
+                    "type": "integer",
+                    "enum": [
+                      4,
+                      6,
+                      8,
+                      12
+                    ]
+                  },
+                  "intelligence": {
+                    "type": "integer",
+                    "enum": [
+                      4,
+                      6,
+                      8,
+                      12
+                    ]
+                  },
+                  "chassis": {
+                    "type": "integer",
+                    "enum": [
+                      4,
+                      6,
+                      8,
+                      12
+                    ]
+                  },
+                  "utilities": {
+                    "type": "integer",
+                    "enum": [
+                      4,
+                      6,
+                      8,
+                      12
+                    ]
+                  },
+                  "health": {
+                    "type": "integer",
+                    "enum": [
+                      4,
+                      6,
+                      8,
+                      12
+                    ]
+                  }
+                },
+                "required": [],
+                "additionalProperties": false
+              },
+              "consolePopupWidth": {
+                "type": "number",
+                "minimum": 320,
+                "maximum": 900
+              },
+              "spatialControls": {
+                "type": "object",
+                "properties": {
+                  "defaults": {
+                    "type": "object",
+                    "properties": {
+                      "slot": {
+                        "type": "string",
+                        "enum": [
+                          "dashboard",
+                          "console-1",
+                          "console-2",
+                          "console-3",
+                          "door-1",
+                          "door-2",
+                          "rear-1",
+                          "rear-2"
+                        ]
+                      },
+                      "offsetX": {
+                        "type": "number",
+                        "minimum": -25,
+                        "maximum": 25
+                      },
+                      "offsetY": {
+                        "type": "number",
+                        "minimum": -15,
+                        "maximum": 15
+                      },
+                      "width": {
+                        "type": "number",
+                        "minimum": 10,
+                        "maximum": 40
+                      },
+                      "height": {
+                        "type": "number",
+                        "minimum": 24,
+                        "maximum": 64
+                      },
+                      "iconSize": {
+                        "type": "number",
+                        "minimum": 12,
+                        "maximum": 36
+                      },
+                      "iconStroke": {
+                        "type": "number",
+                        "minimum": 1,
+                        "maximum": 3
+                      },
+                      "idleContrast": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      },
+                      "idleTint": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 0.5
+                      },
+                      "activeTint": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 0.65
+                      },
+                      "edgeContrast": {
+                        "type": "number",
+                        "minimum": 0.1,
+                        "maximum": 1
+                      },
+                      "glow": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 0.6
+                      },
+                      "radius": {
+                        "type": "number",
+                        "minimum": 4,
+                        "maximum": 24
+                      }
+                    },
+                    "required": [],
+                    "additionalProperties": false
+                  }
+                },
+                "patternProperties": {
+                  "^(?!constructor$|prototype$)[a-z][a-z0-9_-]{0,31}$": {
+                    "type": "object",
+                    "properties": {
+                      "slot": {
+                        "type": "string",
+                        "enum": [
+                          "dashboard",
+                          "console-1",
+                          "console-2",
+                          "console-3",
+                          "door-1",
+                          "door-2",
+                          "rear-1",
+                          "rear-2"
+                        ]
+                      },
+                      "offsetX": {
+                        "type": "number",
+                        "minimum": -25,
+                        "maximum": 25
+                      },
+                      "offsetY": {
+                        "type": "number",
+                        "minimum": -15,
+                        "maximum": 15
+                      },
+                      "width": {
+                        "type": "number",
+                        "minimum": 10,
+                        "maximum": 40
+                      },
+                      "height": {
+                        "type": "number",
+                        "minimum": 24,
+                        "maximum": 64
+                      },
+                      "iconSize": {
+                        "type": "number",
+                        "minimum": 12,
+                        "maximum": 36
+                      },
+                      "iconStroke": {
+                        "type": "number",
+                        "minimum": 1,
+                        "maximum": 3
+                      },
+                      "idleContrast": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      },
+                      "idleTint": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 0.5
+                      },
+                      "activeTint": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 0.65
+                      },
+                      "edgeContrast": {
+                        "type": "number",
+                        "minimum": 0.1,
+                        "maximum": 1
+                      },
+                      "glow": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 0.6
+                      },
+                      "radius": {
+                        "type": "number",
+                        "minimum": 4,
+                        "maximum": 24
+                      }
+                    },
+                    "required": [],
+                    "additionalProperties": false
+                  }
+                },
+                "maxProperties": 24,
+                "additionalProperties": false
+              },
               "palette": {
                 "type": "object",
                 "properties": {

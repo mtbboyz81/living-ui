@@ -29,7 +29,13 @@ const str={type:'string',minLength:1,maxLength:180};
 const color={type:'string',pattern:'^#[0-9a-fA-F]{6}$'};
 const obj=(properties,required=[])=>({type:'object',properties,required,additionalProperties:false});
 const paletteSchema=obj(Object.fromEntries(Object.keys(palette).map(k=>[k,color])));
-export const themeSchema=obj({palette:paletteSchema,material:enumOf('glass','metal','matte'),texture:enumOf('none','topographic','brushed','grain','weave','frosted'),texturePlacement:enumOf('fill','background','both'),textureOpacity:num(0,0.5),textureScale:num(0.5,3),opacity:num(0.2,1),fillOpacity:num(0.15,1),radius:num(0,40),edgeWidth:num(0,4),edgeGlow:num(0,0.5),depth:enumOf('flat','raised','inset'),shadow:num(0,1),highlight:num(0,0.5),density:enumOf('compact','standard','large'),fontSize:num(14,40),fontWeight:num(400,800),padding:num(4,24),detailTextureStrength:num(0,1),iconScale:num(.75,1.5),iconStroke:num(1,3),preconditionX:num(35,65),preconditionY:num(5,10),preconditionWidth:num(12,24),preconditionHeight:num(7,14),preconditionIconScale:num(.75,1.5),preconditionIdleContrast:num(0,1),preconditionEdgeContrast:num(0,1),preconditionFaceLift:num(0,.5),preconditionIdleStroke:num(1,3),preconditionIdleIcon:enumOf('thermometer','power','calendar'),preconditionSlot:enumOf('dashboard',...Object.keys(spatialSlots)),seatIdleTint:num(0,.5),seatSelectedTint:num(0,.65),seatBorderMode:enumOf('selected-only','all'),popupLabelSize:num(12,20),popupTitleSize:num(16,26),popupValueSize:num(16,28),popupEdgeWidth:num(.5,3),popupEdgeContrast:num(.1,.8),popupRadius:num(8,32),popupHighlightStrength:num(0,1),popupShadowStrength:num(0,1),popupBottomGap:num(4,24),popupClimateIdleTint:num(0,.5),popupClimateSelectedTint:num(0,.65),popupPowerEnergyLayout:enumOf('rows','tiles'),popupAmbientStyle:enumOf('segments','plain'),popupSegmentTextureStrength:num(0,1),popupBevelStrength:num(0,1),segmentEdgeWidth:num(.5,3),segmentEdgeContrast:num(.1,.8),segmentRadius:num(4,32),segmentPadding:num(6,24),segmentGap:num(4,20),buttonEdgeWidth:num(.5,3),buttonEdgeContrast:num(.1,.8),buttonRadius:num(4,24),buttonMinHeight:num(44,68),buttonTextureStrength:num(0,1),buttonIdleTint:num(0,.5),buttonSelectedTint:num(0,.65),selectedEdgeWidth:num(.5,4),selectedEdgeContrast:num(.3,1),buttonIconScale:num(.75,1.5),statusTextSize:num(12,20),statusPendingOpacity:num(.35,1),readingScale:num(.85,1.2),popupMaxWidth:num(320,640),popupSideGap:num(4,24),popupHeaderGap:num(4,20),popupSectionGap:num(8,28),popupTitleWeight:num(400,800),popupCloseSize:num(44,56),popupCloseContrast:num(.1,.8),buttonDisabledOpacity:num(.3,.65),metricSurfaceOpacity:num(0,.5),preconditionFaceShadow:num(0,1)});
+// The same sparse data contract serves every registered accessory button. IDs are
+// renderer-owned; adding a configuration entry never adds an action or a device.
+export const spatialControlSchema=obj({slot:enumOf('dashboard',...Object.keys(spatialSlots)),offsetX:num(-25,25),offsetY:num(-15,15),width:num(10,40),height:num(24,64),iconSize:num(12,36),iconStroke:num(1,3),idleContrast:num(0,1),idleTint:num(0,.5),activeTint:num(0,.65),edgeContrast:num(.1,1),glow:num(0,.6),radius:num(4,24)});
+const spatialControlKey='^(?!constructor$|prototype$)[a-z][a-z0-9_-]{0,31}$';
+const spatialControlsSchema={type:'object',properties:{defaults:spatialControlSchema},patternProperties:{[spatialControlKey]:spatialControlSchema},maxProperties:24,additionalProperties:false};
+const consoleLayoutSchema=obj(Object.fromEntries(['energy','engine','climate','seats','connectivity','intelligence','chassis','utilities','health'].map(id=>[id,{type:'integer',enum:[4,6,8,12]}])));
+export const themeSchema=obj({consoleLayout:consoleLayoutSchema,consolePopupWidth:num(320,900),spatialControls:spatialControlsSchema,palette:paletteSchema,material:enumOf('glass','metal','matte'),texture:enumOf('none','topographic','brushed','grain','weave','frosted'),texturePlacement:enumOf('fill','background','both'),textureOpacity:num(0,0.5),textureScale:num(0.5,3),opacity:num(0.2,1),fillOpacity:num(0.15,1),radius:num(0,40),edgeWidth:num(0,4),edgeGlow:num(0,0.5),depth:enumOf('flat','raised','inset'),shadow:num(0,1),highlight:num(0,0.5),density:enumOf('compact','standard','large'),fontSize:num(14,40),fontWeight:num(400,800),padding:num(4,24),detailTextureStrength:num(0,1),iconScale:num(.75,1.5),iconStroke:num(1,3),preconditionX:num(35,65),preconditionY:num(5,10),preconditionWidth:num(12,24),preconditionHeight:num(7,14),preconditionIconScale:num(.75,1.5),preconditionIdleContrast:num(0,1),preconditionEdgeContrast:num(0,1),preconditionFaceLift:num(0,.5),preconditionIdleStroke:num(1,3),preconditionIdleIcon:enumOf('thermometer','power','calendar'),preconditionSlot:enumOf('dashboard',...Object.keys(spatialSlots)),seatIdleTint:num(0,.5),seatSelectedTint:num(0,.65),seatBorderMode:enumOf('selected-only','all'),popupLabelSize:num(12,20),popupTitleSize:num(16,26),popupValueSize:num(16,28),popupEdgeWidth:num(.5,3),popupEdgeContrast:num(.1,.8),popupRadius:num(8,32),popupHighlightStrength:num(0,1),popupShadowStrength:num(0,1),popupBottomGap:num(4,24),popupClimateIdleTint:num(0,.5),popupClimateSelectedTint:num(0,.65),popupPowerEnergyLayout:enumOf('rows','tiles'),popupAmbientStyle:enumOf('segments','plain'),popupSegmentTextureStrength:num(0,1),popupBevelStrength:num(0,1),segmentEdgeWidth:num(.5,3),segmentEdgeContrast:num(.1,.8),segmentRadius:num(4,32),segmentPadding:num(6,24),segmentGap:num(4,20),buttonEdgeWidth:num(.5,3),buttonEdgeContrast:num(.1,.8),buttonRadius:num(4,24),buttonMinHeight:num(44,68),buttonTextureStrength:num(0,1),buttonIdleTint:num(0,.5),buttonSelectedTint:num(0,.65),selectedEdgeWidth:num(.5,4),selectedEdgeContrast:num(.3,1),buttonIconScale:num(.75,1.5),statusTextSize:num(12,20),statusPendingOpacity:num(.35,1),readingScale:num(.85,1.2),popupMaxWidth:num(320,640),popupSideGap:num(4,24),popupHeaderGap:num(4,20),popupSectionGap:num(8,28),popupTitleWeight:num(400,800),popupCloseSize:num(44,56),popupCloseContrast:num(.1,.8),buttonDisabledOpacity:num(.3,.65),metricSurfaceOpacity:num(0,.5),preconditionFaceShadow:num(0,1)});
 const binding=obj({entity:{type:'string',pattern:'^[a-z_][a-z0-9_]*\\.[a-z0-9_]+$'},attribute:str},['entity']);
 const action=obj({action:enumOf('none','more-info','navigate'),entity:binding.properties.entity,path:{type:'string',pattern:'^(#[-a-zA-Z0-9_]+|/[a-zA-Z0-9_/#.-]*)$'}},['action']);
 const hotspot=obj({id:str,label:str,x:num(0,100),y:num(0,100),binding,kind:enumOf('dot','chip'),role:enumOf('active','heating','cooling','light','charging'),tap:action},['id','label','x','y','binding']);
@@ -45,7 +51,7 @@ export const designSchema=obj({schemaVersion:{type:'integer',enum:[1]},theme:the
 export function validate(schema,value,path='$') {
   const errors=[]; const visit=(s,v,p)=>{
     if(s.enum&&!s.enum.includes(v))errors.push(`${p}: expected one of ${s.enum.join(', ')}`);
-    if(s.type==='object') {if(!v||typeof v!=='object'||Array.isArray(v)){errors.push(`${p}: expected object`);return;} for(const k of s.required||[])if(!Object.hasOwn(v,k))errors.push(`${p}.${k}: required`);for(const [k,x] of Object.entries(v)){if(!Object.hasOwn(s.properties,k)){errors.push(`${p}.${k}: unknown property`);continue;}visit(s.properties[k],x,`${p}.${k}`);}}
+    if(s.type==='object') {if(!v||typeof v!=='object'||Array.isArray(v)){errors.push(`${p}: expected object`);return;} if(Object.keys(v).length>(s.maxProperties??Infinity))errors.push(`${p}: too many properties`); for(const k of s.required||[])if(!Object.hasOwn(v,k))errors.push(`${p}.${k}: required`);for(const [k,x] of Object.entries(v)){const child=Object.hasOwn(s.properties??{},k)?s.properties[k]:Object.entries(s.patternProperties??{}).find(([pattern])=>new RegExp(pattern).test(k))?.[1];if(!child){errors.push(`${p}.${k}: unknown property`);continue;}visit(child,x,`${p}.${k}`);}}
     if(s.type==='array'){if(!Array.isArray(v)){errors.push(`${p}: expected array`);return;}if(v.length<(s.minItems??0)||v.length>(s.maxItems??Infinity))errors.push(`${p}: invalid length`);v.forEach((x,i)=>visit(s.items,x,`${p}[${i}]`));}
     if(s.type==='number'||s.type==='integer'){if(typeof v!=='number'||!Number.isFinite(v)||(s.type==='integer'&&!Number.isInteger(v))||v<(s.minimum??-Infinity)||v>(s.maximum??Infinity))errors.push(`${p}: invalid number`);}
     if(s.type==='string'&&(typeof v!=='string'||v.length<(s.minLength??0)||v.length>(s.maxLength??Infinity)||(s.pattern&&!new RegExp(s.pattern).test(v))))errors.push(`${p}: invalid string`);
@@ -64,15 +70,63 @@ export function designErrors(d){let e=validate(designSchema,d);if(e.length)retur
 // Sparse appearance-only edits preserve inherited defaults, and clear restores inheritance.
 export function patchAppearance(theme={},patch={},clear=[]){
   const errors=validate(themeSchema,patch);if(errors.length)throw Error(errors.join('; '));
-  const next=structuredClone(theme);for(const key of clear){if(!Object.hasOwn(themeSchema.properties,key))throw Error('Unknown appearance property: '+key);delete next[key];}
-  for(const [key,value] of Object.entries(patch))next[key]=key==='palette'?{...next.palette,...value}:value;
+  const next=structuredClone(theme);for(const key of clear){
+    if(typeof key!=='string')throw Error('Invalid appearance reset');
+    if(Object.hasOwn(themeSchema.properties,key)){delete next[key];continue;}
+    const [root,id,field,...rest]=key.split('.');
+    if(root!=='spatialControls'||!id||!new RegExp(spatialControlKey).test(id)||rest.length||(field!==undefined&&!Object.hasOwn(spatialControlSchema.properties,field)))throw Error('Unknown appearance property: '+key);
+    if(Object.hasOwn(next.spatialControls??{},id)){
+      if(field===undefined)delete next.spatialControls[id];else delete next.spatialControls[id][field];
+    }
+  }
+  for(const [key,value] of Object.entries(patch))next[key]=['palette','consoleLayout'].includes(key)?{...next[key],...value}:key==='spatialControls'?mergeSpatialControls(next.spatialControls,value):value;
+  const mergedErrors=validate(themeSchema,next);if(mergedErrors.length)throw Error(mergedErrors.join('; '));
   return next;
 }
 // Optional group tokens fall back to the existing theme, not a second competing palette.
 export function appearanceGroupDefaults(t){
  return {segmentEdgeWidth:t.popupEdgeWidth,segmentEdgeContrast:t.popupEdgeContrast,segmentRadius:Math.max(4,t.radius*.65),segmentPadding:t.padding,segmentGap:Math.max(6,Math.round(t.padding*.8)),buttonEdgeWidth:t.popupEdgeWidth,buttonEdgeContrast:t.popupEdgeContrast,buttonRadius:Math.max(4,t.radius*.65),buttonMinHeight:44,buttonTextureStrength:t.popupSegmentTextureStrength,buttonIdleTint:t.popupClimateIdleTint,buttonSelectedTint:t.popupClimateSelectedTint,selectedEdgeWidth:t.popupEdgeWidth,selectedEdgeContrast:1,buttonIconScale:1,statusTextSize:t.popupLabelSize,statusPendingOpacity:1,readingScale:1,preconditionFaceShadow:t.shadow};
 }
-export function mergeTheme(...themes){return themes.reduce((a,b)=>({...a,...b,palette:{...a.palette,...b?.palette}}),structuredClone(defaultTheme));}
+export function mergeSpatialControls(a={},b={}){
+ return Object.fromEntries([...new Set([...Object.keys(a),...Object.keys(b)])].map(id=>[id,{...(Object.hasOwn(a,id)?a[id]:{}),...(Object.hasOwn(b,id)?b[id]:{})}]));
+}
+export function mergeTheme(...themes){return themes.reduce((a,b)=>({...a,...b,palette:{...a.palette,...b?.palette},...((a.consoleLayout||b?.consoleLayout)?{consoleLayout:{...a.consoleLayout,...b?.consoleLayout}}:{}),...((a.spatialControls||b?.spatialControls)?{spatialControls:mergeSpatialControls(a.spatialControls,b?.spatialControls)}:{})}),structuredClone(defaultTheme));}
+// Legacy preconditioning settings remain authoritative until a field is overridden.
+// Width is % of floor width; height/iconSize are pixels. Offsets are % of floor dimensions.
+export function resolveSpatialControl(theme,id){
+ const t=theme,legacy=id==='precondition',engine=id==='engine';
+ const base={slot:legacy?t.preconditionSlot:engine?'dashboard':'console-1',offsetX:legacy&&t.preconditionSlot==='dashboard'?t.preconditionX-50:0,offsetY:legacy&&t.preconditionSlot==='dashboard'?t.preconditionY-8.05:engine?-2.55:0,width:legacy?t.preconditionWidth:engine?28:16,height:null,iconSize:null,iconStroke:legacy?t.preconditionIdleStroke:t.iconStroke,idleContrast:legacy?t.preconditionIdleContrast:0,idleTint:legacy?t.preconditionFaceLift:0,activeTint:0,edgeContrast:legacy?(t.buttonEdgeContrast??t.preconditionEdgeContrast):.48,glow:engine?.28:.30,radius:t.buttonRadius??Math.max(4,t.radius*.5)};
+ const common=t.spatialControls?.defaults??{},specific=Object.hasOwn(t.spatialControls??{},id)?t.spatialControls[id]:{};
+ const config={...base,...common,...specific};
+ // Legacy absolute dashboard coordinates apply only to the legacy slot unless explicitly overridden.
+ if(config.slot!==base.slot){if(common.offsetX===undefined&&specific.offsetX===undefined)config.offsetX=0;if(common.offsetY===undefined&&specific.offsetY===undefined)config.offsetY=0;}
+ return {...config,id,legacy,engine,widthCustom:common.width!==undefined||specific.width!==undefined,legacyHeight:t.preconditionHeight,legacyIconScale:t.preconditionIconScale*t.iconScale*(t.buttonIconScale??1)};
+}
+export function spatialControlGeometry(control,width,height){
+ if(!Number.isFinite(width)||!Number.isFinite(height)||width<spatialMinWidth||height<=0)return {region:'tray',width:control.widthCustom?Math.max(44,Math.min(114,width*control.width/100||44)):control.engine?96:48,height:Math.max(44,control.height??36),faceHeight:control.height??36,iconSize:control.iconSize??(control.engine?23:20)};
+ const p=spatialPlacement(control.slot,width);
+ const bound=(v,a,b)=>Math.min(b,Math.max(a,v));
+ const w=control.widthCustom?bound(width*control.width/100,44,Math.min(width,160)):control.engine?bound(width*.28,88,114):control.legacy?bound(width*control.width/100,control.slot==='dashboard'?48:44,control.slot==='dashboard'?160:width*.19):bound(width*control.width/100,44,114);
+ const faceHeight=control.height??(control.legacy?bound(width*control.legacyHeight/100,29,40):36);
+ const h=Math.max(44,faceHeight);
+ const iconSize=control.iconSize??(control.legacy?bound(width*.06*control.legacyIconScale,16*control.legacyIconScale,24*control.legacyIconScale):23);
+ const x=width*((p.region==='dashboard'?50:p.x)+control.offsetX)/100;
+ const rawY=height*((p.region==='dashboard'?8.05:p.y)+control.offsetY)/100;
+ const y=p.region==='dashboard'?bound(rawY,h/2,Math.max(h/2,height*.126-h/2)):rawY;
+ return {region:p.region,x,y,width:w,height:h,faceHeight,iconSize};
+}
+// Reserve actual seat artwork touch regions and earlier registered buttons.
+export function resolveSpatialLayout(controls,width,height,seats=[]){
+ const occupied=seats.map(([x,y])=>({x:x/360*width,y:y/634*height,width:Math.max(44,width*.215),height:Math.max(44,height*.186)}));
+ const slots=new Set();
+ return controls.map(control=>{
+  const g=spatialControlGeometry(control,width,height);
+  if(g.region==='tray')return g;
+  const overlap=occupied.some(b=>Math.abs(g.x-b.x)<(g.width+b.width)/2&&Math.abs(g.y-b.y)<(g.height+b.height)/2);
+  if(slots.has(control.slot)||overlap||g.x-g.width/2<0||g.x+g.width/2>width||g.y-g.height/2<0||g.y+g.height/2>height)return {...g,region:'tray'};
+  slots.add(control.slot);occupied.push(g);return g;
+ });
+}
 export function readBinding(binding,states){if(!binding)return {ok:false,raw:null};const s=states?.[binding.entity];if(!s||['unknown','unavailable'].includes(s.state))return {ok:false,raw:null};const raw=binding.attribute?s.attributes?.[binding.attribute]:s.state;return {ok:raw!==undefined&&raw!==null&&raw!==''&&!['unknown','unavailable'].includes(raw),raw};}
 export const numeric=r=>r.ok&&typeof r.raw!=='boolean'&&String(r.raw).trim()!==''&&Number.isFinite(Number(r.raw))?Number(r.raw):null;
 export const active=r=>r.ok&&!['off','idle','0','false','disconnected','not_home','standby'].includes(String(r.raw).toLowerCase());
@@ -463,28 +517,27 @@ const badges = {pending:'Not fitted',unavailable:'No data',fault:'Fault',conflic
 
 // Optional local beta callback; standalone seat cards remain read-only.
 // Registered controls share one placement registry; empty positions create no elements.
-export function createSpatialControlRegistry(floor,tray){
+export function createSpatialControlRegistry(floor,tray,theme){
   const entries=new Map();
   function layout(){
-    const width=floor.clientWidth;
-    for(const [slot,button] of entries){
-      const p=spatialPlacement(slot,width);
-      button.dataset.placement=p.region;
-      if(p.region==='floor'){
-        button.style.setProperty('--lu-slot-x',p.x+'%');
-        button.style.setProperty('--lu-slot-y',p.y+'%');
-      }
-      const parent=p.region==='tray'?tray:floor;
+    const controls=[...entries.values()],width=floor.clientWidth,height=floor.clientHeight;
+    const layouts=resolveSpatialLayout(controls.map(e=>e.config),width,height,seatLayout.map(s=>s.slice(3)));
+    controls.forEach(({button,config},i)=>{
+      const g=layouts[i];button.dataset.placement=g.region;
+      for(const [k,v] of Object.entries({x:g.x,y:g.y,width:g.width,height:g.height,'face-height':g.faceHeight,'icon-size':g.iconSize}))if(Number.isFinite(v))button.style.setProperty('--lu-spatial-'+k,v+'px');
+      const parent=g.region==='tray'?tray:floor;
       if(button.parentNode!==parent)parent.append(button);
-    }
+    });
   }
   const observer=typeof ResizeObserver==='function'?new ResizeObserver(layout):null;
   observer?.observe(floor);
   return {
-    mount(slot,button,{fallbackToTray=false}={}){
-      if(!Object.hasOwn(spatialSlots,slot)&&slot!=='dashboard')throw Error('Unknown spatial slot');
-      if(entries.has(slot)){if(!fallbackToTray)throw Error('Spatial slot already occupied');button.classList.add('spatial-control');button.dataset.slot=slot;button.dataset.placement='tray';tray.append(button);return;}
-      entries.set(slot,button);button.classList.add('spatial-control');button.dataset.slot=slot;layout();
+    mount(id,button){
+      if(entries.has(id))throw Error('Spatial control already registered');
+      const config=resolveSpatialControl(theme,id);
+      entries.set(id,{button,config});button.classList.add('spatial-control');button.dataset.control=id;button.dataset.slot=config.slot;
+      for(const [k,v] of Object.entries({'icon-stroke':config.iconStroke,'idle-contrast':config.idleContrast*100+'%','idle-tint':config.idleTint*100+'%','active-tint':config.activeTint*100+'%','edge-contrast':config.edgeContrast*100+'%',glow:config.glow*100+'%',radius:config.radius+'px'}))button.style.setProperty('--lu-spatial-'+k,v);
+      layout();
     },
     layout,dispose(){observer?.disconnect();entries.clear();}
   };
@@ -492,46 +545,29 @@ export function createSpatialControlRegistry(floor,tray){
 export function createSeatView(root,config,theme,node,sendIntent,sendPrecondition) {
   const style = node('style');
   style.textContent = seatStyles + seatPanelStyles + `
-.spatial-control{width:48px;height:44px;border:0;background:transparent;padding:0;display:grid;place-items:center;touch-action:manipulation;color:var(--lu-muted)}
-.spatial-control[data-placement=floor],.spatial-control[data-placement=dashboard]{position:absolute;transform:translate(-50%,-50%);z-index:3}
-.spatial-control[data-placement=floor]{left:var(--lu-slot-x);top:var(--lu-slot-y);width:clamp(44px,var(--lu-spatial-width,15cqw),19cqw)}
-.spatial-control[data-placement=dashboard]{left:var(--lu-precondition-x);top:max(22px,min(var(--lu-precondition-y),calc(12.6% - 22px)));width:max(48px,var(--lu-precondition-width))}
+.spatial-control{width:var(--lu-spatial-width,48px);height:var(--lu-spatial-height,44px);border:0;background:transparent;padding:0;display:grid;place-items:center;touch-action:manipulation;color:color-mix(in srgb,var(--lu-text) var(--lu-spatial-idle-contrast,0%),var(--lu-muted))}
+.spatial-control[data-placement=floor],.spatial-control[data-placement=dashboard]{position:absolute;left:var(--lu-spatial-x);top:var(--lu-spatial-y);transform:translate(-50%,-50%);z-index:3}
 .spatial-control-tray{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;padding:4px}
 .spatial-control-tray:not(:has(.spatial-control:not([hidden]))){display:none}
-.spatial-control[data-placement=tray]{position:relative;width:48px;transform:none}
-.precondition-control{--lu-spatial-width:var(--lu-precondition-width)}
-.precondition-control[data-placement=tray] .precondition-face{height:36px}
-.precondition-control[data-placement=tray] svg{width:20px;height:20px}
-.precondition-control[data-placement=tray] .precondition-time{font-size:10px}
-.spatial-control:focus-visible{outline:2px solid var(--lu-text);outline-offset:2px;border-radius:8px}
-.spatial-control[data-placement=floor] .precondition-face{max-width:100%}
-.spatial-control[data-placement=floor] .precondition-time{font-size:clamp(9px,2.8cqw,11px)}
-.spatial-control[data-placement=floor] .precondition-face:has(.precondition-time:not(:empty)){gap:1px}
-.spatial-control[data-placement=floor] .precondition-face:has(.precondition-time:not(:empty)) svg{width:min(15px,var(--lu-precondition-icon-max));height:min(15px,var(--lu-precondition-icon-max))}
-.precondition-control[hidden]{display:none}
-.precondition-control .precondition-face{width:100%;height:clamp(29px,var(--lu-precondition-height),40px);display:flex;align-items:center;justify-content:center;gap:3px;--lu-face-radius:var(--lu-button-radius,calc(var(--lu-radius)*.5));border-radius:var(--lu-face-radius);--lu-face-bevel:var(--lu-precondition-face-bevel,var(--lu-bevel));box-shadow:var(--lu-precondition-face-shadow,var(--lu-shadow)),var(--lu-precondition-face-inset,var(--lu-inset));--lu-material-edge:var(--lu-muted);color:inherit}
-.precondition-control svg{width:clamp(var(--lu-precondition-icon-min),var(--lu-precondition-icon-size),var(--lu-precondition-icon-max));height:clamp(var(--lu-precondition-icon-min),var(--lu-precondition-icon-size),var(--lu-precondition-icon-max));flex:none}
-.precondition-control[data-mode=idle]:not(:disabled){color:color-mix(in srgb,var(--lu-text) var(--lu-precondition-idle-contrast),var(--lu-muted))}
-.precondition-control[data-mode=idle]:not(:disabled) .precondition-face{border-color:color-mix(in srgb,var(--lu-text) var(--lu-button-edge-contrast,var(--lu-precondition-edge-contrast)),var(--lu-role-reserve));--lu-base:color-mix(in srgb,var(--lu-role-reserve) var(--lu-precondition-face-lift),var(--lu-shell))}
-.precondition-control[data-mode=idle]:not(:disabled) svg{stroke-width:var(--lu-precondition-idle-stroke)}
-.precondition-control[data-mode=idle]:not(:disabled) svg path{stroke-width:var(--lu-precondition-idle-stroke)}
+.spatial-control[data-placement=tray]{position:relative;transform:none;max-width:100%}
+.spatial-control:focus-visible{outline:2px solid var(--lu-text);outline-offset:2px;border-radius:var(--lu-spatial-radius,8px)}
+.spatial-control[hidden],.engine-speed[hidden]{display:none}
+.spatial-control .spatial-face{position:relative;display:flex;align-items:center;justify-content:center;gap:4px;width:100%;height:var(--lu-spatial-face-height,36px);border-radius:var(--lu-spatial-radius,8px);--lu-face-radius:var(--lu-spatial-radius,8px);--lu-material-edge:var(--lu-muted);color:inherit;--lu-base:color-mix(in srgb,var(--lu-role-reserve) var(--lu-spatial-idle-tint,0%),var(--lu-shell));border-color:color-mix(in srgb,currentColor var(--lu-spatial-edge-contrast,48%),transparent)}
+.spatial-control svg{width:var(--lu-spatial-icon-size,23px);height:var(--lu-spatial-icon-size,23px);flex:none}
+.spatial-control svg path{stroke-width:var(--lu-spatial-icon-stroke,1.65)}
+.spatial-control[data-active=true]{color:var(--lu-spatial-tone,var(--lu-role-active))}
+.spatial-control[data-active=true] .spatial-face{--lu-edge-width:var(--lu-selected-edge-width,var(--lu-button-edge-width,var(--lu-base-edge-width)));--lu-material-edge:currentColor;--lu-base:color-mix(in srgb,currentColor var(--lu-spatial-active-tint,0%),var(--lu-shell));border-color:color-mix(in srgb,currentColor var(--lu-selected-edge-contrast,100%),transparent);box-shadow:var(--lu-inset),0 0 12px color-mix(in srgb,currentColor var(--lu-spatial-glow,28%),transparent)}
+.spatial-control[data-pending=true] .spatial-face,.spatial-control[data-mode=unknown] .spatial-face{border-style:dashed}
+.spatial-control[data-error=true] .spatial-face{border-color:var(--lu-role-warning)}
+.spatial-control:disabled{cursor:default;opacity:.5}
+.precondition-control .spatial-face{--lu-face-bevel:var(--lu-precondition-face-bevel,var(--lu-bevel));box-shadow:var(--lu-precondition-face-shadow,var(--lu-shadow)),var(--lu-precondition-face-inset,var(--lu-inset))}
+.precondition-control[data-active=true] .spatial-face{box-shadow:var(--lu-precondition-face-inset,var(--lu-inset)),0 0 12px color-mix(in srgb,currentColor var(--lu-spatial-glow,30%),transparent)}
+.precondition-control[data-mode=heat]{--lu-spatial-tone:var(--lu-role-heating)}
+.precondition-control[data-mode=cool]{--lu-spatial-tone:var(--lu-role-cooling)}
 .precondition-control .precondition-time{font-size:clamp(9px,3cqw,11px);font-variant-numeric:tabular-nums;white-space:nowrap}
 .precondition-control .precondition-time:empty{display:none}
-.precondition-control[data-mode=heat]{color:var(--lu-role-heating)}
-.precondition-control[data-mode=cool]{color:var(--lu-role-cooling)}
-.precondition-control:is([data-mode=heat],[data-mode=cool]) .precondition-face{--lu-edge-width:var(--lu-selected-edge-width,var(--lu-button-edge-width,var(--lu-base-edge-width)));--lu-material-edge:currentColor;border-color:color-mix(in srgb,currentColor var(--lu-selected-edge-contrast,100%),transparent);box-shadow:var(--lu-precondition-face-inset,var(--lu-inset)),0 0 12px color-mix(in srgb,currentColor 30%,transparent)}
-.precondition-control[data-pending=true] .precondition-face{border-style:dashed}
-.precondition-control:disabled{cursor:default}
-.precondition-control:disabled[data-mode=idle]{opacity:.5}
-.precondition-control[data-error=true] .precondition-face{border-color:var(--lu-role-warning)}
-.engine-control[hidden],.engine-speed[hidden]{display:none}
-.engine-control[data-placement=dashboard]{left:50%;top:max(22px,5.5%);width:clamp(88px,28cqw,114px)}
-.engine-control[data-placement=tray]{width:96px}
-.engine-control .engine-face{position:relative;display:flex;align-items:center;justify-content:center;gap:5px;width:100%;height:36px;border-radius:var(--lu-button-radius,8px);color:inherit;--lu-material-edge:var(--lu-muted)}
-.engine-control svg{width:23px;height:23px;flex:none}
-.engine-control[data-mode=running]{color:var(--lu-role-active)}
-.engine-control[data-mode=running] .engine-face{--lu-material-edge:currentColor;border-color:currentColor;box-shadow:var(--lu-inset),0 0 10px color-mix(in srgb,currentColor 28%,transparent)}
-.engine-control[data-mode=unknown] .engine-face{border-style:dashed}
+.precondition-control .spatial-face:has(.precondition-time:not(:empty)){gap:1px}
+.precondition-control .spatial-face:has(.precondition-time:not(:empty)) svg{max-width:15px;max-height:15px}
 .engine-speed{font-size:17px;font-weight:var(--lu-font-weight);font-variant-numeric:tabular-nums;white-space:nowrap}
 .engine-speed small{font-size:10px;font-weight:500}
 .engine-sheet .engine-summary{display:flex;align-items:center;justify-content:center;gap:8px;padding:12px;text-align:center}
@@ -558,7 +594,7 @@ export function createSeatView(root,config,theme,node,sendIntent,sendPreconditio
   floor.append(deck);
   appendBench(floor,seatArt);
   const tray=node('div','spatial-control-tray');tray.setAttribute('role','group');tray.setAttribute('aria-label','Cabin controls');
-  const spatial=createSpatialControlRegistry(floor,tray);
+  const spatial=createSpatialControlRegistry(floor,tray,theme);
   let prepButton,prepIcon,prepTime,prepPending=null,prepTimeout,prepError=false,prepLatest={};
   function refreshPrecondition(states=prepLatest){
     prepLatest=states;
@@ -566,7 +602,7 @@ export function createSeatView(root,config,theme,node,sendIntent,sendPreconditio
     const d=preconditionState(states);
     if(prepPending&&((prepPending==='start'&&d.active)||(prepPending==='cancel'&&!d.active))){clearTimeout(prepTimeout);prepPending=null;prepError=false;}
     prepButton.hidden=!d.visible;
-    prepButton.dataset.mode=d.mode;prepButton.dataset.pending=String(!!prepPending||d.mode==='stopping');prepButton.dataset.error=String(prepError);
+    prepButton.dataset.mode=d.mode;prepButton.dataset.active=String(d.mode==='heat'||d.mode==='cool');prepButton.dataset.pending=String(!!prepPending||d.mode==='stopping');prepButton.dataset.error=String(prepError);
     const glyph=d.mode==='heat'?'flame':d.mode==='cool'?'snow':d.mode==='unavailable'||prepError?'question':theme.preconditionIdleIcon;
     if(prepIcon.dataset.glyph!==glyph){prepIcon.dataset.glyph=glyph;prepIcon.replaceChildren(svg(glyph));}
     prepTime.textContent=d.minutes===null?'':d.minutes+'m';
@@ -576,8 +612,8 @@ export function createSeatView(root,config,theme,node,sendIntent,sendPreconditio
   }
   if(sendPrecondition){
     prepButton=node('button','precondition-control');prepButton.type='button';prepButton.hidden=true;
-    const face=node('span','precondition-face lu-material lu-button-face');prepIcon=node('span');prepTime=node('span','precondition-time');
-    face.append(prepIcon,prepTime);prepButton.append(face);spatial.mount(theme.preconditionSlot,prepButton);
+    const face=node('span','precondition-face spatial-face lu-material lu-button-face');prepIcon=node('span');prepTime=node('span','precondition-time');
+    face.append(prepIcon,prepTime);prepButton.append(face);spatial.mount('precondition',prepButton);
     prepButton.onclick=async()=>{
       const d=preconditionState(prepLatest);
       if(prepPending||!(d.canStart||d.canCancel))return;
@@ -596,7 +632,7 @@ export function createSeatView(root,config,theme,node,sendIntent,sendPreconditio
     const d=engineTelemetry(states,Date.now(),connected);
     engineSeen ||= d.visible;
     engineButton.hidden=!engineSeen;
-    engineButton.dataset.mode=d.mode;
+    engineButton.dataset.mode=d.mode;engineButton.dataset.active=String(d.mode==='running');
     engineSpeed.hidden=d.mode!=='running';
     const reading=d.speed===null?'—':String(d.speed);
     if(engineSpeed.firstChild.textContent!==reading)engineSpeed.firstChild.textContent=reading;
@@ -619,9 +655,9 @@ export function createSeatView(root,config,theme,node,sendIntent,sendPreconditio
   }
   if(host.hasAttribute('data-cabin-floorplan')){
     engineButton=node('button','engine-control');engineButton.type='button';engineButton.hidden=true;engineButton.setAttribute('aria-haspopup','dialog');
-    const face=node('span','engine-face lu-material lu-button-face');engineSpeed=node('span','engine-speed');engineSpeed.hidden=true;
+    const face=node('span','engine-face spatial-face lu-material lu-button-face');engineSpeed=node('span','engine-speed');engineSpeed.hidden=true;
     engineSpeed.append(node('span',null,'—'),node('small',null,' mph'));face.append(svg('engine'),engineSpeed);engineButton.append(face);
-    spatial.mount('dashboard',engineButton,{fallbackToTray:true});
+    spatial.mount('engine',engineButton);
     engineSheet=node('dialog','engine-sheet lu-dialog');engineSheet.setAttribute('data-content-focus','');engineSheet.setAttribute('data-popup-profile','');engineSheet.setAttribute('aria-label','Engine and vehicle');
     const header=node('header','lu-title','Engine & vehicle'),x=node('button','lu-close');x.type='button';x.setAttribute('aria-label','Close engine telemetry');x.append(svg('close'));x.onclick=closeEngine;header.append(x);
     engineStatus=node('div','engine-summary lu-material lu-segment');engineStatus.append(svg('engine'),node('strong','lu-value','Engine status unavailable'));
@@ -1287,7 +1323,7 @@ export function groupVehicleStates(states,registry=[],devices=[]){
   let group=vehicleSystems.find(s=>s.match.test(id));
   // Native integration identity is preferred to a particular adapter's unique name.
   if(!group&&(/elm327|obd.?ii/i.test(entry?.platform??'')||/elm327|obd.?ii|vlink/i.test(name)||/^sensor\..+_(engine_(speed|rpm|coolant_(temp|temperature))|vehicle_speed|fuel_level|dpf_.+)$/i.test(id)))group=vehicleSystems[0];
-  if(!group&&/battery|bms|smartshunt|smartsolar|orion|victron/i.test(name))group=vehicleSystems[1];
+  if(!group&&(/battery|bms|smartshunt|smartsolar|orion|victron/i.test(name)||/^(sensor|binary_sensor|switch)\.(shore_|vehicle_shore_|multiplus|ve_bus_|solar_|orion_|shunt_)/.test(id)))group=vehicleSystems[1];
   // Unclassified vehicle controllers remain discoverable; personal device data is excluded.
   if(!group&&!excluded.test(id)&&/^(sensor|binary_sensor|button|number|select|switch|climate|light|automation|script|timer|input_number|input_select|input_boolean|update)\./.test(id))group=vehicleSystems.at(-1);
   if(!group)continue;
@@ -1312,10 +1348,154 @@ export function interactionLabel(id){
  return 'Details / history';
 }
 
+// Equipment-centric presentation. These are stable semantic selectors, not private
+// device IDs, commands, or a new telemetry authority. Exact aliases win; ambiguous
+// suffix matches are not silently resolved.
+const vcField=(label,...bindings)=>({label,bindings});
+const vcGroup=(label,fields)=>({label,fields});
+const vcEquipment=(id,label,icon,match,summary,sections,options={})=>({id,label,icon,match,summary,sections,...options});
+const vcBattery=[
+ vcField('Reserve','sensor.house_battery_soc'),vcField('Net power','sensor.house_battery_power'),vcField('Remaining energy','sensor.house_battery_remaining_energy'),
+ vcField('Voltage','sensor.house_battery_voltage'),vcField('Current','sensor.house_battery_current'),vcField('Capacity','sensor.house_battery_capacity'),vcField('Temperature','sensor.house_battery_temperature')
+];
+const vcSolar=[vcField('Output','sensor.vehicle_solar_charging_power',/_solar_power$/),vcField('Charger state',/_(charger_state|charge_state|charging_state|charge_stage)$/),vcField('Today','sensor.vehicle_solar_energy_today','sensor.vehicle_solar_today',/_(yield_today|energy_today)$/)];
+const vcOrion=[vcField('Output','sensor.vehicle_alternator_charging_power'),vcField('Input voltage',/_input_voltage$/),vcField('Charger state',/_(charger_state|charge_state|charging_state|charge_stage)$/)];
+const vcStarlink=[
+ vcField('Connection','binary_sensor.vehicle_starlink_connected','binary_sensor.starlink_connectivity',/_(connected|online|connectivity)$/),
+ vcField('Service plan','sensor.vehicle_starlink_plan','sensor.starlink_plan','select.starlink_plan',/_(service_plan|subscription_plan|plan_name|plan)$/)
+];
+const vcClimate=[vcField('Cabin air','sensor.outequip_ac_intake_temperature',/_intake_temperature$/),vcField('Mode','climate.outequip_ac')];
+const vcEngineState=vcField('Engine','binary_sensor.vehicle_engine_running');
+export const consoleEquipment={
+ energy:[
+ vcEquipment('battery','House battery','battery',/^(sensor|binary_sensor)\.(house_battery_|battery\d|vehicle_battery_telemetry)/,vcBattery.slice(0,3),[
+  vcGroup('Energy reserve',vcBattery),vcGroup('Battery protection',[vcField('Charge allowed','binary_sensor.house_battery_charge_allowed'),vcField('Discharge allowed','binary_sensor.house_battery_discharge_allowed'),vcField('Coldest cell','sensor.house_battery_coldest_cell'),vcField('Cell spread',/_delta_cell_voltage$/),vcField('Telemetry health','sensor.vehicle_battery_telemetry_health'),vcField('Battery health','sensor.house_battery_health')])
+ ],{primary:true,cells:true}),
+ vcEquipment('solar','Solar','sun',/^(sensor|binary_sensor)\.(solar\d|solar_|vehicle_solar_)/,vcSolar.slice(0,2),[
+  vcGroup('Production',[...vcSolar,vcField('PV voltage',/_(pv|panel)_voltage$/),vcField('PV current',/_(pv|panel)_current$/),vcField('Output voltage',/_(battery|output)_voltage$/),vcField('Output current',/_(battery|output)_current$/),vcField('Charger error',/_charger_error$/)]),
+  vcGroup('Forecast',[vcField('Remaining today','sensor.vehicle_solar_forecast_remaining_today'),vcField('Tomorrow','sensor.vehicle_solar_forecast_tomorrow')])
+ ]),
+ vcEquipment('alternator','Alternator','bolt',/^(sensor|binary_sensor|switch)\.(orion\d|orion_|vehicle_alternator_)/,vcOrion.slice(0,2),[vcGroup('DC–DC charging',[...vcOrion,vcField('Output voltage',/_output_voltage$/),vcField('Output current',/_output_current$/),vcField('Input current',/_input_current$/),vcField('Off reason',/_off_reason$/),vcField('Charger error',/_charger_error$/)])]),
+ vcEquipment('shore','Shore power','plug',/^(sensor|binary_sensor|switch)\.(shore_|vehicle_shore_|multiplus|ve_bus_)/,[vcField('Input','sensor.vehicle_shore_charging_power',/_shore_power$/)],[
+  vcGroup('Shore charger',[vcField('Input','sensor.vehicle_shore_charging_power',/_shore_power$/),vcField('Mode',/_(mode|state)$/),vcField('AC input voltage',/_ac_input_voltage$/)])
+ ],{always:true,empty:'Not metered'}),
+ vcEquipment('shunt','Battery monitor','cells',/^(sensor|binary_sensor)\.(smartshunt_|shunt\d|shunt_)/,[vcField('Current',/_(battery_)?current$/),vcField('Voltage',/_(battery_)?voltage$/)],[vcGroup('Independent measurements',[vcField('Current',/_(battery_)?current$/),vcField('Voltage',/_(battery_)?voltage$/),vcField('Power',/_power$/),vcField('Temperature',/_temperature$/),vcField('Alarm',/_alarm$/),vcField('Consumed capacity',/_consumed_ampere_hours$/)])]),
+ ],
+ engine:[
+ vcEquipment('engine','Engine','engine',/^(sensor|binary_sensor)\.(vehicle_engine_|vehicle_ignition_|vehicle_obd_|obd|elm327|engine_)|_(engine_(speed|rpm|coolant_(temp|temperature))|vehicle_speed|fuel_level|ambient_air_temp|battery_voltage|adapter_state)$/, [vcEngineState],[
+  vcGroup('Engine state',[vcEngineState,vcField('Engine evidence','sensor.vehicle_engine_evidence'),vcField('OBD evidence','sensor.vehicle_obd_engine_evidence')])
+ ],{primary:true,obd:true}),
+ vcEquipment('drivetrain','Drivetrain','car',/^(sensor|binary_sensor)\.(drivetrain_|dpf_|vehicle_transmission_)|_(transmission_(temperature|temp|gear)|dpf_(regeneration|regen)(_status|_active)?)$/, [vcField('Transmission temperature',/_transmission_(temperature|temp)$/),vcField('DPF regeneration',/_dpf_(regeneration|regen)(_status|_active)?$/)],[
+  vcGroup('Verified drivetrain data',[vcField('Transmission temperature',/_transmission_(temperature|temp)$/),vcField('DPF regeneration',/_dpf_(regeneration|regen)(_status|_active)?$/)])
+ ]),
+ ],
+ climate:[
+ vcEquipment('cabin','OutEquip','thermometer',/^(climate\.outequip|(?:sensor|binary_sensor|switch|button)\.outequip_)/,vcClimate,[
+  vcGroup('Cabin conditions',[...vcClimate,vcField('Outlet temperature',/_outlet_temperature$/),vcField('Fan',/_(fan_speed|fan_level)$/),vcField('Last refresh',/_last_successful_state_refresh$/)])
+ ],{primary:true,climate:true}),
+ vcEquipment('preconditioning','Preconditioning','calendar',/\.(vehicle_precondition_|vehicle_cabin_comfort_)/,[vcField('Status','sensor.vehicle_precondition_status')],[vcGroup('Session',[vcField('Status','sensor.vehicle_precondition_status'),vcField('Timer','timer.vehicle_precondition')])]),
+ vcEquipment('dial','Cabin dial','thermometer',/\.sprinter_ac_dial_/,[vcField('Connection',/_(connected|online|status)$/)],[vcGroup('Controller',[vcField('Connection',/_(connected|online|status)$/),vcField('Firmware',/_(version|firmware_version)$/)])]),
+ ],
+ seats:[
+ vcEquipment('front-seats','Front · Audi','seat',/\.audi_a8_seats_/,[vcField('Seats present',/_seats_present$/),vcField('CAN health',/_can_health$/)],[vcGroup('Controller',[vcField('Seats present',/_seats_present$/),vcField('CAN health',/_can_health$/),vcField('Fault latch',/_fault_latched$/),vcField('Firmware',/_beta_version$/)])],{seatFeedback:true}),
+ vcEquipment('rear-seats','Rear · BMW','seat',/\.bmw_k_can_adapter_/,[vcField('Seats present',/_seats_present$/),vcField('CAN health',/_can_health$/)],[vcGroup('Controller',[vcField('Seats present',/_seats_present$/),vcField('CAN health',/_can_health$/),vcField('Fault latch',/_fault_latched$/),vcField('Firmware',/_beta_version$/)])],{seatFeedback:true}),
+ ],
+ connectivity:[
+ vcEquipment('starlink','Starlink','wifi',/\.(starlink_|vehicle_starlink_)/,vcStarlink,[
+  vcGroup('Service',vcStarlink),vcGroup('Connection quality',[vcField('Latency','sensor.starlink_ping',/_(ping|ping_latency|latency|ping_latency_ms)$/),vcField('Downlink',/_(downlink_throughput|downlink|download_speed)$/),vcField('Uplink',/_(uplink_throughput|uplink|upload_speed)$/),vcField('Obstructed',/_obstructed$/),vcField('Uptime',/_uptime$/),vcField('Packet loss',/_ping_drop_rate$/),vcField('Last restart',/_last_restart$/),vcField('Downloaded',/_download$/),vcField('Uploaded',/_upload$/)]),
+  vcGroup('Power and standby',[vcField('Power','sensor.starlink_power',/_power$/),vcField('Sleep','binary_sensor.starlink_sleep',/_(sleep|sleeping)$/)])
+ ],{primary:true,always:true,empty:'No Starlink telemetry'})
+ ],
+ intelligence:[
+ vcEquipment('autonomy','Autonomy','bolt',/\.vehicle_(autonomy|energy_permission|energy_above_reserve)/,[vcField('Status','sensor.vehicle_autonomy_status'),vcField('Energy permission','input_select.vehicle_energy_permission')],[vcGroup('Decision state',[vcField('Status','sensor.vehicle_autonomy_status'),vcField('Energy permission','input_select.vehicle_energy_permission')])]),
+ vcEquipment('intent','Intent','calendar',/\.vehicle_intent|\.sprinter_calendar_preconditioning_pilot/,[vcField('Status','sensor.vehicle_intent_status')],[vcGroup('Current intent',[vcField('Status','sensor.vehicle_intent_status')])]),
+ vcEquipment('learning','Learning','cells',/\.vehicle_learning/,[vcField('Status','sensor.vehicle_learning_status')],[vcGroup('Learning',[vcField('Status','sensor.vehicle_learning_status')])]),
+ ],
+ chassis:[
+ vcEquipment('psm','Body controller','car',/\.(psm_|vehicle_psm_|vehicle_chassis_)/,[vcField('Status',/_(connected|status)$/)],[vcGroup('Controller',[vcField('Status',/_(connected|status)$/)])]),
+ vcEquipment('tires','Tire monitoring','car',/\.(tpms_|tire_|tyre_)/,[],[],{sensorList:true}),
+ vcEquipment('position','Position & level','car',/\.(vehicle_gps_|vehicle_position_|vehicle_level_)/,[],[],{sensorList:true}),
+ ],
+ utilities:[
+ vcEquipment('water','Water','cells',/\.(fresh_water_|grey_water_|gray_water_|black_water_|water_tank_|vehicle_water_)/,[],[],{sensorList:true}),
+ vcEquipment('lighting','Lighting','light',/\.vehicle_light_/,[],[],{sensorList:true}),
+ vcEquipment('heater','Heater','flame',/\.espar_/,[],[],{sensorList:true}),
+ ],
+ health:[
+ vcEquipment('host','Home Assistant','cells',/\.(system_monitor_|raspberry_pi_)/,[vcField('CPU','sensor.system_monitor_processor_use'),vcField('Free memory','sensor.system_monitor_memory_free')],[vcGroup('Host resources',[vcField('CPU','sensor.system_monitor_processor_use'),vcField('Free memory','sensor.system_monitor_memory_free'),vcField('Disk free','sensor.system_monitor_disk_free_config')])]),
+ vcEquipment('backup','Backups','check',/\.backup_/,[vcField('Last backup','sensor.backup_last_successful_automatic_backup')],[vcGroup('Recovery',[vcField('Last backup','sensor.backup_last_successful_automatic_backup')])]),
+ ],
+};
+export const consoleSystemOrder=['energy','connectivity','engine','climate','seats','intelligence','chassis','utilities','health'];
+export const consoleSystemIcons={energy:'bolt',engine:'engine',climate:'thermometer',seats:'seat',connectivity:'wifi',intelligence:'calendar',chassis:'car',utilities:'light',health:'check'};
+export function equipmentRows(equipment,rows){
+ return rows.filter(r=>equipment.match.test(r.id)||equipment.id==='battery'&&/bms|wattcycle/i.test(r.device)||equipment.id==='solar'&&/smartsolar|mppt/i.test(r.device)||equipment.id==='alternator'&&/orion/i.test(r.device)||equipment.id==='shunt'&&/smartshunt/i.test(r.device)||equipment.id==='engine'&&/obd|vlink|elm327/i.test(r.device));
+}
+export function consoleReading(entity,label){
+ if(!entity||entity.state==null||['unknown','unavailable',''].includes(String(entity.state)))return {text:'Unavailable',missing:true};
+ const raw=String(entity.state),unit=entity.attributes?.unit_of_measurement??'';
+ if(raw==='on'||raw==='off'){
+  const on=raw==='on';
+  const labels=label==='Connection'?['Online','Offline']:label==='Engine'?['Running','Stopped']:label.endsWith('allowed')?['Allowed','Blocked']:null;
+  return {text:labels?labels[on?0:1]:on?'On':'Off',missing:false,active:on};
+ }
+ const value=raw.trim()===''?NaN:Number(raw);
+ if(Number.isFinite(value)){
+  const precision=unit==='V'?(/cell/i.test(label)?3:2):['A','kWh','mV','GB'].includes(unit)?1:unit==='Mbit/s'?2:0;
+  return {text:Number(value.toFixed(precision)).toLocaleString('en-US',{maximumFractionDigits:precision})+(unit?' '+unit:''),missing:false,value};
+ }
+ const text=raw.replaceAll('_',' ');
+ return {text:text.length?text[0].toUpperCase()+text.slice(1):'Unavailable',missing:false};
+}
+export function resolveConsoleField(field,rows,states){
+ for(const binding of field.bindings){
+  const ids=typeof binding==='string'?(Object.hasOwn(states,binding)?[binding]:[]):rows.filter(r=>binding.test(r.id)).map(r=>r.id);
+  if(ids.length>1)return {label:field.label,id:null,text:'Multiple devices',missing:true,present:true};
+  if(ids.length===1)return {label:field.label,id:ids[0],...consoleReading(states[ids[0]],field.label),present:true};
+ }
+ return {label:field.label,id:null,text:'Unavailable',missing:true,present:false};
+}
+export function consoleEquipmentView(equipment,rows,states,obd=null){
+ const own=equipmentRows(equipment,rows),field=f=>resolveConsoleField(f,own,states);
+ let summary=equipment.summary.map(field),sections=equipment.sections.map(s=>({label:s.label,metrics:s.fields.map(field).filter(m=>m.present||equipment.id==='starlink'&&m.label==='Service plan')}));
+ if(equipment.obd&&obd){
+  const mapped=obd.metrics.map(m=>({label:m.label,text:m.value+' '+m.unit+(m.current?'':' · last known'),missing:false,present:true,id:null,key:m.key,value:m.value}));
+  // Never treat retained raw RPM/speed as a current reading on this surface.
+  summary=[{label:'Engine',text:obd.mode==='running'?'Running':obd.mode==='stopped'?'Stopped':'Status unavailable',missing:obd.mode==='unknown',active:obd.mode==='running',present:true},...mapped.filter(m=>['speed','rpm','fuel'].includes(m.key)).slice(0,2)];
+  sections=[{label:'OBD telemetry',metrics:mapped},...sections]; 
+ }
+ if(equipment.climate){
+  const e=states['climate.outequip_ac'];const a=e?.attributes;
+  if(a&&a.state_fresh!==false&&Number.isFinite(Number(a.temperature))&&a.temperature!=null&&String(a.temperature).trim()!==''){
+   sections[0].metrics.push({label:'Set temperature',text:Number(a.temperature).toFixed(0)+'°',id:'climate.outequip_ac',present:true,missing:false});
+  }
+  if(a?.state_fresh===false){summary=summary.map(m=>({...m,text:'Stale',missing:true}));sections=sections.map(s=>({...s,metrics:s.metrics.map(m=>({...m,text:'Stale · '+m.text,missing:true}))}));}
+ }
+ if(equipment.id==='battery'){
+  const health=field(vcField('Protection status','sensor.house_battery_health'));
+  if(health.present&&!health.missing&&!/^(healthy|normal|ok)$/i.test(health.text))summary.push(health);
+ }
+ if(equipment.cells){
+  const cells=own.filter(r=>/^sensor\./.test(r.id)&&/_(cell_\d+_voltage|cell_voltage_\d+|cell\d+_voltage)$/.test(r.id));
+  if(cells.length)sections.push({label:'Cell voltages',metrics:cells.map(r=>({label:r.name,id:r.id,...consoleReading(r.entity,r.name)}))});
+ }
+ if(equipment.seatFeedback){
+  const feedback=own.filter(r=>/^sensor\./.test(r.id)&&/_(seat|surface|backrest|cushion)_?(temperature|temp)$|_(heat|vent)_level$/.test(r.id));
+  if(feedback.length)sections.push({label:'Seat feedback',metrics:feedback.map(r=>({label:r.name,id:r.id,...consoleReading(r.entity,r.name)}))});
+ }
+ if(equipment.sensorList){
+  const metrics=own.filter(r=>/^(sensor|binary_sensor)\./.test(r.id)).map(r=>({label:r.name,id:r.id,...consoleReading(r.entity,r.name)}));
+  summary=metrics.filter(m=>!m.missing).slice(0,2);if(metrics.length)sections.push({label:'Measurements',metrics});
+ }
+ const installed=own.length>0||summary.some(m=>m.id!==null&&m.present);
+ const plan=m=>equipment.id==='starlink'&&m.label==='Service plan'&&!m.present?{...m,text:'Not exposed'}:m;
+ return {summary:summary.filter(m=>m.present!==false||equipment.id==='starlink'&&m.label==='Service plan').map(plan),sections:sections.filter(s=>s.metrics.length).map(s=>({...s,metrics:s.metrics.map(plan)})),installed,count:own.length,connection:equipment.obd?obd?.connection:null};
+}
+
 
 const vcNode=(tag,cls,value)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(value!==undefined)n.textContent=value;return n;};
 const vcButton=(text,fn)=>{const b=vcNode('button','button',text);b.type='button';b.onclick=fn;return b;};
-const vcStyle=`
+const vcStyle=sharedMaterialCSS+`
 :host{display:block;min-height:100%;background:var(--lu-bg,#11161c);color:var(--lu-text,#f0f4f7);font:14px system-ui,sans-serif}
 *{box-sizing:border-box}button,input,select{font:inherit;color:inherit}
 .page{max-width:1800px;margin:auto;padding:20px;display:grid;gap:16px}
@@ -1327,10 +1507,7 @@ button{cursor:pointer}button:focus-visible,input:focus-visible,select:focus-visi
 .nav{position:sticky;top:0;background:var(--lu-bg);z-index:3;padding:8px 0;border-bottom:1px solid color-mix(in srgb,var(--lu-role-reserve) 30%,transparent)}
 .nav button[aria-pressed=true]{border-color:var(--lu-role-active);box-shadow:inset 0 -2px var(--lu-role-active)}
 .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px;align-items:stretch}
-.summary{display:grid;gap:12px;text-align:left;padding:16px;border-radius:12px;border:1px solid color-mix(in srgb,var(--lu-role-reserve) 40%,transparent);background:var(--lu-base);min-width:0}
-.summary:hover{border-color:var(--lu-role-active)}.summary .heading{display:flex;justify-content:space-between;gap:8px;align-items:center}
 .metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.metric{display:grid;gap:3px;min-width:0}.metric strong{font-size:17px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
-.summary .foot{color:var(--lu-muted);font-size:12px}.attention{color:var(--lu-role-warning)}
 .workspace{display:grid;gap:14px}.detail-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;background:var(--lu-base);padding:14px;border-radius:12px}
 .table-wrap{overflow:auto;max-height:70vh;border:1px solid color-mix(in srgb,var(--lu-role-reserve) 30%,transparent);border-radius:10px}
 table{border-collapse:collapse;width:100%;text-align:left;font-size:13px}th,td{padding:10px;border-bottom:1px solid color-mix(in srgb,var(--lu-role-reserve) 20%,transparent);vertical-align:top}
@@ -1340,64 +1517,163 @@ td .button{font-size:12px;padding:6px 10px;white-space:nowrap}.device-heading td
 .history{display:grid;gap:8px;padding:14px;border:1px solid color-mix(in srgb,var(--lu-role-reserve) 30%,transparent);border-radius:10px}
 .history svg{display:block;width:100%;height:auto;max-height:240px}.history-legend{display:flex;gap:12px;flex-wrap:wrap}
 @media(max-width:700px){.page{padding:12px}.nav{position:static}.table-wrap{max-height:none}.entity-id{display:none}td,th{padding:7px}}
+
+.page{max-width:1440px;padding:clamp(12px,2.5vw,32px);gap:var(--lu-spacing)}
+.page>header{padding:0 0 8px;align-items:center}.page h1{font-weight:var(--lu-popup-title-weight);letter-spacing:-.025em}
+.nav{display:none}.nav[data-diagnostics=true]{display:flex;position:static}
+.cards{grid-template-columns:repeat(12,minmax(0,1fr));gap:var(--lu-spacing);align-items:start}
+.system-card{grid-column:span var(--lu-system-span,4);padding:var(--lu-padding);display:grid;gap:var(--lu-spacing);min-width:0}
+.system-card[data-empty=true]{padding-block:10px}
+.system-heading{display:flex;align-items:center;gap:9px;min-width:0}
+.system-heading h2{font-size:var(--lu-popup-title-size);font-weight:var(--lu-popup-title-weight);flex:1;min-width:0}
+.system-heading .lu-icon{width:22px;height:22px;color:var(--lu-role-reserve);flex:none}
+.icon-action{border:0;background:none;display:grid;place-items:center;width:38px;height:38px;flex:none;padding:0;border-radius:var(--lu-button-radius,8px);color:var(--lu-muted)}
+.icon-action:hover{color:var(--lu-text)}.icon-action svg{width:19px;height:19px}
+.equipment-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,118px),1fr));gap:var(--lu-segment-gap,var(--lu-spacing))}
+.equipment{min-height:var(--lu-button-min-height,44px);display:grid;gap:8px;text-align:left;padding:var(--lu-segment-padding,12px);min-width:0;align-content:start}
+.equipment[data-primary=true]{grid-column:1/-1}.equipment:hover{--lu-material-edge:var(--lu-role-active)}
+.equipment[data-tone=active]{--lu-material-edge:var(--lu-role-active)}
+.equipment[data-tone=warning]{--lu-material-edge:var(--lu-role-warning)}
+.equipment-heading{display:flex;align-items:center;gap:7px;font-size:var(--lu-popup-label-size);color:var(--lu-muted)}
+.equipment-heading span{flex:1;min-width:0}.equipment-heading .lu-icon{width:19px;height:19px;flex:none}
+.equipment-heading .lu-icon:last-child{width:15px;height:15px}
+.equipment-metrics{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,95px),1fr))}
+.equipment-metrics .metric strong{font-size:clamp(15px,1.6vw,var(--lu-font-size));font-weight:var(--lu-font-weight);line-height:1.15}
+.equipment-metrics .metric small{font-size:var(--lu-popup-label-size);line-height:1.2}
+.equipment[data-primary=true] .equipment-metrics .metric:first-child strong{font-size:var(--lu-font-size)}
+.metric[data-missing=true] strong{font-size:var(--lu-popup-label-size);color:var(--lu-role-unavailable)}
+.reserve-track{height:6px;border-radius:99px;background:color-mix(in srgb,var(--lu-role-reserve) 22%,var(--lu-bg));overflow:hidden}
+.reserve-track>span{display:block;height:100%;background:var(--lu-role-reserve);border-radius:inherit}
+.system-note{font-size:var(--lu-popup-label-size);color:var(--lu-muted);line-height:1.4}
+.equipment-sheet{--lu-popup-max-width:var(--lu-console-popup-max-width,640px)}
+.equipment-sheet .detail-content{display:grid;gap:var(--lu-popup-section-gap)}
+.equipment-sheet .detail-section{display:grid;gap:var(--lu-segment-gap,var(--lu-spacing))}
+.equipment-sheet .detail-section h3{font-size:var(--lu-popup-label-size);font-weight:var(--lu-popup-title-weight);color:var(--lu-muted)}
+.equipment-sheet .detail-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,136px),1fr));gap:var(--lu-segment-gap,var(--lu-spacing))}
+.equipment-sheet .detail-tile{display:grid;gap:4px;text-align:left;padding:var(--lu-segment-padding,12px);min-width:0;color:var(--lu-text)}
+.equipment-sheet .detail-tile strong{font-weight:var(--lu-font-weight);overflow-wrap:anywhere}
+.equipment-sheet .detail-tile[data-missing=true] strong{color:var(--lu-role-unavailable)}
+.equipment-sheet .dialog-footer{display:flex;gap:var(--lu-spacing);flex-wrap:wrap;margin-top:var(--lu-popup-section-gap)}
+.equipment-sheet .dialog-footer button{flex:1;min-height:44px}
+@media(max-width:1050px){.system-card{grid-column:span 6}.system-card[data-system=energy]{grid-column:span 12}}
+@media(max-width:600px){.system-card,.system-card[data-system]{grid-column:span 12}.equipment-metrics .metric strong{font-size:var(--lu-popup-value-size)}}
 `;
 
 export class VehicleConsole extends HTMLElement{
  constructor(){
   super();this.attachShadow({mode:'open'});this._active='overview';this._registry=[];this._devices=[];this._groups={};this._generation=0;this._historyGeneration=0;this._scheduled=0;this._filter='';this._mode='all';
   const n=vcNode,style=n('style');style.textContent=vcStyle;
-  const page=n('div','page'),header=n('header'),label=n('div');label.append(n('h1',null,'Vehicle Console'),n('p','muted','Live vehicle operations and diagnostics'));
+  const page=n('div','page'),header=n('header'),label=n('div');label.append(n('h1',null,'Vehicle Console'),n('p','muted','Systems and equipment'));
   this._status=n('span','status','Connecting to Home Assistant…');this._status.setAttribute('role','status');
-  header.append(label,this._status,vcButton('Home Assistant menu',()=>this.dispatchEvent(new CustomEvent('hass-toggle-menu',{bubbles:true,composed:true}))));
+  header.append(label,this._status,vcButton('Refresh design',()=>this._load()),vcButton('Home Assistant menu',()=>this.dispatchEvent(new CustomEvent('hass-toggle-menu',{bubbles:true,composed:true}))));
   this._nav=n('nav','nav');this._nav.setAttribute('aria-label','Vehicle systems');this._navButtons=new Map();
   for(const [id,name] of [['overview','Overview'],...vehicleSystems.map(s=>[s.id,s.label])]){const b=vcButton(name,()=>this._select(id));b.setAttribute('aria-pressed',String(id===this._active));this._nav.append(b);this._navButtons.set(id,b);}
-  this._body=n('main','workspace');page.append(header,this._nav,this._body);this.shadowRoot.append(style,page);
+  this._body=n('main','workspace');page.append(header,this._nav,this._body);
+  const sheet=this._equipmentSheet=n('dialog','equipment-sheet lu-dialog');sheet.setAttribute('data-popup-profile','');sheet.setAttribute('data-content-focus','');sheet.setAttribute('aria-labelledby','equipment-title');
+  const sheetHeader=n('header'),title=this._equipmentTitle=n('span','lu-title');title.id='equipment-title';
+  const close=vcButton('',()=>sheet.close());close.className='lu-close';close.setAttribute('aria-label','Close equipment details');close.append(svg('close'));sheetHeader.append(title,close);
+  this._equipmentContent=n('div','detail-content');this._equipmentFooter=n('div','dialog-footer');sheet.append(sheetHeader,this._equipmentContent,this._equipmentFooter);
+  sheet.addEventListener('close',()=>{this._equipmentSelection=null;this._equipmentSignature=null;});
+  sheet.onclick=e=>{const r=sheet.getBoundingClientRect();if(e.target===sheet&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))sheet.close();};
+  this.shadowRoot.append(style,page,sheet);
  }
  get states(){return this._hass?.states??{};}
  set hass(value){this._hass=value;if(!this.isConnected)return;if(!this._loaded)this._load();else this._schedule();}
  connectedCallback(){themeVars(this,mergeTheme());if(this._hass)this._load();}
- disconnectedCallback(){this._generation++;this._historyGeneration++;this._loading=false;this._loaded=false;if(this._scheduled)cancelAnimationFrame(this._scheduled);this._scheduled=0;}
+ disconnectedCallback(){clearTimeout(this._obdTimer);this._generation++;this._historyGeneration++;this._loading=false;this._loaded=false;if(this._scheduled)cancelAnimationFrame(this._scheduled);this._scheduled=0;}
  async _load(){
   if(this._loading||!this._hass)return;this._loading=true;const generation=++this._generation;
   const read=async msg=>{try{return await this._hass.callWS(msg);}catch{return null;}};
   const [design,registry,devices]=await Promise.all([read({type:'living_ui_publish/get_beta'}),read({type:'config/entity_registry/list'}),read({type:'config/device_registry/list'})]);
   if(generation!==this._generation||!this.isConnected)return;
   this._registry=Array.isArray(registry)?registry:[];this._devices=Array.isArray(devices)?devices:[];
-  themeVars(this,mergeTheme(design?.release?.design?.theme));
+  this._theme=mergeTheme(design?.release?.design?.theme);themeVars(this,this._theme);this.style.setProperty('--lu-console-popup-max-width',(this._theme.consolePopupWidth??640)+'px');
   this._loaded=true;this._loading=false;this._status.textContent='HA state snapshot · '+(Array.isArray(registry)&&Array.isArray(devices)?'device registry available':'device grouping fallback');
   this._render();
  }
  _schedule(){if(this._scheduled)return;this._scheduled=requestAnimationFrame(()=>{this._scheduled=0;if(this.isConnected)this._update();});}
  _refreshGroups(){this._groups=groupVehicleStates(this.states,this._registry,this._devices);}
- _select(id){if(id===this._active)return;this._active=id;this._historyGeneration++;this._filter='';this._mode='all';for(const [key,b] of this._navButtons)b.setAttribute('aria-pressed',String(key===id));this._render();}
+ _select(id){if(id===this._active)return;this._active=id;this._nav.dataset.diagnostics=String(id!=='overview');this._historyGeneration++;this._filter='';this._mode='all';this._equipmentFilter=null;for(const [key,b] of this._navButtons)b.setAttribute('aria-pressed',String(key===id));this._render();}
  _render(){this._refreshGroups();this._body.replaceChildren();this._summaryNodes=new Map();if(this._active==='overview')this._overview();else this._detail();this._update();}
  _metric(label,value){const n=vcNode('div','metric');n.append(vcNode('small',null,label),vcNode('strong',null,value));return n;}
  _overview(){
-  const n=vcNode,grid=n('div','cards');this._body.append(n('h2',null,'All systems'),n('p','muted','Select a system to inspect equipment, native controls and historical measurements.'),grid);
-  for(const system of vehicleSystems){
-   const b=n('button','summary');b.type='button';b.onclick=()=>this._select(system.id);b.setAttribute('aria-label','Open '+system.label);
-   const heading=n('div','heading');heading.append(n('h3',null,system.label),n('span','muted','↗'));
-   const metrics=n('div','metrics'),foot=n('div','foot');b.append(heading,n('small',null,system.description),metrics,foot);grid.append(b);this._summaryNodes.set(system.id,{metrics,foot});
+  const n=vcNode,grid=n('div','cards');this._body.append(grid);
+  for(const id of consoleSystemOrder){
+   const system=vehicleSystems.find(s=>s.id===id),card=n('section','system-card lu-material');card.dataset.system=id;card.style.setProperty('--lu-system-span',String(this._theme?.consoleLayout?.[id]??(id==='energy'?8:4)));
+   const heading=n('div','system-heading'),icon=svg(consoleSystemIcons[id]),label=n('h2',null,system.label);
+   const details=vcButton('',()=>this._select(id));details.className='icon-action';details.setAttribute('aria-label','Diagnostics: '+system.label);details.title='Engineering diagnostics';details.append(svg('chevron'));heading.append(icon,label,details);
+   const items=n('div','equipment-grid'),note=n('div','system-note');card.append(heading,items,note);grid.append(card);this._summaryNodes.set(id,{card,items,note,buttons:new Map()});
   }
  }
+ _metricView(metric){
+  const m=this._metric(metric.label,metric.text);m.dataset.missing=String(!!metric.missing);return m;
+ }
+ _equipmentView(system,equipment,obd){
+  return consoleEquipmentView(equipment,this._groups[system]??[],this.states,obd);
+ }
  _update(){
-  this._refreshGroups();
-  if(this._active==='overview'){
-   for(const system of vehicleSystems){const node=this._summaryNodes.get(system.id);if(!node)continue;const summary=systemSummary(system,this._groups[system.id],this.states);
-    const signature=JSON.stringify(summary);if(node.signature===signature)continue;node.signature=signature;
-    node.metrics.replaceChildren(...summary.metrics.map(m=>this._metric(m.label,m.text)));
-    if(!summary.metrics.length)node.metrics.append(this._metric('Telemetry',summary.installed?'Available':'Not connected / no mapped telemetry'));
-    node.foot.textContent=summary.count?summary.count+' entities · '+summary.unavailable+' unavailable':'No mapped live entities';
-    node.foot.classList.toggle('attention',summary.unavailable>0);
+  this._refreshGroups();clearTimeout(this._obdTimer);
+  const connected=this._hass?.connected!==false,obd=engineTelemetry(this.states,Date.now(),connected);
+  if(obd.expires!==null&&this.isConnected)this._obdTimer=setTimeout(()=>this._schedule(),Math.max(1,obd.expires-Date.now()+10));
+  this._status.textContent=connected?'Home Assistant · connected':'Home Assistant · disconnected — last received states';
+  if(this._active!=='overview'){this._updateDetail();return;}
+  for(const id of consoleSystemOrder){
+   const node=this._summaryNodes.get(id);if(!node)continue;
+   const definitions=consoleEquipment[id]??[],visible=[];
+   for(const equipment of definitions){
+    const view=this._equipmentView(id,equipment,obd);
+    if(!view.installed&&!equipment.always)continue;
+    visible.push(equipment.id);let entry=node.buttons.get(equipment.id);
+    if(!entry){
+     const b=vcButton('',()=>this._openEquipment(id,equipment.id));b.className='equipment lu-material lu-button';b.dataset.primary=String(!!equipment.primary);b.dataset.equipment=equipment.id;b.setAttribute('aria-label','Open '+equipment.label+' details');b.setAttribute('aria-haspopup','dialog');
+     const heading=vcNode('div','equipment-heading');heading.append(svg(equipment.icon),vcNode('span',null,equipment.label),svg('chevron'));
+     const metrics=vcNode('div','equipment-metrics');b.append(heading,metrics);
+     const track=vcNode('div','reserve-track');track.append(vcNode('span'));track.hidden=true;if(equipment.id==='battery')b.append(track);
+     entry={b,metrics,track};node.buttons.set(equipment.id,entry);node.items.append(b);
+    }
+    const summary=view.summary.length?view.summary:[{label:'Status',text:equipment.empty??'Telemetry unavailable',missing:true}];
+    const signature=JSON.stringify(summary);if(entry.signature===signature)continue;entry.signature=signature;
+    entry.metrics.replaceChildren(...summary.map(m=>this._metricView(m)));
+    const reserve=summary.find(m=>m.label==='Reserve');const power=summary.find(m=>m.label==='Net power');
+    entry.track.hidden=!(reserve&&Number.isFinite(reserve.value)&&reserve.value>=0&&reserve.value<=100);
+    if(!entry.track.hidden){entry.track.firstChild.style.width=reserve.value+'%';entry.track.firstChild.style.background=power?.value>0?'var(--lu-role-charging)':'var(--lu-role-reserve)';}
+    entry.b.dataset.tone=summary.some(m=>m.label==='Protection status'&&/warning|fault|blocked/i.test(m.text))?'warning':summary.some(m=>m.active===true)||['solar','alternator'].includes(equipment.id)&&summary.some(m=>m.label==='Output'&&m.value>0)?'active':'neutral';
    }
-  }else this._updateDetail();
+   for(const [key,entry] of node.buttons)if(!visible.includes(key)){entry.b.remove();node.buttons.delete(key);}
+   node.card.dataset.empty=String(!visible.length);node.note.hidden=visible.length>0;
+   node.note.textContent='No mapped equipment';
+  }
+  if(this._equipmentSheet.open)this._updateEquipment(obd);
+ }
+ _openEquipment(system,id){
+  this._equipmentSelection={system,id};this._equipmentSignature=null;const equipment=consoleEquipment[system].find(e=>e.id===id);
+  this._equipmentTitle.textContent=equipment.label;
+  const diagnostics=vcButton('Engineering diagnostics',()=>{this._equipmentSheet.close();this._select(system);this._equipmentFilter=equipment;this._filter='';this._updateDetail(true);});diagnostics.classList.add('lu-material','lu-button');
+  this._equipmentFooter.replaceChildren(diagnostics);this._updateEquipment(engineTelemetry(this.states,Date.now(),this._hass?.connected!==false));this._equipmentSheet.showModal();
+ }
+ _updateEquipment(obd){
+  if(!this._equipmentSelection)return;const {system,id}=this._equipmentSelection,equipment=consoleEquipment[system].find(e=>e.id===id);
+  const view=this._equipmentView(system,equipment,obd);const signature=JSON.stringify(view);if(signature===this._equipmentSignature)return;this._equipmentSignature=signature;
+  const n=vcNode,parts=[];
+  if(view.connection)parts.push(n('p','muted',view.connection));
+  if(!view.sections.length)parts.push(n('p','muted',equipment.empty??'No mapped readings available.'));
+  for(const section of view.sections){
+   const region=n('section','detail-section'),grid=n('div','detail-tiles lu-segment-grid');region.append(n('h3',null,section.label),grid);
+   for(const m of section.metrics){
+    const tile=m.id?vcButton('',()=>{this._equipmentSheet.close();this._moreInfo(m.id);}):n('div');tile.className='detail-tile lu-material lu-segment';tile.dataset.missing=String(!!m.missing);
+    if(m.id)tile.setAttribute('aria-label',m.label+' — native details');
+    tile.append(n('span','lu-label',m.label),n('strong','lu-value',m.text));grid.append(tile);
+   }
+   parts.push(region);
+  }
+  const scroll=this._equipmentSheet.scrollTop;this._equipmentContent.replaceChildren(...parts);this._equipmentSheet.scrollTop=scroll;
  }
  _detail(){
   const n=vcNode,system=vehicleSystems.find(s=>s.id===this._active);if(!system)return;
   this._body.append(n('h2',null,system.label),n('p','muted',system.description));
   this._detailSummary=n('div','detail-summary');this._body.append(this._detailSummary);
   const toolbar=n('div','toolbar'),search=n('input');search.type='search';search.placeholder='Filter devices or entities';search.setAttribute('aria-label','Filter entities');search.oninput=()=>{this._filter=search.value.toLowerCase();this._updateDetail(true);};
-  const mode=n('select');mode.setAttribute('aria-label','Entity filter');for(const [id,label] of [['all','All entities'],['unavailable','Unavailable'],['controls','Native controls'],['engineering','Engineering / diagnostic']]){const o=n('option',null,label);o.value=id;mode.append(o);}mode.onchange=()=>{this._mode=mode.value;this._updateDetail(true);};toolbar.append(search,mode);
+  const mode=n('select');mode.setAttribute('aria-label','Entity filter');for(const [id,label] of [['all','All entities'],['unavailable','Unavailable'],['controls','Native controls'],['engineering','Engineering / diagnostic']]){const o=n('option',null,label);o.value=id;mode.append(o);}mode.onchange=()=>{this._mode=mode.value;this._updateDetail(true);};toolbar.append(search,mode);this._clearScope=vcButton('All system equipment',()=>{this._equipmentFilter=null;this._updateDetail(true);});toolbar.append(this._clearScope);
   this._count=n('span','muted');toolbar.append(this._count);this._body.append(toolbar);
   this._table=n('div','table-wrap');this._body.append(this._table);this._detailSignature=null;
   this._history=n('section','history');this._history.append(n('h3',null,'History comparison'),n('p','muted','Select up to three numeric sensors and query native HA recorder history. No new database.'));
@@ -1407,10 +1683,11 @@ export class VehicleConsole extends HTMLElement{
  }
  _updateDetail(force=false){
   const n=vcNode,system=vehicleSystems.find(s=>s.id===this._active);if(!system||!this._table)return;
-  const rows=this._groups[system.id]??[],summary=systemSummary(system,rows,this.states),filtered=rows.filter(r=>{
+  const allRows=this._groups[system.id]??[],rows=this._equipmentFilter?equipmentRows(this._equipmentFilter,allRows):allRows,summary=systemSummary(system,rows,this.states),filtered=rows.filter(r=>{
    const action=interactionLabel(r.id);
    return (!this._filter||[r.id,r.name,r.device,r.text].some(v=>String(v).toLowerCase().includes(this._filter)))&&(this._mode==='all'||this._mode==='unavailable'&&r.missing||this._mode==='controls'&&action==='Native control'||this._mode==='engineering'&&action==='Engineering / native');
   });
+  this._clearScope.hidden=!this._equipmentFilter;
   const signature=JSON.stringify([summary,filtered.map(r=>[r.id,r.name,r.device,r.text,r.entity.last_updated])]);
   if(force||signature!==this._detailSignature){
    this._detailSignature=signature;this._detailSummary.replaceChildren(...summary.metrics.map(m=>this._metric(m.label,m.text)));
