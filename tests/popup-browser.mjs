@@ -81,7 +81,7 @@ try{
   card.remove();conflict.remove();return {off,parked,running,idle,lost,disconnected,fallback,radius:css.borderRadius};
  });
  assert.equal(engine.off.mode,'stopped');assert.equal(engine.off.hidden,true);assert.equal(engine.off.visible,true);assert.equal(engine.off.placement,'dashboard');assert.ok(engine.off.height>=44);assert.ok(engine.off.centerY>=.045&&engine.off.centerY<=.06,'engine button sits forward in dashboard');
- assert.equal(engine.parked.open,true);assert.deepEqual(engine.parked.metrics,['fuel','voltage']);assert.ok(engine.parked.text.includes('Last known'));assert.ok(!engine.parked.text.includes('OBD parked'));
+ assert.equal(engine.parked.open,true);assert.deepEqual(engine.parked.metrics,['fuel','voltage']);assert.ok(engine.parked.text.includes('Last known'));assert.ok(!engine.parked.text.includes('OBD parked'));assert.ok(engine.parked.text.includes('Time parked'));assert.ok(!engine.parked.text.includes('Coolant'));
  assert.equal(engine.running.mode,'running');assert.equal(engine.running.hidden,false);assert.equal(engine.running.text,'65 mph');assert.equal(engine.running.width,engine.off.width);
  assert.ok(engine.running.metrics.includes('rpm'));assert.ok(engine.running.metrics.includes('coolant'));assert.equal(engine.idle,'0 mph');
  assert.equal(engine.lost.speed,'— mph');assert.deepEqual(engine.lost.metrics,['fuel','voltage']);assert.equal(engine.disconnected.mode,'unknown');assert.equal(engine.disconnected.hidden,true);
