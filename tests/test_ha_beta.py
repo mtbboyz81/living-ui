@@ -2,6 +2,8 @@ import importlib.util
 import json
 from pathlib import Path
 import unittest
+import asyncio
+from types import SimpleNamespace
 
 root=Path(__file__).resolve().parents[1]
 folder=root/"dist/ha-beta/custom_components/living_ui_publish"
@@ -92,5 +94,31 @@ class Beta(unittest.TestCase):
         with self.assertRaises(ValueError):m.parse_desktop_profile(json.dumps(bad),schema)
         bad=json.loads(json.dumps(profile));bad["design"]["cards"][0]["tap"]={"action":"more-info","entity":"sensor.example"}
         with self.assertRaises(ValueError):m.parse_desktop_profile(json.dumps(bad),schema)
+
+    def test_mobile_payload_separates_engineering_metadata(self):
+        state=m.transition(m.empty(),"empty",m.parse_release(release(),schema))
+        state["previous"]={"secret":"not for mobile"}
+        result=m.mobile_payload(state,{"card_id":"battery","bindings":{}})
+        self.assertEqual(set(result),{"status","release","power_brief"})
+        self.assertEqual(set(result["release"]),{"renderer_version","design"})
+        self.assertEqual(set(result["status"]),{"revision","renderer_version"})
+        self.assertEqual(result["release"]["design"],design)
+        self.assertIsNone(m.mobile_payload(m.empty(),None)["release"])
+
+    def test_vehicle_defaults_preserve_existing_preferences(self):
+        class Store:
+            def __init__(self,data):self.data=data;self.writes=0
+            async def async_set_item(self,key,value):self.data[key]=value;self.writes+=1
+        system=Store({"core":{"default_panel":"home","other":123}})
+        stores={k:Store({"core":{"default_panel":"old","sidebar":["a"]}}) for k in ("regular","admin","inactive","system")}
+        users=[SimpleNamespace(id=k,is_active=k!="inactive",system_generated=k=="system",is_admin=k=="admin") for k in stores]
+        async def user_store(id):return stores[id]
+        async def run():return await m.apply_mobile_defaults(system,users,user_store,"living-ui-beta")
+        self.assertEqual(asyncio.run(run()),{"system_default":"living-ui-beta","regular_users_confirmed":1})
+        self.assertEqual(system.data["core"],{"default_panel":"living-ui-beta","other":123})
+        self.assertEqual(stores["regular"].data["core"],{"default_panel":"living-ui-beta","sidebar":["a"]})
+        for k in ("admin","inactive","system"):self.assertEqual(stores[k].writes,0)
+        asyncio.run(run())
+        self.assertEqual(system.writes,1);self.assertEqual(stores["regular"].writes,1)
 
 if __name__=="__main__":unittest.main()
