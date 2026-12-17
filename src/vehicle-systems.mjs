@@ -27,7 +27,7 @@ export function groupVehicleStates(states,registry=[],devices=[]){
   let group=vehicleSystems.find(s=>s.match.test(id));
   // Native integration identity is preferred to a particular adapter's unique name.
   if(!group&&(/elm327|obd.?ii/i.test(entry?.platform??'')||/elm327|obd.?ii|vlink/i.test(name)||/^sensor\..+_(engine_(speed|rpm|coolant_(temp|temperature))|vehicle_speed|fuel_level|dpf_.+)$/i.test(id)))group=vehicleSystems[0];
-  if(!group&&/battery|bms|smartshunt|smartsolar|orion|victron/i.test(name))group=vehicleSystems[1];
+  if(!group&&(/battery|bms|smartshunt|smartsolar|orion|victron/i.test(name)||/^(sensor|binary_sensor|switch)\.(shore_|vehicle_shore_|multiplus|ve_bus_|solar_|orion_|shunt_)/.test(id)))group=vehicleSystems[1];
   // Unclassified vehicle controllers remain discoverable; personal device data is excluded.
   if(!group&&!excluded.test(id)&&/^(sensor|binary_sensor|button|number|select|switch|climate|light|automation|script|timer|input_number|input_select|input_boolean|update)\./.test(id))group=vehicleSystems.at(-1);
   if(!group)continue;
@@ -62,8 +62,8 @@ const vcBattery=[
  vcField('Reserve','sensor.house_battery_soc'),vcField('Net power','sensor.house_battery_power'),vcField('Remaining energy','sensor.house_battery_remaining_energy'),
  vcField('Voltage','sensor.house_battery_voltage'),vcField('Current','sensor.house_battery_current'),vcField('Capacity','sensor.house_battery_capacity'),vcField('Temperature','sensor.house_battery_temperature')
 ];
-const vcSolar=[vcField('Output','sensor.vehicle_solar_charging_power'),vcField('Charger state',/_(charger_state|charge_state|charging_state)$/),vcField('Today','sensor.vehicle_solar_energy_today','sensor.vehicle_solar_today',/_(yield_today|energy_today)$/)];
-const vcOrion=[vcField('Output','sensor.vehicle_alternator_charging_power'),vcField('Input voltage',/_input_voltage$/),vcField('Charger state',/_(charger_state|charge_state|charging_state)$/)];
+const vcSolar=[vcField('Output','sensor.vehicle_solar_charging_power',/_solar_power$/),vcField('Charger state',/_(charger_state|charge_state|charging_state|charge_stage)$/),vcField('Today','sensor.vehicle_solar_energy_today','sensor.vehicle_solar_today',/_(yield_today|energy_today)$/)];
+const vcOrion=[vcField('Output','sensor.vehicle_alternator_charging_power'),vcField('Input voltage',/_input_voltage$/),vcField('Charger state',/_(charger_state|charge_state|charging_state|charge_stage)$/)];
 const vcStarlink=[
  vcField('Connection','binary_sensor.vehicle_starlink_connected',/_(connected|online)$/),
  vcField('Service plan','sensor.vehicle_starlink_plan','sensor.starlink_plan','select.starlink_plan',/_(service_plan|subscription_plan|plan_name|plan)$/)
@@ -76,14 +76,14 @@ export const consoleEquipment={
   vcGroup('Energy reserve',vcBattery),vcGroup('Battery protection',[vcField('Charge allowed','binary_sensor.house_battery_charge_allowed'),vcField('Discharge allowed','binary_sensor.house_battery_discharge_allowed'),vcField('Coldest cell','sensor.house_battery_coldest_cell'),vcField('Cell spread',/_delta_cell_voltage$/),vcField('Telemetry health','sensor.vehicle_battery_telemetry_health'),vcField('Battery health','sensor.house_battery_health')])
  ],{primary:true,cells:true}),
  vcEquipment('solar','Solar','sun',/^(sensor|binary_sensor)\.(solar\d|solar_|vehicle_solar_)/,vcSolar.slice(0,2),[
-  vcGroup('Production',[...vcSolar,vcField('PV voltage',/_(pv|panel)_voltage$/),vcField('PV current',/_(pv|panel)_current$/),vcField('Output voltage',/_(battery|output)_voltage$/),vcField('Output current',/_(battery|output)_current$/)]),
+  vcGroup('Production',[...vcSolar,vcField('PV voltage',/_(pv|panel)_voltage$/),vcField('PV current',/_(pv|panel)_current$/),vcField('Output voltage',/_(battery|output)_voltage$/),vcField('Output current',/_(battery|output)_current$/),vcField('Charger error',/_charger_error$/)]),
   vcGroup('Forecast',[vcField('Remaining today','sensor.vehicle_solar_forecast_remaining_today'),vcField('Tomorrow','sensor.vehicle_solar_forecast_tomorrow')])
  ]),
- vcEquipment('alternator','Alternator','bolt',/^(sensor|binary_sensor|switch)\.(orion\d|orion_|vehicle_alternator_)/,vcOrion.slice(0,2),[vcGroup('DC–DC charging',[...vcOrion,vcField('Output voltage',/_output_voltage$/),vcField('Output current',/_output_current$/)])]),
+ vcEquipment('alternator','Alternator','bolt',/^(sensor|binary_sensor|switch)\.(orion\d|orion_|vehicle_alternator_)/,vcOrion.slice(0,2),[vcGroup('DC–DC charging',[...vcOrion,vcField('Output voltage',/_output_voltage$/),vcField('Output current',/_output_current$/),vcField('Input current',/_input_current$/),vcField('Off reason',/_off_reason$/),vcField('Charger error',/_charger_error$/)])]),
  vcEquipment('shore','Shore power','plug',/^(sensor|binary_sensor|switch)\.(shore_|vehicle_shore_|multiplus|ve_bus_)/,[vcField('Input','sensor.vehicle_shore_charging_power',/_shore_power$/)],[
   vcGroup('Shore charger',[vcField('Input','sensor.vehicle_shore_charging_power',/_shore_power$/),vcField('Mode',/_(mode|state)$/),vcField('AC input voltage',/_ac_input_voltage$/)])
  ],{always:true,empty:'Not metered'}),
- vcEquipment('shunt','Battery monitor','cells',/^(sensor|binary_sensor)\.(smartshunt_|shunt\d|shunt_)/,[vcField('Current',/_(battery_)?current$/),vcField('Voltage',/_(battery_)?voltage$/)],[vcGroup('Independent measurements',[vcField('Current',/_(battery_)?current$/),vcField('Voltage',/_(battery_)?voltage$/),vcField('Power',/_power$/),vcField('Temperature',/_temperature$/)])]),
+ vcEquipment('shunt','Battery monitor','cells',/^(sensor|binary_sensor)\.(smartshunt_|shunt\d|shunt_)/,[vcField('Current',/_(battery_)?current$/),vcField('Voltage',/_(battery_)?voltage$/)],[vcGroup('Independent measurements',[vcField('Current',/_(battery_)?current$/),vcField('Voltage',/_(battery_)?voltage$/),vcField('Power',/_power$/),vcField('Temperature',/_temperature$/),vcField('Alarm',/_alarm$/),vcField('Consumed capacity',/_consumed_ampere_hours$/)])]),
  ],
  engine:[
  vcEquipment('engine','Engine','engine',/^(sensor|binary_sensor)\.(vehicle_engine_|vehicle_ignition_|vehicle_obd_|obd|elm327|engine_)|_(engine_(speed|rpm|coolant_(temp|temperature))|vehicle_speed|fuel_level|ambient_air_temp|battery_voltage|adapter_state)$/, [vcEngineState],[
@@ -106,7 +106,7 @@ export const consoleEquipment={
  ],
  connectivity:[
  vcEquipment('starlink','Starlink','wifi',/\.(starlink_|vehicle_starlink_)/,vcStarlink,[
-  vcGroup('Service',vcStarlink),vcGroup('Connection quality',[vcField('Latency','sensor.starlink_ping',/_(ping|ping_latency|latency|ping_latency_ms)$/),vcField('Downlink',/_(downlink_throughput|downlink|download_speed)$/),vcField('Uplink',/_(uplink_throughput|uplink|upload_speed)$/),vcField('Obstructed',/_obstructed$/),vcField('Uptime',/_uptime$/)]),
+  vcGroup('Service',vcStarlink),vcGroup('Connection quality',[vcField('Latency','sensor.starlink_ping',/_(ping|ping_latency|latency|ping_latency_ms)$/),vcField('Downlink',/_(downlink_throughput|downlink|download_speed)$/),vcField('Uplink',/_(uplink_throughput|uplink|upload_speed)$/),vcField('Obstructed',/_obstructed$/),vcField('Uptime',/_uptime$/),vcField('Packet loss',/_ping_drop_rate$/),vcField('Last restart',/_last_restart$/),vcField('Downloaded',/_download$/),vcField('Uploaded',/_upload$/)]),
   vcGroup('Power and standby',[vcField('Power','sensor.starlink_power',/_power$/),vcField('Sleep','binary_sensor.starlink_sleep',/_(sleep|sleeping)$/)])
  ],{primary:true,always:true,empty:'No Starlink telemetry'})
  ],
@@ -145,7 +145,7 @@ export function consoleReading(entity,label){
  }
  const value=raw.trim()===''?NaN:Number(raw);
  if(Number.isFinite(value)){
-  const precision=unit==='V'||unit==='A'||unit==='kWh'?1:unit==='mV'?1:0;
+  const precision=unit==='V'?(/cell/i.test(label)?3:2):['A','kWh','mV','GB'].includes(unit)?1:unit==='Mbit/s'?2:0;
   return {text:Number(value.toFixed(precision)).toLocaleString('en-US',{maximumFractionDigits:precision})+(unit?' '+unit:''),missing:false,value};
  }
  const text=raw.replaceAll('_',' ');
@@ -173,7 +173,7 @@ export function consoleEquipmentView(equipment,rows,states,obd=null){
   if(a&&a.state_fresh!==false&&Number.isFinite(Number(a.temperature))&&a.temperature!=null&&String(a.temperature).trim()!==''){
    sections[0].metrics.push({label:'Set temperature',text:Number(a.temperature).toFixed(0)+'°',id:'climate.outequip_ac',present:true,missing:false});
   }
-  if(a?.state_fresh===false)summary=summary.map(m=>({...m,text:'Stale',missing:true}));
+  if(a?.state_fresh===false){summary=summary.map(m=>({...m,text:'Stale',missing:true}));sections=sections.map(s=>({...s,metrics:s.metrics.map(m=>({...m,text:'Stale · '+m.text,missing:true}))}));}
  }
  if(equipment.cells){
   const cells=own.filter(r=>/^sensor\./.test(r.id)&&/_(cell_\d+_voltage|cell_voltage_\d+|cell\d+_voltage)$/.test(r.id));
@@ -188,5 +188,5 @@ export function consoleEquipmentView(equipment,rows,states,obd=null){
   summary=metrics.filter(m=>!m.missing).slice(0,2);if(metrics.length)sections.push({label:'Measurements',metrics});
  }
  const installed=own.length>0||summary.some(m=>m.id!==null&&m.present);
- return {summary:summary.filter(m=>m.present!==false),sections:sections.filter(s=>s.metrics.length),installed,count:own.length,connection:equipment.obd?obd?.connection:null};
+ return {summary:summary.filter(m=>m.present!==false||equipment.id==='starlink'&&m.label==='Service plan'),sections:sections.filter(s=>s.metrics.length),installed,count:own.length,connection:equipment.obd?obd?.connection:null};
 }
