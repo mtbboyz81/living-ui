@@ -1,7 +1,9 @@
 import {VERSION,mergeTheme,themeSchema,appearanceGroupDefaults,designErrors} from './model.mjs';
 import {themeVars,sharedMaterialCSS} from './appearance.mjs';
 import {derivePowerBrief} from './published-interface.mjs';
-import {resolveInterfaceProfile,editAppearanceDraft,diagnosticRows,comfortSummary,previewStates} from './interface-profiles.mjs';
+import {resolveInterfaceProfile,editAppearanceDraft,diagnosticRows,comfortSummary,previewStates,initialDesktopProfile,desktopProfileErrors,resolveDesktopProfile} from './interface-profiles.mjs';
+
+import {desktopWorkspaceCSS,renderDesktopCards,createDesktopEditor} from './desktop-workspace.mjs';
 
 const consoleNode=(tag,cls,label)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(label!==undefined)e.textContent=label;return e;};
 const consoleTitle=k=>k.replace(/([a-z])([A-Z])/g,'$1 $2').replace(/^./,c=>c.toUpperCase());
@@ -30,21 +32,22 @@ input,select{background:var(--lu-shell);border:1px solid var(--lu-role-reserve);
 .table-wrap{overflow:auto;max-height:68vh}table{width:100%;border-collapse:collapse;text-align:left;font-size:13px}th,td{padding:9px;border-bottom:1px solid color-mix(in srgb,var(--lu-role-reserve) 25%,transparent)}th{position:sticky;top:0;background:var(--lu-shell)}td{overflow-wrap:anywhere}tr[data-missing=true] td:nth-child(2){color:var(--lu-role-warning)}
 @media(max-width:1050px){.console{grid-template-columns:160px minmax(0,1fr)}.design-grid{grid-template-columns:1fr}}
 @media(max-width:640px){.console{grid-template-columns:1fr}.nav{display:flex;flex-wrap:wrap}.nav button{flex:1}.console-header{grid-column:1}}
-`+sharedMaterialCSS;
+`+sharedMaterialCSS+desktopWorkspaceCSS;
 
 export class DeveloperConsole extends HTMLElement{
  constructor(){
-  super();this.attachShadow({mode:'open'});this._tab='overview';this._scene='live';this._scope='';this._patch={};this._clear=[];this._generation=0;this._previewGeneration=0;this._stateSignature='';
+  super();this.attachShadow({mode:'open'});this._tab='overview';this._scene='live';this._scope='';this._patch={};this._clear=[];this._generation=0;this._previewGeneration=0;this._stateSignature='';this._desktopDirty=false;
   const n=consoleNode,root=this.shadowRoot,style=n('style');style.textContent=consoleStyle;root.append(style);
   const page=n('div','console'),header=n('header','console-header'),title=n('div');title.append(n('h1',null,'Developer Console'),n('small',null,'Living UI · local engineering workspace'));
   this._reload=this._button('Refresh design',()=>this.load(true));header.append(title,this._reload);page.append(header);
   const nav=n('nav','nav lu-material');nav.setAttribute('aria-label','Developer workspaces');this._nav=new Map();
-  for(const [id,label] of [['overview','Vehicle overview'],['design','Interface design'],['diagnostics','System diagnostics']]){const b=this._button(label,()=>this.select(id));b.setAttribute('aria-pressed',String(id===this._tab));nav.append(b);this._nav.set(id,b);}
+  for(const [id,label] of [['overview','Vehicle overview'],['desktop','Desktop layout'],['design','Interface design'],['diagnostics','System diagnostics']]){const b=this._button(label,()=>this.select(id));b.setAttribute('aria-pressed',String(id===this._tab));nav.append(b);this._nav.set(id,b);}
   this._main=n('main','workspace lu-material');this._status=n('p','status','Loading local design…');this._status.setAttribute('role','status');this._body=n('div');this._main.append(this._status,this._body);page.append(nav,this._main);root.append(page);
-  this._visibility=()=>{if(document.visibilityState==='visible'&&!this.dirty)this.load();};
+  this._visibility=()=>{if(document.visibilityState==='visible'&&!this.anyDirty)this.load();};
  }
  _button(label,fn){const b=consoleNode('button','action lu-material',label);b.type='button';b.onclick=fn;return b;}
  get dirty(){return Object.keys(this._patch).length>0||this._clear.length>0;}
+ get anyDirty(){return this.dirty||this._desktopDirty;}
  get states(){return this._hass?.states??{};}
  set hass(hass){this._hass=hass;if(!this.isConnected)return;if(!this._response){if(!this._attempted)this.load();}else this._refreshData();}
  connectedCallback(){themeVars(this,mergeTheme());document.addEventListener('visibilitychange',this._visibility);this.load();}
@@ -52,34 +55,63 @@ export class DeveloperConsole extends HTMLElement{
  _message(message,error=false){this._status.textContent=message;this._status.dataset.error=String(error);}
  async load(explicit=false){
   if(!this.isConnected||!this._hass||this._loading||this._saving)return;
-  if(this.dirty){if(explicit)this._message('Discard or apply your draft before refreshing.',true);return;}
+  if(this.anyDirty){if(explicit)this._message('Discard or apply your draft before refreshing.',true);return;}
   this._attempted=true;this._loading=true;const generation=++this._generation;
-  try{const response=await this._hass.callWS({type:'living_ui_publish/get_beta'});if(generation!==this._generation||!this.isConnected||this.dirty)return;this._adopt(response);}
+  try{const response=await this._hass.callWS({type:'living_ui_publish/get_beta'});if(generation!==this._generation||!this.isConnected||this.anyDirty)return;this._adopt(response);}
   catch(e){if(generation===this._generation)this._message('Design read failed: '+(e?.message??'Check Home Assistant'),true);}
   finally{if(generation===this._generation)this._loading=false;}
  }
  _adopt(response){
   if(!response.release?.design||response.release.renderer_version!==VERSION||designErrors(response.release.design).length)throw Error('No compatible published mobile design');
   this._response=response;this._design=structuredClone(response.release.design);this._patch={};this._clear=[];if(this._scope&&!this._design.cards.some(c=>c.id===this._scope))this._scope='';
-  themeVars(this,resolveInterfaceProfile(this._design,'developer').theme);this._message('Saved revision '+response.status.revision.slice(0,8)+' · equipment operations disabled in this console');this.render();
+  this._desktopState=response.desktop??{revision:'empty',current:null,can_restore:false};
+  const candidate=this._desktopState.current??initialDesktopProfile(this._design,response.power_brief?.bindings);
+  if(desktopProfileErrors(candidate).length)throw Error('Invalid desktop profile');
+  this._desktopProfile=structuredClone(candidate);this._desktopDirty=false;
+  themeVars(this,resolveDesktopProfile(this._design,this._desktopProfile).theme);this._message('Saved revision '+response.status.revision.slice(0,8)+' · equipment operations disabled in this console');this.render();
  }
- select(tab){if(this._saving)return;this._tab=tab;for(const [id,b] of this._nav)b.setAttribute('aria-pressed',String(id===tab));this.render();}
+ select(tab){if(this._saving)return;if(tab!==this._tab&&this.anyDirty){this._message('Save or discard the current draft before changing workspaces.',true);return;}if(tab===this._tab)return;this._tab=tab;for(const [id,b] of this._nav)b.setAttribute('aria-pressed',String(id===tab));this.render();}
  _refreshData(){
   if(!this._design)return;
+  if(this._tab==='desktop'){this._desktopEditor?.updateStates();return;}
+  if(this._tab==='overview'){for(const c of this._desktopCards??[])c.states=this.states;return;}
   if(this._tab==='design'){if(this._preview&&this._scene==='live'){this._previewTransport.states=previewStates(this._draft(),this._response.power_brief?.bindings,this.states,'live');this._preview.hass=this._previewTransport;}return;}
-  const rows=diagnosticRows(this._design,this._response.power_brief?.bindings,this.states);
+  const rows=diagnosticRows({...this._design,cards:[...this._design.cards,...(this._desktopProfile?.design.cards??[])]},this._response.power_brief?.bindings,this.states);
   const signature=JSON.stringify(rows);if(signature===this._stateSignature)return;this._stateSignature=signature;
   if(this._tab==='overview')this._overview();else this._diagnostics();
  }
- render(){this._preview=null;this._body.replaceChildren();this._stateSignature='';if(!this._design)return;if(this._tab==='overview')this._overview();else if(this._tab==='diagnostics')this._buildDiagnostics();else this._buildDesign();}
+ render(){this._desktopEditor=null;this._desktopCards=[];this._preview=null;this._body.replaceChildren();this._stateSignature='';if(!this._design)return;if(this._tab==='overview')this._overview();else if(this._tab==='diagnostics')this._buildDiagnostics();else if(this._tab==='desktop')this._buildDesktop();else this._buildDesign();}
  _overview(){
-  const n=consoleNode,root=this._body;root.replaceChildren(n('h2',null,'Vehicle overview'),n('p','muted','Live Home Assistant readings · no equipment controls.'));
-  const bindings=this._response.power_brief?.bindings,d=derivePowerBrief(bindings,this.states),comfort=comfortSummary(this._design,this.states);
-  const metrics=[['Battery reserve',consoleFmt(d.soc,'%')],['Net battery power',consoleFmt(d.net,'W')],['Remaining energy',consoleFmt(d.energy,'kWh',2)],['Solar input',consoleFmt(d.sources.find(s=>s.key==='solar')?.value,'W')],['Alternator input',consoleFmt(d.sources.find(s=>s.key==='alternator')?.value,'W')],['Battery telemetry',d.health??'Unavailable'],['Engine evidence',d.engine??'Unavailable']];
-  for(const c of comfort.climate)metrics.push([c.label,c.fresh&&c.current!==null?consoleFmt(c.current,'°')+' · '+c.mode:'Unavailable / stale']);
-  metrics.push(['Seat feedback',comfort.seats.filter(s=>s.level!==null).length+' / '+comfort.seats.length+' configured readings']);
-  const grid=n('div','tiles');for(const [label,value] of metrics){const tile=n('div','metric lu-material');tile.append(n('small',null,label),n('strong',null,value));grid.append(tile);}root.append(grid);
-  const rows=diagnosticRows(this._design,bindings,this.states);root.append(n('p','muted',rows.filter(r=>r.missing).length+' of '+rows.length+' monitored entities missing or unavailable. Open System diagnostics for details.'));
+  const n=consoleNode,root=this._body;
+  root.replaceChildren(n('h2',null,'Vehicle overview'),n('p','muted','Live Home Assistant readings · editable desktop composition · no equipment controls.'));
+  const actions=n('div','toolbar');actions.append(this._button('Edit desktop layout',()=>this.select('desktop')));root.append(actions);
+  const canvas=n('div','desktop-canvas');root.append(canvas);
+  this._desktopCards=renderDesktopCards(canvas,this._design,this._desktopProfile,this.states);
+ }
+ _buildDesktop(){
+  this._desktopEditor=createDesktopEditor(this._body,{
+   mobile:this._design,profile:this._desktopProfile,revision:this._desktopState.revision,
+   canRestore:this._desktopState.can_restore,states:()=>this.states,
+   onDirty:dirty=>{this._desktopDirty=dirty;},
+   save:(rollback,profile)=>this._saveDesktop(rollback,profile)
+  });
+ }
+ async _saveDesktop(rollback,profile){
+  if(this._saving)throw Error('Another edit is saving');
+  const expected=this._desktopState.revision;
+  this._saving=true;this._reload.disabled=true;const generation=this._generation;
+  try{
+   const service=rollback?'rollback_desktop_profile':'save_desktop_profile';
+   const service_data={expected_revision:expected};
+   if(!rollback)service_data.profile_json=JSON.stringify(profile);
+   await this._hass.callWS({type:'call_service',domain:'living_ui_publish',service,service_data,return_response:true});
+   const response=await this._hass.callWS({type:'living_ui_publish/get_beta'});
+   if(generation!==this._generation||!this.isConnected)return;
+   const stable=o=>JSON.stringify(o,(_,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]])):v);
+   if(!response.desktop||(!rollback&&stable(response.desktop.current)!==stable(profile))||(rollback&&response.desktop.revision===expected))throw Error('Desktop write not confirmed; discard draft and refresh to reconcile');
+   this._adopt(response);
+   this._message('Desktop revision '+this._desktopState.revision.slice(0,8)+' · Mobile Dashboard unchanged by this edit');
+  }finally{this._saving=false;this._reload.disabled=false;}
  }
  _buildDiagnostics(){
   const n=consoleNode;this._body.append(n('h2',null,'System diagnostics'),n('p','muted','Bound interface entities, configured power sensors, automations and update entities. Last updated is a state timestamp, not a freshness guarantee.'));
@@ -87,7 +119,7 @@ export class DeveloperConsole extends HTMLElement{
   this._table=n('div','table-wrap');this._body.append(this._search,this._table);this._diagnostics();
  }
  _diagnostics(){
-  if(!this._table)return;const n=consoleNode,rows=diagnosticRows(this._design,this._response.power_brief?.bindings,this.states),q=this._search.value.toLowerCase();
+  if(!this._table)return;const n=consoleNode,rows=diagnosticRows({...this._design,cards:[...this._design.cards,...(this._desktopProfile?.design.cards??[])]},this._response.power_brief?.bindings,this.states),q=this._search.value.toLowerCase();
   const filtered=rows.filter(r=>[r.id,r.name,r.state].some(v=>String(v).toLowerCase().includes(q))).sort((a,b)=>Number(b.missing)-Number(a.missing)||a.id.localeCompare(b.id));
   const table=n('table'),head=n('thead'),hr=n('tr');for(const label of ['Entity','State','Last updated'])hr.append(n('th',null,label));head.append(hr);table.append(head);const body=n('tbody');
   for(const r of filtered){const tr=n('tr');tr.dataset.missing=String(r.missing);const name=n('td');name.append(n('div',null,r.name),n('small',null,r.id));tr.append(name,n('td',null,r.state+(r.unit?' '+r.unit:'')),n('td',null,r.updated?new Date(r.updated).toLocaleString():'—'));body.append(tr);}
