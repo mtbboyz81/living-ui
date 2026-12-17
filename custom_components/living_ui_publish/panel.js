@@ -1153,411 +1153,207 @@ export class PublishedLivingUI extends HTMLElement {
 }
 if(!customElements.get('living-ui-beta-panel'))customElements.define('living-ui-beta-panel',PublishedLivingUI);
 
-
-// Layout definitions are independent from shared appearance. The existing schema-v1
-// document is still the source for mobile cards and the shared vehicle theme.
-export const interfaceProfiles=Object.freeze({
- mobile:Object.freeze({id:'mobile',label:'Mobile Dashboard',viewport:390,composition:'published-cards'}),
- developer:Object.freeze({id:'developer',label:'Developer Console',viewport:1280,composition:'workspaces',workspaces:Object.freeze(['overview','desktop','design','diagnostics'])})
-});
-export function resolveInterfaceProfile(design,id,themeOverride={}){
- const profile=Object.hasOwn(interfaceProfiles,id)?interfaceProfiles[id]:null;if(!profile)throw Error('Unknown interface profile');
- if(designErrors(design).length)throw Error('Invalid published design');
- // Validate sparse overrides before resolving, without mutating the saved document.
- const theme=mergeTheme(design.theme,patchAppearance({},themeOverride));
- return {...profile,theme,cards:id==='mobile'?structuredClone(design.cards):[]};
+// Presentation only. Never infer operating permission from a summary.
+const system=(id,label,description,match,metrics)=>({id,label,description,match,metrics});
+const ids=(...entries)=>entries;
+export const vehicleSystems=[
+ system('engine','Engine & drivetrain','Engine evidence, OBD telemetry and drivetrain diagnostics.',/^(sensor|binary_sensor)\.(vehicle_engine_|vehicle_ignition_|vehicle_obd_|obd|elm327|engine_|dpf_|drivetrain_)/,ids(['Engine evidence','sensor.vehicle_engine_evidence'],['Engine running','binary_sensor.vehicle_engine_running'],['Ignition evidence','sensor.vehicle_ignition_evidence'],['OBD evidence','sensor.vehicle_obd_engine_evidence'],['Engine speed',/_engine_(speed|rpm)$/],['Vehicle speed',/_vehicle_speed$/],['Coolant temperature',/_engine_coolant_(temp|temperature)$/],['Fuel level',/_fuel_level$/],['DPF regeneration',/_dpf_(regeneration|regen)(_status|_active)?$/])),
+ system('energy','Electrical & charging','House battery, BMS, solar, alternator, shunt and energy accounting.',/^(sensor|binary_sensor)\.(house_battery_|battery\d|solar\d|orion\d|smartshunt_|shunt\d|solar_production_forecast_|vehicle_(solar_|alternator_|charging_|battery_|energy_|quiet_parked_|parked_|daily_net_))|^input_number\.vehicle_battery_/,ids(['Battery reserve','sensor.house_battery_soc'],['Net battery power','sensor.house_battery_power'],['Solar input','sensor.vehicle_solar_charging_power'],['Alternator input','sensor.vehicle_alternator_charging_power'],['Cell spread',/_delta_cell_voltage$/],['Charge allowed','binary_sensor.house_battery_charge_allowed'])),
+ system('climate','Cabin climate','Cabin temperature, OutEquip, dial and preconditioning.',/^(climate\.|(sensor|binary_sensor|button|switch)\.(outequip_|sprinter_ac_dial_|vehicle_(precondition_|climate_reserve_|cabin_temperature_|outdoor_temperature_|cabin_comfort_))|(input_number|input_select|input_boolean|timer|script|automation)\.(vehicle_(precondition|cabin|allow_cabin)|vehicle_resume_automatic_comfort))/,ids(['Cabin air',/_intake_temperature$/],['OutEquip mode','climate.outequip_ac'],['Preconditioning','sensor.vehicle_precondition_status'],['Last AC refresh',/_last_successful_state_refresh$/])),
+ system('seats','Occupant comfort','Audi and BMW seat controllers, climate feedback and diagnostics.',/^(sensor|binary_sensor|number|button|switch|select)\.(audi_a8_seats_|bmw_k_can_adapter_|vehicle_seat_comfort_)|^(script|timer)\.vehicle_(allow_seat|seat_comfort)/,ids(['CAN health',/_can_health$/],['Seats present',/_seats_present$/],['Fault latch',/_fault_latched$/],['Seat firmware',/_beta_version$/])),
+ system('intelligence','Vehicle intelligence','Intent, Learning, Autonomy, policy and forecast evidence.',/^(sensor|binary_sensor|automation|script|input_boolean|input_select|input_number|timer)\.vehicle_(autonomy|intent|learning|energy_permission|parked_soc|energy_above_reserve)|^automation\.sprinter_calendar_preconditioning_pilot$/,ids(['Autonomy','sensor.vehicle_autonomy_status'],['Intent','sensor.vehicle_intent_status'],['Learning','sensor.vehicle_learning_status'],['Energy permission','input_select.vehicle_energy_permission'])),
+ system('connectivity','Connectivity','Starlink, network and communications health.',/^(sensor|binary_sensor|switch|button)\.(starlink_|vehicle_starlink_)|^binary_sensor\.remote_ui$/,ids(['Starlink connected','binary_sensor.vehicle_starlink_connected'],['Sleep','binary_sensor.starlink_sleep'],['Ping','sensor.starlink_ping'],['Power','sensor.starlink_power'])),
+ system('chassis','Chassis & body','PSM, tire monitoring, vehicle position and body signals as equipped.',/^(sensor|binary_sensor|device_tracker)\.(psm_|vehicle_psm_|tpms_|tire_|tyre_|vehicle_gps_|vehicle_position_|vehicle_level_|vehicle_chassis_)/,ids()),
+ system('utilities','Water & habitation','Water tanks, lighting, heating and other habitation devices as equipped.',/^(sensor|binary_sensor|switch|light|climate)\.(fresh_water_|grey_water_|gray_water_|black_water_|water_tank_|espar_|vehicle_light_|vehicle_water_)/,ids()),
+ system('health','System health','Host resources, backups, integration updates and unclassified vehicle entities.',/^(update\.|(sensor|binary_sensor)\.(system_monitor_|backup_|raspberry_pi_))/,ids(['CPU','sensor.system_monitor_processor_use'],['Free memory','sensor.system_monitor_memory_free'],['Disk free','sensor.system_monitor_disk_free_config'],['Last backup','sensor.backup_last_successful_automatic_backup']))
+];
+export function vehicleReading(entity){
+ if(!entity||entity.state==null||['unknown','unavailable',''].includes(String(entity.state)))return {text:'Unavailable',missing:true};
+ return {text:String(entity.state)+(entity.attributes?.unit_of_measurement?' '+entity.attributes.unit_of_measurement:''),missing:false};
 }
-export function editAppearanceDraft(design,cardId,patch,clear=[]){
- const next=structuredClone(design);
- const target=cardId?next.cards.find(c=>c.id===cardId):next;
- if(!target)throw Error('Unknown card');
- target.theme=patchAppearance(target.theme??{},patch,clear);
- const errors=designErrors(next);if(errors.length)throw Error(errors.join('; '));
- return next;
+const excluded=/^(person|calendar|notify|todo|zone|weather|sun|conversation|stt|tts|event|device_tracker)\.|\.(iphone|android|phone)_/i;
+export function groupVehicleStates(states,registry=[],devices=[]){
+ const groups=Object.fromEntries(vehicleSystems.map(s=>[s.id,[]]));
+ const byEntity=new Map(registry.map(e=>[e.entity_id,e]));
+ const byDevice=new Map(devices.map(d=>[d.id,d]));
+ for(const [id,e] of Object.entries(states??{})){
+  const entry=byEntity.get(id),device=byDevice.get(entry?.device_id),name=device?.name_by_user||device?.name||'Vehicle helpers';
+  if(excluded.test(id)&&!vehicleSystems.some(s=>s.id==='chassis'&&s.match.test(id)))continue;
+  let group=vehicleSystems.find(s=>s.match.test(id));
+  // Native integration identity is preferred to a particular adapter's unique name.
+  if(!group&&(/elm327|obd.?ii/i.test(entry?.platform??'')||/elm327|obd.?ii|vlink/i.test(name)||/^sensor\..+_(engine_(speed|rpm|coolant_(temp|temperature))|vehicle_speed|fuel_level|dpf_.+)$/i.test(id)))group=vehicleSystems[0];
+  if(!group&&/battery|bms|smartshunt|smartsolar|orion|victron/i.test(name))group=vehicleSystems[1];
+  // Unclassified vehicle controllers remain discoverable; personal device data is excluded.
+  if(!group&&!excluded.test(id)&&/^(sensor|binary_sensor|button|number|select|switch|climate|light|automation|script|timer|input_number|input_select|input_boolean|update)\./.test(id))group=vehicleSystems.at(-1);
+  if(!group)continue;
+  groups[group.id].push({id,name:e.attributes?.friendly_name||id,device:name,entity:e,...vehicleReading(e)});
+ }
+ for(const rows of Object.values(groups))rows.sort((a,b)=>a.device.localeCompare(b.device)||a.name.localeCompare(b.name));
+ return groups;
 }
-export function diagnosticRows(design,bindings,states){
- const ids=new Set([...design.cards.flatMap(dependencies),...Object.values(bindings??{}),
-  ...Object.keys(states??{}).filter(id=>/^(update|automation)\./.test(id))]);
- return [...ids].sort().map(id=>{
-  const e=states?.[id],raw=e?.state;
-  return {id,name:e?.attributes?.friendly_name??id,state:raw==null?'Not present':String(raw),
-   unit:e?.attributes?.unit_of_measurement??'',updated:e?.last_updated??null,
-   missing:raw==null||['unknown','unavailable',''].includes(raw)};
+export function systemSummary(system,rows,states){
+ const metrics=system.metrics.map(([label,binding])=>{
+  const candidates=typeof binding==='string'?[binding]:rows.filter(r=>binding.test(r.id)).map(r=>r.id);
+  const id=candidates.length===1?candidates[0]:null;
+  return {label,id,...(candidates.length>1?{text:'Multiple · open system',missing:true}:vehicleReading(id?states[id]:undefined)),present:id!==null&&Object.hasOwn(states,id)};
  });
+ return {metrics,count:rows.length,unavailable:rows.filter(r=>r.missing).length,installed:rows.length>0};
 }
-export function comfortSummary(design,states){
- const climate=design.cards.filter(c=>c.kind==='climate').map(c=>({label:c.label,...climateState(c,states),fresh:states?.[c.climateEntity]?.attributes?.state_fresh!==false}));
- const seats=design.cards.filter(c=>c.kind==='seats').flatMap(c=>Object.entries(c.seats).map(([key,binding])=>({key,...seatState(binding,states)})));
- return {climate,seats};
-}
-// Simulations use the actual bound entity IDs but never change real state.
-export function previewStates(design,bindings,live,scene){
- if(scene==='live'){
-  const ids=new Set([...design.cards.flatMap(dependencies),...Object.values(bindings??{}),'weather.home','sensor.vehicle_precondition_status','timer.vehicle_precondition','script.vehicle_precondition_toggle']);
-  return structuredClone(Object.fromEntries([...ids].filter(id=>Object.hasOwn(live??{},id)).map(id=>[id,live[id]])));
- }
- if(!['parked','charging','low','unavailable'].includes(scene))throw Error('Unknown preview scenario');
- const states={};
- const set=(id,state,attrs={})=>{if(id)states[id]={state:String(state),attributes:{...attrs}};};
- const missing=scene==='unavailable';
- const soc=scene==='low'?15:72,net=scene==='charging'?480:-28;
- for(const [key,id] of Object.entries(bindings??{})){
-  const values={soc:[soc,'%'],net:[net,'W'],energy:[soc*0.04,'kWh'],capacity:[314,'Ah'],voltage:[13.2,'V'],current:[net/13.2,'A'],temperature:[55,'°F'],solar:[scene==='charging'?510:0,'W'],alternator:[0,'W'],charge_today:[1.6,'kWh'],discharge_today:[.5,'kWh'],solar_today:[1.5,'kWh'],solar_remaining:[.6,'kWh'],solar_tomorrow:[1.8,'kWh'],cell_delta:[8,'mV']};
-  if(values[key])set(id,missing?'unavailable':values[key][0],{unit_of_measurement:values[key][1]});
-  else set(id,missing?'unavailable':({health:'fresh',engine:'likely_stopped',charge_allowed:'on',accounting:'available'})[key]??'unknown');
- }
- for(const c of design.cards){
-  if(c.kind==='climate'){set(c.climateEntity,missing?'unavailable':'heat',{current_temperature:missing?null:64,temperature:missing?null:68,min_temp:60,max_temp:86,target_temp_step:1,supported_features:1,hvac_modes:['heat','cool','off'],state_fresh:!missing,command_pending:false});}
-  else if(c.kind==='seats')for(const b of Object.values(c.seats)){
-   set(b.heat,missing?'unavailable':0);set(b.vent,missing?'unavailable':0);set(b.target,missing?'unavailable':0);set(b.heatFresh,missing?'off':'on');set(b.ventFresh,missing?'off':'on');set(b.fault,missing?'unavailable':'off');
-  }else{
-   if(c.fill&&!states[c.fill.entity])set(c.fill.entity,missing?'unavailable':soc);
-   if(c.value&&!states[c.value.entity])set(c.value.entity,missing?'unavailable':net);
-   if(c.activity&&!states[c.activity.entity])set(c.activity.entity,missing?'unavailable':'off');
-  }
- }
- set('weather.home',missing?'unavailable':'sunny',{temperature:46,temperature_unit:'°F'});
- set('sensor.vehicle_precondition_status',missing?'unavailable':'idle',{can_start:!missing});
- set('timer.vehicle_precondition',missing?'unavailable':'idle');
- set('script.vehicle_precondition_toggle',missing?'unavailable':'off');
- return states;
+// Native more-info is the interaction boundary; diagnostic operations are explicitly
+// distinguished from ordinary controls. No service invocation exists in the console.
+export function interactionLabel(id){
+ if(/^(button|switch|number|select)\./.test(id)&&/diagnostic|beta_|capture|reset|latch|pair_|reverse|raw_bap|experimental|measuring_block/.test(id))return 'Engineering / native';
+ if(/^(number|climate|switch|select|input_number|input_select|input_boolean|light|button|script|automation|timer|update)\./.test(id))return 'Native control';
+ return 'Details / history';
 }
 
 
-export const desktopWidths=Object.freeze([3,4,6,8,12]);
-export function desktopProfileErrors(profile){
- if(!profile||typeof profile!=='object'||Array.isArray(profile)||Object.keys(profile).sort().join(',')!=='design,spans')return ['Invalid desktop profile'];
- const errors=designErrors(profile.design);if(errors.length)return errors;
- const cards=profile.design.cards,spans=profile.spans;
- if(!spans||typeof spans!=='object'||Array.isArray(spans)||Object.keys(spans).length!==cards.length||cards.some(c=>!Object.hasOwn(spans,c.id)||!desktopWidths.includes(spans[c.id])))errors.push('Every desktop card needs a supported width');
- for(const c of cards){
-  if(c.tap?.action&&c.tap.action!=='none'||c.hotspots?.some(h=>h.tap?.action&&h.tap.action!=='none'))errors.push('Desktop cards cannot define actions');
-  if(c.kind==='overlay'&&c.artwork!=='builtin:van')errors.push('Only built-in artwork supported');
- }
- return errors;
-}
-export function desktopCardCopy(card,id=card.id){
- const copy=structuredClone(card);copy.id=id;delete copy.tap;
- for(const h of copy.hotspots??[])delete h.tap;
- delete copy.layout;return copy;
-}
-export function initialDesktopProfile(mobile,bindings={}){
- const cards=mobile.cards.map(c=>desktopCardCopy(c));
- const spans=Object.fromEntries(cards.map(c=>[c.id,c.kind==='seats'||c.kind==='overlay'?8:4]));
- for(const [key,label,unit,precision] of [['soc','Battery reserve','%',0],['energy','Remaining energy','kWh',2],['net','Net battery power','W',0],['solar','Solar input','W',0],['alternator','Alternator input','W',0],['engine','Engine evidence','',0],['health','Battery telemetry','',0]]){
-  if(!bindings?.[key]||cards.length>=40||cards.some(c=>c.value?.entity===bindings[key]))continue;
-  let id='desktop-'+key;while(cards.some(c=>c.id===id))id+='-copy';
-  cards.push({id,label,kind:'surface',mode:'scalar',value:{entity:bindings[key]},unit,precision,showLabel:true});spans[id]=4;
- }
- return {design:{schemaVersion:1,theme:{},cards},spans};
-}
-export function resolveDesktopProfile(mobile,profile){
- const errors=desktopProfileErrors(profile);if(errors.length)throw Error(errors.join('; '));
- return {theme:mergeTheme(mobile.theme,profile.design.theme),cards:structuredClone(profile.design.cards),spans:{...profile.spans}};
-}
-
-
-const desktopNode=(tag,cls,label)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(label!==undefined)el.textContent=label;return el;};
-const desktopLabel=k=>k.replace(/([a-z])([A-Z])/g,'$1 $2').replace(/^./,s=>s.toUpperCase());
-const desktopButton=(label,fn)=>{const b=desktopNode('button','action lu-material',label);b.type='button';b.onclick=fn;return b;};
-export const desktopWorkspaceCSS=`
-.desktop-cards{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:var(--lu-spacing);align-items:start;min-width:0}
-.desktop-cards>living-ui-beta-card{min-width:0;width:100%;max-width:none;margin:0;grid-column:span var(--desktop-span,4)}
-.desktop-layout-editor{display:grid;grid-template-columns:minmax(0,1fr) minmax(270px,330px);gap:var(--lu-spacing);align-items:start}
-.desktop-edit-column{display:grid;gap:12px;min-width:0}.desktop-editor-panel{display:grid;gap:10px;padding:var(--lu-padding);min-width:0}
-.desktop-card-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.desktop-card-row button:first-child{flex:1;text-align:left}.desktop-card-row button[aria-pressed=true]{border-color:var(--lu-role-active)}
-.desktop-editor-panel input,.desktop-editor-panel select,.desktop-editor-panel textarea{max-width:100%;min-width:0}
-.desktop-editor-panel textarea{width:100%;min-height:140px;font:12px ui-monospace,monospace;background:var(--lu-shell);color:var(--lu-text);border:1px solid var(--lu-role-reserve);border-radius:7px;padding:8px;resize:vertical}
-.desktop-editor-panel .fields{max-height:340px}
-.desktop-editor-panel label{display:grid;gap:4px}.desktop-editor-panel .field label{display:block}
-.desktop-canvas{min-width:0;border:1px solid var(--lu-role-reserve);border-radius:var(--lu-radius);padding:var(--lu-padding);background:var(--lu-bg)}
-@media(max-width:1250px){.desktop-layout-editor{grid-template-columns:1fr}}
-@media(max-width:850px){.desktop-cards>living-ui-beta-card{grid-column:span max(6,var(--desktop-span,4))}}
-@media(max-width:540px){.desktop-cards>living-ui-beta-card{grid-column:span 12}}
+const vcNode=(tag,cls,value)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(value!==undefined)n.textContent=value;return n;};
+const vcButton=(text,fn)=>{const b=vcNode('button','button',text);b.type='button';b.onclick=fn;return b;};
+const vcStyle=`
+:host{display:block;min-height:100%;background:var(--lu-bg,#11161c);color:var(--lu-text,#f0f4f7);font:14px system-ui,sans-serif}
+*{box-sizing:border-box}button,input,select{font:inherit;color:inherit}
+.page{max-width:1800px;margin:auto;padding:20px;display:grid;gap:16px}
+header,.toolbar,.nav{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+header{justify-content:space-between}h1,h2,h3,p{margin:0}h1{font-size:25px}h2{font-size:20px}h3{font-size:16px}
+.muted,small{color:var(--lu-muted,#aebbc7)}.status{font-size:12px;color:var(--lu-muted)}
+.button,.nav button,input,select{border:1px solid color-mix(in srgb,var(--lu-role-reserve) 45%,transparent);border-radius:8px;background:var(--lu-base,#292e35);padding:9px 12px}
+button{cursor:pointer}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--lu-role-active);outline-offset:2px}
+.nav{position:sticky;top:0;background:var(--lu-bg);z-index:3;padding:8px 0;border-bottom:1px solid color-mix(in srgb,var(--lu-role-reserve) 30%,transparent)}
+.nav button[aria-pressed=true]{border-color:var(--lu-role-active);box-shadow:inset 0 -2px var(--lu-role-active)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px;align-items:stretch}
+.summary{display:grid;gap:12px;text-align:left;padding:16px;border-radius:12px;border:1px solid color-mix(in srgb,var(--lu-role-reserve) 40%,transparent);background:var(--lu-base);min-width:0}
+.summary:hover{border-color:var(--lu-role-active)}.summary .heading{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.metric{display:grid;gap:3px;min-width:0}.metric strong{font-size:17px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.summary .foot{color:var(--lu-muted);font-size:12px}.attention{color:var(--lu-role-warning)}
+.workspace{display:grid;gap:14px}.detail-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;background:var(--lu-base);padding:14px;border-radius:12px}
+.table-wrap{overflow:auto;max-height:70vh;border:1px solid color-mix(in srgb,var(--lu-role-reserve) 30%,transparent);border-radius:10px}
+table{border-collapse:collapse;width:100%;text-align:left;font-size:13px}th,td{padding:10px;border-bottom:1px solid color-mix(in srgb,var(--lu-role-reserve) 20%,transparent);vertical-align:top}
+th{position:sticky;top:0;background:var(--lu-base);z-index:1}td{max-width:440px;overflow-wrap:anywhere}.entity-name{display:block;font-weight:550}.entity-id{display:block;font-size:11px;color:var(--lu-muted)}
+td .button{font-size:12px;padding:6px 10px;white-space:nowrap}.device-heading td{background:var(--lu-base);font-weight:650}
+.detail-state{font-variant-numeric:tabular-nums}.detail-state[data-missing=true]{color:var(--lu-role-warning)}
+.history{display:grid;gap:8px;padding:14px;border:1px solid color-mix(in srgb,var(--lu-role-reserve) 30%,transparent);border-radius:10px}
+.history svg{display:block;width:100%;height:auto;max-height:240px}.history-legend{display:flex;gap:12px;flex-wrap:wrap}
+@media(max-width:700px){.page{padding:12px}.nav{position:static}.table-wrap{max-height:none}.entity-id{display:none}td,th{padding:7px}}
 `;
-export function renderDesktopCards(container,mobile,profile,states){
- const resolved=resolveDesktopProfile(mobile,profile);themeVars(container,resolved.theme);
- const grid=desktopNode('div','desktop-cards');
- const children=resolved.cards.map(card=>{
-  const el=document.createElement('living-ui-beta-card');el.setAttribute('data-read-only-preview','');el.dataset.cardId=card.id;
-  el.style.setProperty('--desktop-span',resolved.spans[card.id]);
-  if(card.kind==='seats')el.setAttribute('data-cabin-floorplan','');
-  el.setConfig({design:card,theme:resolved.theme});el.states=states;
-  el.addEventListener('hass-more-info',e=>e.stopPropagation());el.addEventListener('living-preview-action',e=>e.stopPropagation());
-  grid.append(el);return el;
- });container.replaceChildren(grid);return children;
-}
-export function createDesktopEditor(root,options){
- const n=desktopNode;
- let draft=structuredClone(options.profile),selected=draft.design.cards[0]?.id??'',scope='desktop',cards=[];
- const status=n('p','status','Edit a card or the desktop theme. Changes are drafts until Save.');
- const title=n('h2',null,'Desktop layout'),note=n('p','muted','Independent desktop composition · inherited shared theme · read-only vehicle preview');
- const bar=n('div','toolbar');
- const save=desktopButton('Save desktop layout',async()=>{await perform(false);});
- const discard=desktopButton('Discard desktop draft',()=>{draft=structuredClone(options.profile);selected=draft.design.cards[0]?.id??'';update(true);});
- const restore=desktopButton('Restore desktop revision',async()=>{if(window.confirm('Restore the previous desktop layout?'))await perform(true);});
- bar.append(save,discard,restore);
- const layout=n('div','desktop-layout-editor'),left=n('div','desktop-edit-column'),right=n('div','desktop-edit-column');
- const canvas=n('div','desktop-canvas');left.append(n('h3',null,'Live desktop preview'),canvas);
- const listing=n('section','desktop-editor-panel lu-material'),inspector=n('section','desktop-editor-panel lu-material');
- right.append(listing,inspector);layout.append(left,right);root.append(title,note,bar,status,layout);
- let busy=false;
- const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
- const dirty=()=>!same(draft,options.profile);
- function message(s,error=false){status.textContent=s;status.dataset.error=String(error);}
- function update(rebuild=false){
-  const errors=desktopProfileErrors(draft);options.onDirty(dirty());
-  save.disabled=busy||!dirty()||errors.length>0;discard.disabled=busy||!dirty();restore.disabled=busy||dirty()||!options.canRestore;
-  if(errors.length){message(errors.join('; '),true);return;}
-  message(dirty()?'Unsaved desktop changes · mobile design unaffected':'Desktop revision '+options.revision.slice(0,8)+(options.revision==='empty'?' · inherited starter layout':''));
-  cards=renderDesktopCards(canvas,options.mobile,draft,options.states());
-  if(rebuild){buildList();buildInspector();}
- }
- function mutate(fn,rebuild=true){
-  if(busy)return;const next=structuredClone(draft);try{fn(next);const errors=desktopProfileErrors(next);if(errors.length)throw Error(errors.join('; '));draft=next;update(rebuild);}catch(e){message(e.message,true);}
- }
- function addCard(card){
-  if(draft.design.cards.length>=40){message('Maximum 40 cards',true);return;}
-  let base=card.id.slice(0,48),id=base,index=2;while(draft.design.cards.some(c=>c.id===id))id=base+'-'+index++;
-  const c=desktopCardCopy(card,id);
-  mutate(p=>{p.design.cards.push(c);p.spans[id]=c.kind==='seats'||c.kind==='overlay'?8:4;selected=id;scope='card';});
- }
- function buildList(){
-  listing.replaceChildren(n('h3',null,'Cards · order and size'));
-  for(const [i,c] of draft.design.cards.entries()){
-   const row=n('div','desktop-card-row'),choose=desktopButton(c.label||c.id,()=>{selected=c.id;scope='card';buildList();buildInspector();});choose.setAttribute('aria-pressed',String(c.id===selected));
-   const move=(offset)=>mutate(p=>{const a=p.design.cards;[a[i],a[i+offset]]=[a[i+offset],a[i]];});
-   const up=desktopButton('↑',()=>move(-1)),down=desktopButton('↓',()=>move(1)),remove=desktopButton('×',()=>mutate(p=>{p.design.cards.splice(i,1);delete p.spans[c.id];if(selected===c.id)selected=p.design.cards[0].id;}));
-   up.setAttribute('aria-label','Move '+c.label+' earlier');down.setAttribute('aria-label','Move '+c.label+' later');remove.setAttribute('aria-label','Remove '+c.label);up.disabled=i===0;down.disabled=i===draft.design.cards.length-1;remove.disabled=draft.design.cards.length===1;
-   row.append(choose,up,down,remove);listing.append(row);
-  }
-  const source=n('select');source.setAttribute('aria-label','Copy mobile card');for(const c of options.mobile.cards){const o=n('option',null,c.label||c.id);o.value=c.id;source.append(o);}
-  listing.append(source,desktopButton('Copy mobile card',()=>{const c=options.mobile.cards.find(c=>c.id===source.value);if(c)addCard(c);}));
-  const entity=n('input');entity.setAttribute('aria-label','Read-only entity ID');entity.placeholder='sensor.example';entity.setAttribute('list','desktop-entities');
-  const choices=n('datalist');choices.id='desktop-entities';for(const id of Object.keys(options.states()).filter(id=>/^(sensor|binary_sensor|update|automation)\./.test(id)).sort()){const o=n('option');o.value=id;choices.append(o);}
-  listing.append(entity,choices,desktopButton('Add entity card',()=>{
-   const id=entity.value.trim();if(!/^(sensor|binary_sensor|update|automation)\.[a-z0-9_]+$/.test(id)){message('Choose a read-only state entity',true);return;}
-   const state=options.states()[id];addCard({id:'entity-'+id.split('.')[1].replaceAll('_','-').slice(0,45),label:String(state?.attributes?.friendly_name??id).slice(0,180),kind:'surface',mode:'scalar',value:{entity:id},unit:String(state?.attributes?.unit_of_measurement??'').slice(0,12),showLabel:true});
-  }));
- }
- function buildInspector(){
-  inspector.replaceChildren(n('h3',null,'Layout and appearance'));
-  const target=draft.design.cards.find(c=>c.id===selected);
-  const selector=n('select');selector.setAttribute('aria-label','Desktop appearance scope');for(const [v,label] of [['desktop','Desktop theme'],['card','Selected card']]){const o=n('option',null,label);o.value=v;selector.append(o);}selector.value=scope;selector.onchange=()=>{scope=selector.value;buildInspector();};inspector.append(selector);
-  if(scope==='card'&&target){
-   const label=n('input');label.value=target.label;label.setAttribute('aria-label','Desktop card label');label.onchange=()=>mutate(p=>{p.design.cards.find(c=>c.id===selected).label=label.value;});
-   const width=n('select');width.setAttribute('aria-label','Desktop card width');for(const value of desktopWidths){const o=n('option',null,({3:'Quarter',4:'Third',6:'Half',8:'Two thirds',12:'Full'})[value]);o.value=String(value);width.append(o);}width.value=String(draft.spans[selected]);width.onchange=()=>mutate(p=>{p.spans[selected]=Number(width.value);});
-   inspector.append(n('small',null,'Card label'),label,n('small',null,'Card width'),width);
-   const advanced=n('textarea');advanced.setAttribute('aria-label','Desktop card definition');advanced.value=JSON.stringify(target,null,2);
-   const apply=desktopButton('Update card definition',()=>{try{const c=JSON.parse(advanced.value);if(c.id!==selected)throw Error('Card ID cannot change');mutate(p=>{p.design.cards[p.design.cards.findIndex(x=>x.id===selected)]=c;});}catch(e){message(e.message,true);}});
-   const details=n('details');details.append(n('summary',null,'Advanced card definition'),advanced,apply);inspector.append(details);
-  }
-  const current=scope==='card'&&target?target.theme??{}:draft.design.theme;
-  const effective=mergeTheme(options.mobile.theme,draft.design.theme,scope==='card'?target?.theme:undefined),fallback=appearanceGroupDefaults(effective);
-  const fields=n('div','fields');
-  const change=(key,value,clear=false)=>mutate(p=>{const t=scope==='card'?p.design.cards.find(c=>c.id===selected):p.design;t.theme=patchAppearance(t.theme??{},clear?{}:{[key]:value},clear?[key]:[]);});
-  for(const [key,spec] of Object.entries(themeSchema.properties)){
-   if(key==='palette')continue;const row=n('div','field'),input=n(spec.enum?'select':'input');
-   input.setAttribute('aria-label','Desktop '+desktopLabel(key));input.title=Object.hasOwn(current,key)?'Explicit desktop value':'Inherited value';
-   if(spec.enum){for(const v of spec.enum){const o=n('option',null,v);o.value=v;input.append(o);}}else{input.type='number';input.min=spec.minimum;input.max=spec.maximum;input.step='any';}
-   input.value=effective[key]??fallback[key];input.onchange=()=>{if(input.value===''||!input.checkValidity()){message('Invalid '+key,true);return;}change(key,spec.enum?input.value:Number(input.value));};
-   const reset=desktopButton('↺',()=>change(key,null,true));reset.setAttribute('aria-label','Inherit desktop '+desktopLabel(key));row.append(n('label',null,desktopLabel(key)),input,reset);fields.append(row);
-  }
-  for(const [role,value] of Object.entries(effective.palette)){const row=n('div','field'),input=n('input');input.type='color';input.value=value;input.setAttribute('aria-label','Desktop palette '+role);input.onchange=()=>change('palette',{[role]:input.value});row.append(n('label',null,desktopLabel(role)),input);fields.append(row);}
-  fields.append(desktopButton('Inherit shared palette',()=>change('palette',null,true)));inspector.append(fields);
- }
- async function perform(rollback){
-  if(busy||(!rollback&&!dirty())||(rollback&&dirty()))return;busy=true;update();
-  try{await options.save(rollback,structuredClone(draft));}
-  catch(e){message(e.message,true);}
-  finally{busy=false;save.disabled=!dirty();discard.disabled=!dirty();restore.disabled=dirty()||!options.canRestore;}
- }
- update(true);
- return {updateStates(){for(const c of cards)c.states=options.states();},dirty};
-}
 
-
-
-const consoleNode=(tag,cls,label)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(label!==undefined)e.textContent=label;return e;};
-const consoleTitle=k=>k.replace(/([a-z])([A-Z])/g,'$1 $2').replace(/^./,c=>c.toUpperCase());
-const consoleFmt=(v,u='',p=0)=>v==null?'Unavailable':typeof v==='number'?v.toFixed(p)+(u?' '+u:''):String(v);
-const consoleStyle=`
-:host{display:block;min-height:100%;background:var(--lu-bg);color:var(--lu-text);font:14px system-ui,sans-serif}
-*{box-sizing:border-box}button,input,select{font:inherit;color:inherit}button,select{cursor:pointer}button:disabled{cursor:default;opacity:.5}
-button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--lu-role-reserve);outline-offset:2px}
-.console{padding:var(--lu-padding);display:grid;gap:var(--lu-spacing);grid-template-columns:200px minmax(0,1fr);max-width:1800px;margin:auto}
-.console-header{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
-h1,h2,h3,p{margin:0}h1{font-size:24px}h2{font-size:19px}h3{font-size:15px}small,.muted{color:var(--lu-muted)}
-.nav,.workspace,.inspector,.preview-wrap,.summary{padding:var(--lu-padding);border-radius:var(--lu-radius);min-width:0}
-.nav{align-self:start;display:grid;gap:8px}.nav button{text-align:left;padding:10px}.nav button[aria-pressed=true]{border-color:var(--lu-role-reserve);background:color-mix(in srgb,var(--lu-role-reserve) 18%,var(--lu-base))}
-.workspace{display:grid;align-content:start;gap:var(--lu-spacing)}.toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.action{padding:8px 12px;min-height:38px;border-radius:var(--lu-control-radius)}
-.status{color:var(--lu-muted);font-size:13px;overflow-wrap:anywhere}.status[data-error=true]{color:var(--lu-role-critical)}
-.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:var(--lu-spacing)}.metric{padding:14px;display:grid;gap:5px}.metric strong{font-size:23px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
-.design-grid{display:grid;grid-template-columns:minmax(290px,1fr) minmax(260px,350px);gap:var(--lu-spacing);align-items:start}
-.preview-wrap{display:grid;gap:8px;justify-items:center}.preview-frame{width:min(100%,390px);height:760px;overflow:auto;border:1px solid var(--lu-role-reserve);border-radius:22px;background:var(--lu-bg)}
-.inspector{display:grid;gap:10px}.fields{display:grid;gap:8px;max-height:540px;overflow:auto;padding:2px}
-.field{display:grid;grid-template-columns:minmax(0,1fr) minmax(65px,105px) auto;align-items:center;gap:8px}.field label{overflow-wrap:anywhere}
-.field input:not([type=color]),.field select{width:100%;min-width:0}.field input[type=color]{width:100%;height:32px;padding:2px}
-input,select{background:var(--lu-shell);border:1px solid var(--lu-role-reserve);border-radius:7px;padding:6px;color:var(--lu-text)}
-.reset{padding:6px;background:none;border:1px solid var(--lu-role-reserve);border-radius:7px;color:var(--lu-muted)}
-.diff{max-height:160px;overflow:auto;white-space:pre-wrap;font:12px ui-monospace,monospace;color:var(--lu-muted)}
-.table-wrap{overflow:auto;max-height:68vh}table{width:100%;border-collapse:collapse;text-align:left;font-size:13px}th,td{padding:9px;border-bottom:1px solid color-mix(in srgb,var(--lu-role-reserve) 25%,transparent)}th{position:sticky;top:0;background:var(--lu-shell)}td{overflow-wrap:anywhere}tr[data-missing=true] td:nth-child(2){color:var(--lu-role-warning)}
-@media(max-width:1050px){.console{grid-template-columns:160px minmax(0,1fr)}.design-grid{grid-template-columns:1fr}}
-@media(max-width:640px){.console{grid-template-columns:1fr}.nav{display:flex;flex-wrap:wrap}.nav button{flex:1}.console-header{grid-column:1}}
-`+sharedMaterialCSS+desktopWorkspaceCSS;
-
-export class DeveloperConsole extends HTMLElement{
+export class VehicleConsole extends HTMLElement{
  constructor(){
-  super();this.attachShadow({mode:'open'});this._tab='overview';this._scene='live';this._scope='';this._patch={};this._clear=[];this._generation=0;this._previewGeneration=0;this._stateSignature='';this._desktopDirty=false;
-  const n=consoleNode,root=this.shadowRoot,style=n('style');style.textContent=consoleStyle;root.append(style);
-  const page=n('div','console'),header=n('header','console-header'),title=n('div');title.append(n('h1',null,'Developer Console'),n('small',null,'Living UI · local engineering workspace'));
-  this._reload=this._button('Refresh design',()=>this.load(true));header.append(title,this._reload);page.append(header);
-  const nav=n('nav','nav lu-material');nav.setAttribute('aria-label','Developer workspaces');this._nav=new Map();
-  for(const [id,label] of [['overview','Vehicle overview'],['desktop','Desktop layout'],['design','Interface design'],['diagnostics','System diagnostics']]){const b=this._button(label,()=>this.select(id));b.setAttribute('aria-pressed',String(id===this._tab));nav.append(b);this._nav.set(id,b);}
-  this._main=n('main','workspace lu-material');this._status=n('p','status','Loading local design…');this._status.setAttribute('role','status');this._body=n('div');this._main.append(this._status,this._body);page.append(nav,this._main);root.append(page);
-  this._visibility=()=>{if(document.visibilityState==='visible'&&!this.anyDirty)this.load();};
+  super();this.attachShadow({mode:'open'});this._active='overview';this._registry=[];this._devices=[];this._groups={};this._generation=0;this._historyGeneration=0;this._scheduled=0;this._filter='';this._mode='all';
+  const n=vcNode,style=n('style');style.textContent=vcStyle;
+  const page=n('div','page'),header=n('header'),label=n('div');label.append(n('h1',null,'Vehicle Console'),n('p','muted','Live vehicle operations and diagnostics'));
+  this._status=n('span','status','Connecting to Home Assistant…');this._status.setAttribute('role','status');
+  header.append(label,this._status,vcButton('Home Assistant menu',()=>this.dispatchEvent(new CustomEvent('hass-toggle-menu',{bubbles:true,composed:true}))));
+  this._nav=n('nav','nav');this._nav.setAttribute('aria-label','Vehicle systems');this._navButtons=new Map();
+  for(const [id,name] of [['overview','Overview'],...vehicleSystems.map(s=>[s.id,s.label])]){const b=vcButton(name,()=>this._select(id));b.setAttribute('aria-pressed',String(id===this._active));this._nav.append(b);this._navButtons.set(id,b);}
+  this._body=n('main','workspace');page.append(header,this._nav,this._body);this.shadowRoot.append(style,page);
  }
- _button(label,fn){const b=consoleNode('button','action lu-material',label);b.type='button';b.onclick=fn;return b;}
- get dirty(){return Object.keys(this._patch).length>0||this._clear.length>0;}
- get anyDirty(){return this.dirty||this._desktopDirty;}
  get states(){return this._hass?.states??{};}
- set hass(hass){this._hass=hass;if(!this.isConnected)return;if(!this._response){if(!this._attempted)this.load();}else this._refreshData();}
- connectedCallback(){themeVars(this,mergeTheme());document.addEventListener('visibilitychange',this._visibility);this.load();}
- disconnectedCallback(){document.removeEventListener('visibilitychange',this._visibility);this._generation++;this._loading=false;this._preview=null;}
- _message(message,error=false){this._status.textContent=message;this._status.dataset.error=String(error);}
- async load(explicit=false){
-  if(!this.isConnected||!this._hass||this._loading||this._saving)return;
-  if(this.anyDirty){if(explicit)this._message('Discard or apply your draft before refreshing.',true);return;}
-  this._attempted=true;this._loading=true;const generation=++this._generation;
-  try{const response=await this._hass.callWS({type:'living_ui_publish/get_beta'});if(generation!==this._generation||!this.isConnected||this.anyDirty)return;this._adopt(response);}
-  catch(e){if(generation===this._generation)this._message('Design read failed: '+(e?.message??'Check Home Assistant'),true);}
-  finally{if(generation===this._generation)this._loading=false;}
+ set hass(value){this._hass=value;if(!this.isConnected)return;if(!this._loaded)this._load();else this._schedule();}
+ connectedCallback(){themeVars(this,mergeTheme());if(this._hass)this._load();}
+ disconnectedCallback(){this._generation++;this._historyGeneration++;this._loading=false;this._loaded=false;if(this._scheduled)cancelAnimationFrame(this._scheduled);this._scheduled=0;}
+ async _load(){
+  if(this._loading||!this._hass)return;this._loading=true;const generation=++this._generation;
+  const read=async msg=>{try{return await this._hass.callWS(msg);}catch{return null;}};
+  const [design,registry,devices]=await Promise.all([read({type:'living_ui_publish/get_beta'}),read({type:'config/entity_registry/list'}),read({type:'config/device_registry/list'})]);
+  if(generation!==this._generation||!this.isConnected)return;
+  this._registry=Array.isArray(registry)?registry:[];this._devices=Array.isArray(devices)?devices:[];
+  themeVars(this,mergeTheme(design?.release?.design?.theme));
+  this._loaded=true;this._loading=false;this._status.textContent='HA state snapshot · '+(Array.isArray(registry)&&Array.isArray(devices)?'device registry available':'device grouping fallback');
+  this._render();
  }
- _adopt(response){
-  if(!response.release?.design||response.release.renderer_version!==VERSION||designErrors(response.release.design).length)throw Error('No compatible published mobile design');
-  this._response=response;this._design=structuredClone(response.release.design);this._patch={};this._clear=[];if(this._scope&&!this._design.cards.some(c=>c.id===this._scope))this._scope='';
-  this._desktopState=response.desktop??{revision:'empty',current:null,can_restore:false};
-  const candidate=this._desktopState.current??initialDesktopProfile(this._design,response.power_brief?.bindings);
-  if(desktopProfileErrors(candidate).length)throw Error('Invalid desktop profile');
-  this._desktopProfile=structuredClone(candidate);this._desktopDirty=false;
-  themeVars(this,resolveDesktopProfile(this._design,this._desktopProfile).theme);this._message('Saved revision '+response.status.revision.slice(0,8)+' · equipment operations disabled in this console');this.render();
- }
- select(tab){if(this._saving)return;if(tab!==this._tab&&this.anyDirty){this._message('Save or discard the current draft before changing workspaces.',true);return;}if(tab===this._tab)return;this._tab=tab;for(const [id,b] of this._nav)b.setAttribute('aria-pressed',String(id===tab));this.render();}
- _refreshData(){
-  if(!this._design)return;
-  if(this._tab==='desktop'){this._desktopEditor?.updateStates();return;}
-  if(this._tab==='overview'){for(const c of this._desktopCards??[])c.states=this.states;return;}
-  if(this._tab==='design'){if(this._preview&&this._scene==='live'){this._previewTransport.states=previewStates(this._draft(),this._response.power_brief?.bindings,this.states,'live');this._preview.hass=this._previewTransport;}return;}
-  const rows=diagnosticRows({...this._design,cards:[...this._design.cards,...(this._desktopProfile?.design.cards??[])]},this._response.power_brief?.bindings,this.states);
-  const signature=JSON.stringify(rows);if(signature===this._stateSignature)return;this._stateSignature=signature;
-  if(this._tab==='overview')this._overview();else this._diagnostics();
- }
- render(){this._desktopEditor=null;this._desktopCards=[];this._preview=null;this._body.replaceChildren();this._stateSignature='';if(!this._design)return;if(this._tab==='overview')this._overview();else if(this._tab==='diagnostics')this._buildDiagnostics();else if(this._tab==='desktop')this._buildDesktop();else this._buildDesign();}
+ _schedule(){if(this._scheduled)return;this._scheduled=requestAnimationFrame(()=>{this._scheduled=0;if(this.isConnected)this._update();});}
+ _refreshGroups(){this._groups=groupVehicleStates(this.states,this._registry,this._devices);}
+ _select(id){if(id===this._active)return;this._active=id;this._historyGeneration++;this._filter='';this._mode='all';for(const [key,b] of this._navButtons)b.setAttribute('aria-pressed',String(key===id));this._render();}
+ _render(){this._refreshGroups();this._body.replaceChildren();this._summaryNodes=new Map();if(this._active==='overview')this._overview();else this._detail();this._update();}
+ _metric(label,value){const n=vcNode('div','metric');n.append(vcNode('small',null,label),vcNode('strong',null,value));return n;}
  _overview(){
-  const n=consoleNode,root=this._body;
-  root.replaceChildren(n('h2',null,'Vehicle overview'),n('p','muted','Live Home Assistant readings · editable desktop composition · no equipment controls.'));
-  const actions=n('div','toolbar');actions.append(this._button('Edit desktop layout',()=>this.select('desktop')));root.append(actions);
-  const canvas=n('div','desktop-canvas');root.append(canvas);
-  this._desktopCards=renderDesktopCards(canvas,this._design,this._desktopProfile,this.states);
- }
- _buildDesktop(){
-  this._desktopEditor=createDesktopEditor(this._body,{
-   mobile:this._design,profile:this._desktopProfile,revision:this._desktopState.revision,
-   canRestore:this._desktopState.can_restore,states:()=>this.states,
-   onDirty:dirty=>{this._desktopDirty=dirty;},
-   save:(rollback,profile)=>this._saveDesktop(rollback,profile)
-  });
- }
- async _saveDesktop(rollback,profile){
-  if(this._saving)throw Error('Another edit is saving');
-  const expected=this._desktopState.revision;
-  this._saving=true;this._reload.disabled=true;const generation=this._generation;
-  try{
-   const service=rollback?'rollback_desktop_profile':'save_desktop_profile';
-   const service_data={expected_revision:expected};
-   if(!rollback)service_data.profile_json=JSON.stringify(profile);
-   await this._hass.callWS({type:'call_service',domain:'living_ui_publish',service,service_data,return_response:true});
-   const response=await this._hass.callWS({type:'living_ui_publish/get_beta'});
-   if(generation!==this._generation||!this.isConnected)return;
-   const stable=o=>JSON.stringify(o,(_,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]])):v);
-   if(!response.desktop||(!rollback&&stable(response.desktop.current)!==stable(profile))||(rollback&&response.desktop.revision===expected))throw Error('Desktop write not confirmed; discard draft and refresh to reconcile');
-   this._adopt(response);
-   this._message('Desktop revision '+this._desktopState.revision.slice(0,8)+' · Mobile Dashboard unchanged by this edit');
-  }finally{this._saving=false;this._reload.disabled=false;}
- }
- _buildDiagnostics(){
-  const n=consoleNode;this._body.append(n('h2',null,'System diagnostics'),n('p','muted','Bound interface entities, configured power sensors, automations and update entities. Last updated is a state timestamp, not a freshness guarantee.'));
-  this._search=n('input');this._search.type='search';this._search.placeholder='Filter entity, name or state';this._search.setAttribute('aria-label','Filter diagnostics');this._search.oninput=()=>this._diagnostics();
-  this._table=n('div','table-wrap');this._body.append(this._search,this._table);this._diagnostics();
- }
- _diagnostics(){
-  if(!this._table)return;const n=consoleNode,rows=diagnosticRows({...this._design,cards:[...this._design.cards,...(this._desktopProfile?.design.cards??[])]},this._response.power_brief?.bindings,this.states),q=this._search.value.toLowerCase();
-  const filtered=rows.filter(r=>[r.id,r.name,r.state].some(v=>String(v).toLowerCase().includes(q))).sort((a,b)=>Number(b.missing)-Number(a.missing)||a.id.localeCompare(b.id));
-  const table=n('table'),head=n('thead'),hr=n('tr');for(const label of ['Entity','State','Last updated'])hr.append(n('th',null,label));head.append(hr);table.append(head);const body=n('tbody');
-  for(const r of filtered){const tr=n('tr');tr.dataset.missing=String(r.missing);const name=n('td');name.append(n('div',null,r.name),n('small',null,r.id));tr.append(name,n('td',null,r.state+(r.unit?' '+r.unit:'')),n('td',null,r.updated?new Date(r.updated).toLocaleString():'—'));body.append(tr);}
-  table.append(body);this._table.replaceChildren(table);
- }
- _draft(){return editAppearanceDraft(this._design,this._scope||null,this._patch,this._clear);}
- _buildDesign(){
-  const n=consoleNode,root=this._body;root.append(n('h2',null,'Interface design'),n('p','muted','Preview the actual Mobile Dashboard renderer. Preview controls never contact vehicle equipment.'));
-  const grid=n('div','design-grid'),preview=n('section','preview-wrap lu-material');const bar=n('div','toolbar');bar.append(n('strong',null,'Mobile Dashboard'));
-  const scene=n('select');scene.setAttribute('aria-label','Preview scenario');for(const [id,label] of [['live','Live snapshot (read only)'],['parked','Simulated parked'],['charging','Simulated charging'],['low','Simulated low battery'],['unavailable','Simulated unavailable']]){const o=n('option',null,label);o.value=id;scene.append(o);}scene.value=this._scene;scene.onchange=()=>{this._scene=scene.value;this._renderPreview();};bar.append(scene);preview.append(bar);this._previewFrame=n('div','preview-frame');preview.append(this._previewFrame,n('small',null,'Phone-width preview; dialogs use the desktop browser viewport.'));
-  const inspector=n('section','inspector lu-material');inspector.append(n('h3',null,'Appearance inspector'));this._scopeSelect=n('select');this._scopeSelect.setAttribute('aria-label','Appearance scope');
-  for(const [id,label] of [['','Shared vehicle theme'],...this._design.cards.map(c=>[c.id,c.label||c.id])]){const o=n('option',null,label);o.value=id;this._scopeSelect.append(o);}this._scopeSelect.value=this._scope;this._scopeSelect.onchange=()=>{this._scope=this._scopeSelect.value;this._fieldsBuild();};
-  this._fields=n('div','fields');this._diff=n('pre','diff');const actions=n('div','toolbar');this._apply=this._button('Apply appearance',()=>this._save(false));this._discard=this._button('Discard draft',()=>{this._patch={};this._clear=[];this._fieldsBuild();this._renderPreview();this._updateDraft();});this._restore=this._button('Restore previous revision',()=>this._save(true));actions.append(this._apply,this._discard,this._restore);
-  inspector.append(this._scopeSelect,this._fields,this._diff,actions,n('small',null,'Changes are local until Apply. Restore uses the existing one-revision rollback slot.'));
-  grid.append(preview,inspector);root.append(grid);this._fieldsBuild();this._renderPreview();this._updateDraft();
- }
- _fieldsBuild(){
-  const n=consoleNode,draft=this._draft(),card=this._scope?draft.cards.find(c=>c.id===this._scope):null,target=card?.theme??(this._scope?{}:draft.theme);
-  const theme=mergeTheme(draft.theme,card?.theme),fallback=appearanceGroupDefaults(theme);
-  this._fields.replaceChildren();
-  const change=(key,value)=>{this._clear=this._clear.filter(k=>k!==key);this._patch[key]=value;this._updateDraft();this._renderPreview();};
-  const reset=key=>{delete this._patch[key];if(!this._clear.includes(key))this._clear.push(key);this._fieldsBuild();this._updateDraft();this._renderPreview();};
-  for(const [key,spec] of Object.entries(themeSchema.properties)){
-   if(key==='palette')continue;
-   const row=n('div','field'),label=n('label',null,consoleTitle(key)),input=n(spec.enum?'select':'input');input.setAttribute('aria-label',consoleTitle(key));input.title=Object.hasOwn(target,key)?'Explicit value':'Inherited value';
-   if(spec.enum){for(const value of spec.enum){const o=n('option',null,value);o.value=value;input.append(o);}}
-   else{input.type='number';input.min=spec.minimum;input.max=spec.maximum;input.step='any';}
-   input.value=theme[key]??fallback[key];input.onchange=()=>{if(!input.checkValidity()||input.value===''){this._message('Invalid '+consoleTitle(key),true);return;}change(key,spec.enum?input.value:Number(input.value));};
-   const clear=n('button','reset','↺');clear.type='button';clear.title='Restore inherited '+consoleTitle(key);clear.setAttribute('aria-label',clear.title);clear.onclick=()=>reset(key);row.append(label,input,clear);this._fields.append(row);
+  const n=vcNode,grid=n('div','cards');this._body.append(n('h2',null,'All systems'),n('p','muted','Select a system to inspect equipment, native controls and historical measurements.'),grid);
+  for(const system of vehicleSystems){
+   const b=n('button','summary');b.type='button';b.onclick=()=>this._select(system.id);b.setAttribute('aria-label','Open '+system.label);
+   const heading=n('div','heading');heading.append(n('h3',null,system.label),n('span','muted','↗'));
+   const metrics=n('div','metrics'),foot=n('div','foot');b.append(heading,n('small',null,system.description),metrics,foot);grid.append(b);this._summaryNodes.set(system.id,{metrics,foot});
   }
-  for(const [role,value] of Object.entries(theme.palette)){const row=n('div','field'),input=n('input');input.type='color';input.value=value;input.setAttribute('aria-label','Palette '+role);input.onchange=()=>change('palette',{...this._patch.palette,[role]:input.value});row.append(n('label',null,consoleTitle(role)),input);this._fields.append(row);}
-  const resetPalette=n('button','reset','Restore inherited palette');resetPalette.type='button';resetPalette.onclick=()=>reset('palette');this._fields.append(resetPalette);
  }
- _updateDraft(){
-  const valid=(()=>{try{this._draft();return true;}catch(e){this._message(e.message,true);return false;}})();
-  this._scopeSelect.disabled=this.dirty||this._saving;this._apply.disabled=!this.dirty||!valid||this._saving;this._discard.disabled=!this.dirty||this._saving;this._restore.disabled=this.dirty||this._saving||!this._response.status.previous_source_revision;
-  this._diff.textContent=this.dirty?JSON.stringify({patch:this._patch,clear:this._clear},null,2):'No unsaved changes';
+ _update(){
+  this._refreshGroups();
+  if(this._active==='overview'){
+   for(const system of vehicleSystems){const node=this._summaryNodes.get(system.id);if(!node)continue;const summary=systemSummary(system,this._groups[system.id],this.states);
+    const signature=JSON.stringify(summary);if(node.signature===signature)continue;node.signature=signature;
+    node.metrics.replaceChildren(...summary.metrics.map(m=>this._metric(m.label,m.text)));
+    if(!summary.metrics.length)node.metrics.append(this._metric('Telemetry',summary.installed?'Available':'Not connected / no mapped telemetry'));
+    node.foot.textContent=summary.count?summary.count+' entities · '+summary.unavailable+' unavailable':'No mapped live entities';
+    node.foot.classList.toggle('attention',summary.unavailable>0);
+   }
+  }else this._updateDetail();
  }
- _renderPreview(){
-  if(!this._previewFrame)return;let design;try{design=this._draft();}catch(e){this._message(e.message,true);return;}
-  const profile=resolveInterfaceProfile(design,'mobile'),response={...this._response,status:{...this._response.status,revision:'preview-'+(++this._previewGeneration)},release:{...this._response.release,design:{...design,theme:profile.theme,cards:profile.cards}}};
-  const panel=document.createElement('living-ui-beta-panel');panel.setAttribute('data-developer-preview','');
-  // Never pass the real HA object into a preview. This transport can read only its
-  // captured synthetic release; every action and every other WS request is denied.
-  const transport={states:previewStates(design,response.power_brief?.bindings,this.states,this._scene),callWS:async message=>{if(message.type!=='living_ui_publish/get_mobile')throw Error('Preview is isolated');return structuredClone(response);},callService:async()=>{throw Error('Preview cannot operate equipment');}};
-  panel.addEventListener('hass-more-info',e=>e.stopPropagation());panel.addEventListener('hass-toggle-menu',e=>e.stopPropagation());
-  this._previewTransport=transport;this._preview=panel;panel.hass=transport;this._previewFrame.replaceChildren(panel);
+ _detail(){
+  const n=vcNode,system=vehicleSystems.find(s=>s.id===this._active);if(!system)return;
+  this._body.append(n('h2',null,system.label),n('p','muted',system.description));
+  this._detailSummary=n('div','detail-summary');this._body.append(this._detailSummary);
+  const toolbar=n('div','toolbar'),search=n('input');search.type='search';search.placeholder='Filter devices or entities';search.setAttribute('aria-label','Filter entities');search.oninput=()=>{this._filter=search.value.toLowerCase();this._updateDetail(true);};
+  const mode=n('select');mode.setAttribute('aria-label','Entity filter');for(const [id,label] of [['all','All entities'],['unavailable','Unavailable'],['controls','Native controls'],['engineering','Engineering / diagnostic']]){const o=n('option',null,label);o.value=id;mode.append(o);}mode.onchange=()=>{this._mode=mode.value;this._updateDetail(true);};toolbar.append(search,mode);
+  this._count=n('span','muted');toolbar.append(this._count);this._body.append(toolbar);
+  this._table=n('div','table-wrap');this._body.append(this._table);this._detailSignature=null;
+  this._history=n('section','history');this._history.append(n('h3',null,'History comparison'),n('p','muted','Select up to three numeric sensors and query native HA recorder history. No new database.'));
+  const controls=n('div','toolbar');this._historySelect=n('select');this._historySelect.multiple=true;this._historySelect.size=4;this._historySelect.setAttribute('aria-label','History sensors');
+  const hours=n('select');hours.setAttribute('aria-label','History time range');for(const v of [1,6,24,72]){const o=n('option',null,v+' hours');o.value=String(v);hours.append(o);}hours.value='24';controls.append(this._historySelect,hours,vcButton('Load history',()=>this._loadHistory(Number(hours.value))));
+  this._historyResult=n('div','muted','Choose numeric sensors.');this._history.append(controls,this._historyResult);this._body.append(this._history);this._historyIds=null;
  }
- async _save(rollback){
-  if(this._saving||!this._response||!this._hass||rollback===this.dirty)return;
-  const expected=this._response.status.revision,design=rollback?null:this._draft();
-  if(rollback&&!window.confirm('Restore the previous Mobile Dashboard design revision?'))return;
-  this._saving=true;this._updateDraft();this._reload.disabled=true;const generation=this._generation;
+ _updateDetail(force=false){
+  const n=vcNode,system=vehicleSystems.find(s=>s.id===this._active);if(!system||!this._table)return;
+  const rows=this._groups[system.id]??[],summary=systemSummary(system,rows,this.states),filtered=rows.filter(r=>{
+   const action=interactionLabel(r.id);
+   return (!this._filter||[r.id,r.name,r.device,r.text].some(v=>String(v).toLowerCase().includes(this._filter)))&&(this._mode==='all'||this._mode==='unavailable'&&r.missing||this._mode==='controls'&&action==='Native control'||this._mode==='engineering'&&action==='Engineering / native');
+  });
+  const signature=JSON.stringify([summary,filtered.map(r=>[r.id,r.name,r.device,r.text,r.entity.last_updated])]);
+  if(force||signature!==this._detailSignature){
+   this._detailSignature=signature;this._detailSummary.replaceChildren(...summary.metrics.map(m=>this._metric(m.label,m.text)));
+   if(!summary.metrics.length)this._detailSummary.append(this._metric('Telemetry',summary.installed?'Available':'No mapped live entities'));
+   this._count.textContent=filtered.length+' of '+rows.length+' entities';
+   const table=n('table'),head=n('thead'),tr=n('tr');for(const label of ['Entity','Current state','Last updated','Interaction'])tr.append(n('th',null,label));head.append(tr);table.append(head);const body=n('tbody');let device=null;
+   for(const r of filtered){
+    if(r.device!==device){device=r.device;const heading=n('tr','device-heading'),cell=n('td',null,device);cell.colSpan=4;heading.append(cell);body.append(heading);}
+    const row=n('tr'),name=n('td');name.append(n('span','entity-name',r.name),n('span','entity-id',r.id));const state=n('td','detail-state',r.text);state.dataset.missing=String(r.missing);
+    const interaction=n('td');interaction.append(vcButton(interactionLabel(r.id),()=>this._moreInfo(r.id)));
+    row.append(name,state,n('td',null,r.entity.last_updated?new Date(r.entity.last_updated).toLocaleString():'—'),interaction);body.append(row);
+   }
+   if(!filtered.length){const row=n('tr'),cell=n('td',null,'No matching live entities.');cell.colSpan=4;row.append(cell);body.append(row);}
+   table.append(body);const scroll=this._table.scrollTop;this._table.replaceChildren(table);this._table.scrollTop=scroll;
+  }
+  const numeric=rows.filter(r=>r.id.startsWith('sensor.')&&!r.missing&&String(r.entity.state).trim()!==''&&Number.isFinite(Number(r.entity.state)));
+  const key=numeric.map(r=>r.id).join('|');if(key!==this._historyIds){const selected=new Set([...this._historySelect.selectedOptions].map(o=>o.value));this._historyIds=key;this._historySelect.replaceChildren(...numeric.map(r=>{const o=n('option',null,r.name);o.value=r.id;o.selected=selected.has(r.id);return o;}));}
+ }
+ _moreInfo(id){
+  if(!Object.hasOwn(this.states,id))return;
+  if(interactionLabel(id)==='Engineering / native'&&!window.confirm('Open native diagnostic controls for '+id+'? Use only verified procedures and existing equipment safeguards.'))return;
+  this.dispatchEvent(new CustomEvent('hass-more-info',{detail:{entityId:id},bubbles:true,composed:true}));
+ }
+ async _loadHistory(hours){
+  const selected=[...this._historySelect.selectedOptions].map(o=>o.value);if(selected.length<1||selected.length>3){this._historyResult.textContent='Select one to three sensors.';return;}
+  if(![1,6,24,72].includes(hours))return;const generation=++this._historyGeneration;this._historyResult.textContent='Reading recorder history…';
   try{
-   const service=rollback?'rollback_beta':'patch_beta_appearance',service_data={expected_revision:expected};
-   if(!rollback)service_data.patch_json=JSON.stringify({...(this._scope?{card_id:this._scope}:{}),patch:this._patch,clear:this._clear});
-   await this._hass.callWS({type:'call_service',domain:'living_ui_publish',service,service_data,return_response:true});
-   const response=await this._hass.callWS({type:'living_ui_publish/get_beta'});
-   if(generation!==this._generation||!this.isConnected)return;
-   const stable=o=>JSON.stringify(o,(_,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]])):v);
-   if(!rollback&&stable(response.release?.design)!==stable(design))throw Error('Readback differs from draft; refresh before retrying');
-   if(response.status.revision===expected&&rollback)throw Error('Rollback not confirmed');
-   this._adopt(response);
-  }catch(e){if(generation===this._generation)this._message('Design change not confirmed: '+(e?.message??'Refresh to reconcile'),true);}
-  finally{this._saving=false;this._reload.disabled=false;if(this._tab==='design'&&this._apply)this._updateDraft();}
+   const end=new Date(),start=new Date(end.getTime()-hours*3600000);
+   const history=await this._hass.callWS({type:'history/history_during_period',start_time:start.toISOString(),end_time:end.toISOString(),entity_ids:selected,minimal_response:true,no_attributes:true,significant_changes_only:false});
+   if(generation!==this._historyGeneration||!this.isConnected)return;
+   this._drawHistory(history,selected,start.getTime(),end.getTime());
+  }catch(e){if(generation===this._historyGeneration)this._historyResult.textContent='History unavailable: '+(e?.message??'Recorder request failed');}
+ }
+ _drawHistory(history,selected,start,end){
+  const n=vcNode,root=this._historyResult;root.replaceChildren();
+  for(const id of selected){
+   const rows=Array.isArray(history?.[id])?history[id]:[],points=rows.map(r=>{const raw=r.s??r.state,time=r.lu??r.last_updated??r.last_changed;return {value:raw==null||String(raw).trim()===''?NaN:Number(raw),time:typeof time==='number'?time*1000:Date.parse(time)};}).filter(p=>Number.isFinite(p.time)).sort((a,b)=>a.time-b.time);
+   const valid=points.filter(p=>Number.isFinite(p.value));const title=n('strong',null,this.states[id]?.attributes?.friendly_name??id);root.append(title);
+   if(!valid.length){root.append(n('p','muted','No numeric history returned.'));continue;}
+   let lo=Infinity,hi=-Infinity;for(const p of valid){lo=Math.min(lo,p.value);hi=Math.max(hi,p.value);}const range=hi-lo||1;
+   const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 640 130');svg.setAttribute('role','img');svg.setAttribute('aria-label','History for '+id);
+   const make=(tag,attrs)=>{const e=document.createElementNS(svg.namespaceURI,tag);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,v);return e;};
+   svg.append(make('rect',{x:4,y:4,width:632,height:122,rx:6,fill:'var(--lu-bg)'}));
+   let path='',pen=false;
+   for(const p of points){if(!Number.isFinite(p.value)){pen=false;continue;}const x=8+624*Math.max(0,Math.min(1,(p.time-start)/(end-start))),y=hi===lo?64:118-108*(p.value-lo)/range;path+=(pen?' L':' M')+x.toFixed(2)+' '+y.toFixed(2);pen=true;}
+   svg.append(make('path',{d:path,fill:'none',stroke:'var(--lu-role-active)','stroke-width':1.8,'stroke-linejoin':'round'}));root.append(svg,n('p','muted','Range '+lo.toFixed(2)+' to '+hi.toFixed(2)+' '+(this.states[id]?.attributes?.unit_of_measurement??'')+' · '+valid.length+' recorded values'));
+  }
+  root.append(n('small',null,'Shared time window; each sensor has its own vertical scale. Missing/non-numeric samples break the line.'));
  }
 }
-if(!customElements.get('living-ui-developer-panel'))customElements.define('living-ui-developer-panel',DeveloperConsole);
+if(!customElements.get('living-ui-developer-panel'))customElements.define('living-ui-developer-panel',VehicleConsole);
