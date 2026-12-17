@@ -59,7 +59,7 @@ try{
   const entity=(state,unit)=>({state:String(state),attributes:unit?{unit_of_measurement:unit}:{},last_changed:time,last_updated:time});
   const states={'binary_sensor.vehicle_engine_running':entity('off'),[prefix+'adapter_state']:{...entity('car_off'),attributes:{options:['car_on','car_off','grace_period','out_of_range']}},[prefix+'vehicle_speed']:entity(65,'mph'),[prefix+'engine_speed']:entity(2100,'rpm'),[prefix+'fuel_level']:entity(85,'%'),[prefix+'battery_voltage']:entity(12.7,'V'),[prefix+'engine_coolant_temp']:entity(190,'°F')};
   const apply=(connected=true)=>card.hass={states:{...states},connected,callService:()=>{throw Error('Engine control must never call a service');}};
-  apply();await new Promise(r=>requestAnimationFrame(r));
+  apply();await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
   const root=card.shadowRoot,button=root.querySelector('.engine-control'),speed=button.querySelector('.engine-speed'),sheet=root.querySelector('.engine-sheet');
   const off={mode:button.dataset.mode,hidden:speed.hidden,visible:!button.hidden,placement:button.dataset.placement,width:button.getBoundingClientRect().width,height:button.getBoundingClientRect().height};
   button.click();const parked={open:sheet.open,metrics:[...sheet.querySelectorAll('[data-metric]')].map(e=>e.dataset.metric),text:sheet.innerText};sheet.close();
@@ -69,7 +69,7 @@ try{
   states[prefix+'adapter_state']={...states[prefix+'adapter_state'],state:'out_of_range'};apply();const lost={speed:speed.textContent,metrics:[...sheet.querySelectorAll('[data-metric]')].map(e=>e.dataset.metric)};
   apply(false);const disconnected={mode:button.dataset.mode,hidden:speed.hidden};sheet.close();
   const css=getComputedStyle(button.querySelector('.engine-face'));
-  const conflict=document.createElement('living-ui-beta-card');conflict.setAttribute('data-cabin-floorplan','');conflict.setConfig({...config,theme:mergeTheme({preconditionSlot:'dashboard'})});document.body.append(conflict);conflict.states=states;await new Promise(r=>requestAnimationFrame(r));
+  const conflict=document.createElement('living-ui-beta-card');conflict.setAttribute('data-cabin-floorplan','');conflict.setConfig({...config,theme:mergeTheme({preconditionSlot:'dashboard'})});document.body.append(conflict);conflict.states=states;await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
   const fallback=conflict.shadowRoot.querySelector('.engine-control').dataset.placement;
   card.remove();conflict.remove();return {off,parked,running,idle,lost,disconnected,fallback,radius:css.borderRadius};
  });
