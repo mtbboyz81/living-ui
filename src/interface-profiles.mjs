@@ -4,7 +4,7 @@ import {mergeTheme,designErrors,patchAppearance,dependencies,seatState,climateSt
 // document is still the source for mobile cards and the shared vehicle theme.
 export const interfaceProfiles=Object.freeze({
  mobile:Object.freeze({id:'mobile',label:'Mobile Dashboard',viewport:390,composition:'published-cards'}),
- developer:Object.freeze({id:'developer',label:'Developer Console',viewport:1280,composition:'workspaces',workspaces:Object.freeze(['overview','design','diagnostics'])})
+ developer:Object.freeze({id:'developer',label:'Developer Console',viewport:1280,composition:'workspaces',workspaces:Object.freeze(['overview','desktop','design','diagnostics'])})
 });
 export function resolveInterfaceProfile(design,id,themeOverride={}){
  const profile=Object.hasOwn(interfaceProfiles,id)?interfaceProfiles[id]:null;if(!profile)throw Error('Unknown interface profile');
