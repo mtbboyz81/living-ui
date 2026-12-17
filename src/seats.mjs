@@ -1,4 +1,5 @@
 import { seatKeys, seatState, seatSelection, preconditionState, preconditionContract, spatialPlacement, spatialSlots } from './model.mjs';
+import { engineTelemetry } from './engine.mjs';
 import { seatArt } from './seat-art.mjs';
 import { iconPaths, svg } from './appearance.mjs';
 
@@ -127,9 +128,9 @@ export function createSpatialControlRegistry(floor,tray){
   const observer=typeof ResizeObserver==='function'?new ResizeObserver(layout):null;
   observer?.observe(floor);
   return {
-    mount(slot,button){
+    mount(slot,button,{fallbackToTray=false}={}){
       if(!Object.hasOwn(spatialSlots,slot)&&slot!=='dashboard')throw Error('Unknown spatial slot');
-      if(entries.has(slot))throw Error('Spatial slot already occupied');
+      if(entries.has(slot)){if(!fallbackToTray)throw Error('Spatial slot already occupied');button.classList.add('spatial-control');button.dataset.slot=slot;button.dataset.placement='tray';tray.append(button);return;}
       entries.set(slot,button);button.classList.add('spatial-control');button.dataset.slot=slot;layout();
     },
     layout,dispose(){observer?.disconnect();entries.clear();}
@@ -170,6 +171,25 @@ export function createSeatView(root,config,theme,node,sendIntent,sendPreconditio
 .precondition-control:disabled{cursor:default}
 .precondition-control:disabled[data-mode=idle]{opacity:.5}
 .precondition-control[data-error=true] .precondition-face{border-color:var(--lu-role-warning)}
+.engine-control[hidden],.engine-speed[hidden]{display:none}
+.engine-control[data-placement=dashboard]{left:50%;width:clamp(88px,28cqw,114px)}
+.engine-control[data-placement=tray]{width:96px}
+.engine-control .engine-face{position:relative;display:flex;align-items:center;justify-content:center;gap:5px;width:100%;height:36px;border-radius:var(--lu-button-radius,8px);color:inherit;--lu-material-edge:var(--lu-muted)}
+.engine-control svg{width:23px;height:23px;flex:none}
+.engine-control[data-mode=running]{color:var(--lu-role-active)}
+.engine-control[data-mode=running] .engine-face{--lu-material-edge:currentColor;border-color:currentColor;box-shadow:var(--lu-inset),0 0 10px color-mix(in srgb,currentColor 28%,transparent)}
+.engine-control[data-mode=unknown] .engine-face{border-style:dashed}
+.engine-speed{font-size:17px;font-weight:var(--lu-font-weight);font-variant-numeric:tabular-nums;white-space:nowrap}
+.engine-speed small{font-size:10px;font-weight:500}
+.engine-sheet .engine-summary{display:flex;align-items:center;justify-content:center;gap:8px;padding:12px;text-align:center}
+.engine-sheet .engine-summary svg{width:25px;height:25px}
+.engine-sheet .engine-summary[data-mode=running]{color:var(--lu-role-active)}
+.engine-sheet .engine-readings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--lu-segment-gap,8px);margin-top:var(--lu-popup-section-gap)}
+.engine-sheet .engine-tile{position:relative;display:grid;gap:4px;justify-items:center;text-align:center;padding:var(--lu-segment-padding,12px) 5px;min-width:0}
+.engine-sheet .engine-tile strong{font-size:var(--lu-popup-value-size);font-weight:var(--lu-font-weight);font-variant-numeric:tabular-nums}
+.engine-sheet .engine-note{margin:var(--lu-popup-header-gap) 0 0;text-align:center;color:var(--lu-muted)}
+.engine-sheet .engine-readings:empty{display:none}
+
 `;
   const host = root.host;
   host.style.setProperty('--heat',theme.palette.heating);
@@ -214,12 +234,54 @@ export function createSeatView(root,config,theme,node,sendIntent,sendPreconditio
       try{await sendPrecondition(preconditionContract.toggle,request);}catch{fail();}
     };
   }
+  // Only the published cabin floor plan exposes vehicle telemetry. No service transport.
+  let engineButton,engineSpeed,engineSheet,engineStatus,engineGrid,engineNote,engineLatest={},engineConnected=true,engineTimer,engineSignature='',engineSeen=false;
+  const closeEngine=()=>{if(engineSheet?.open)engineSheet.close();};
+  function refreshEngine(states=engineLatest,connected=engineConnected){
+    engineLatest=states;engineConnected=connected;clearTimeout(engineTimer);
+    if(!engineButton)return;
+    const d=engineTelemetry(states,Date.now(),connected);
+    engineSeen ||= d.visible;
+    engineButton.hidden=!engineSeen;
+    engineButton.dataset.mode=d.mode;
+    engineSpeed.hidden=d.mode!=='running';
+    const reading=d.speed===null?'—':String(d.speed);
+    if(engineSpeed.firstChild.textContent!==reading)engineSpeed.firstChild.textContent=reading;
+    const label=d.mode==='running'?'Engine running'+(d.speed===null?' · speed unavailable':' · '+d.speed+' mph'):d.mode==='stopped'?'Engine off':'Engine status unavailable';
+    engineButton.setAttribute('aria-label',label);engineButton.title=label;
+    // A one-shot expiration invalidates retained moving readings even if no HA event arrives.
+    if(d.expires!==null&&host.isConnected)engineTimer=setTimeout(()=>refreshEngine(),Math.max(1,d.expires-Date.now()+10));
+    if(!engineSheet.open)return;
+    const signature=JSON.stringify([label,d.mode,d.connection,d.metrics]);
+    if(signature===engineSignature)return;engineSignature=signature;
+    engineStatus.dataset.mode=d.mode;engineStatus.lastChild.textContent=label;
+    engineGrid.replaceChildren();
+    for(const metric of d.metrics){
+      const tile=node('div','engine-tile popup-segment lu-material lu-segment');
+      tile.dataset.metric=metric.key;tile.append(node('small','lu-label',metric.label),node('strong','lu-value',metric.value+' '+metric.unit));
+      if(!metric.current)tile.append(node('small','lu-label','Last known'));
+      engineGrid.append(tile);
+    }
+    engineNote.textContent=d.connection+(d.metrics.length?'':' · No available readings');
+  }
+  if(host.hasAttribute('data-cabin-floorplan')){
+    engineButton=node('button','engine-control');engineButton.type='button';engineButton.hidden=true;engineButton.setAttribute('aria-haspopup','dialog');
+    const face=node('span','engine-face lu-material lu-button-face');engineSpeed=node('span','engine-speed');engineSpeed.hidden=true;
+    engineSpeed.append(node('span',null,'—'),node('small',null,' mph'));face.append(svg('engine'),engineSpeed);engineButton.append(face);
+    spatial.mount('dashboard',engineButton,{fallbackToTray:true});
+    engineSheet=node('dialog','engine-sheet lu-dialog');engineSheet.setAttribute('data-content-focus','');engineSheet.setAttribute('data-popup-profile','');engineSheet.setAttribute('aria-label','Engine and vehicle');
+    const header=node('header','lu-title','Engine & vehicle'),x=node('button','lu-close');x.type='button';x.setAttribute('aria-label','Close engine telemetry');x.append(svg('close'));x.onclick=closeEngine;header.append(x);
+    engineStatus=node('div','engine-summary lu-material lu-segment');engineStatus.append(svg('engine'),node('strong','lu-value','Engine status unavailable'));
+    engineGrid=node('div','engine-readings lu-segment-grid');engineNote=node('p','engine-note lu-label');engineSheet.append(header,engineStatus,engineGrid,engineNote);
+    engineButton.onclick=()=>{if(engineSheet.open)return;engineSignature='';engineSheet.showModal();refreshEngine();};
+    engineSheet.onclick=e=>{const r=engineSheet.getBoundingClientRect();if(e.target===engineSheet&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))closeEngine();};
+  }
   const sheet = node('dialog','seat-sheet lu-dialog');
   sheet.setAttribute('data-popup-profile','');sheet.setAttribute('data-content-focus','');
   sheet.setAttribute('aria-labelledby','seat-name');
   sheet.innerHTML = `<header><div><small class="lu-label"></small><span class="lu-title" id="seat-name"></span></div><button class="lu-close" type="button" aria-label="Close"></button></header>
     <div class="seat-info"><img alt=""><div aria-live="polite"><div class="seat-level"></div><b class="lu-value"></b><p class="lu-label"></p></div></div><div class="seat-controls" role="group" aria-label="Seat comfort" hidden></div><p class="seat-command-status lu-status" role="status"></p><footer class="lu-label"></footer>`;
-  root.append(style,title,floor,tray,sheet);spatial.layout();
+  root.append(style,title,floor,tray,sheet);if(engineSheet)root.append(engineSheet);spatial.layout();
   let selected, latestStates={}, disposed=false;
   const find = selector => sheet.querySelector(selector);
   const close = () => { if(sheet.open) sheet.close(); };
@@ -347,8 +409,8 @@ export function createSeatView(root,config,theme,node,sendIntent,sendPreconditio
     }
     return item;
   });
-  const cancel=()=>{clearTimeout(prepTimeout);prepPending=null;close();for(const item of items){clearTimeout(item.pending?.timer);item.pending=null;item.message='';}};
-  return {close,cancel,refreshPrecondition,dispose(){disposed=true;spatial.dispose();cancel();},update(states){
+  const cancel=()=>{clearTimeout(engineTimer);closeEngine();clearTimeout(prepTimeout);prepPending=null;close();for(const item of items){clearTimeout(item.pending?.timer);item.pending=null;item.message='';}};
+  return {close,cancel,refreshPrecondition,refreshEngine,dispose(){disposed=true;spatial.dispose();cancel();},update(states){
     latestStates=states;
     for(const item of items) {
       const next=seatState(item.config,states);
