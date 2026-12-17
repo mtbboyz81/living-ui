@@ -86,11 +86,16 @@ All four popup types adopt the shared frame, typography and control states. Remo
 ## Mobile Dashboard identity (0.1.25)
 The sidebar entry is now **Mobile Dashboard** with a phone icon. The underlying integration is Living UI; existing routes, start-page preferences, config unique ID, beta storage/revision channel and administrator restriction remain unchanged. This is presentation only, not a production promotion or a multi-interface migration. Existing integration entry titles may remain unchanged. See ARCHITECTURE.md for the planned interface portfolio.
 
-## Developer Console (0.1.26)
+## Historical: Developer Console (0.1.26; superseded)
 Adds a second admin-only sidebar panel, **Developer Console**, using the same installed integration and renderer. Vehicle overview and diagnostics are read-only. Interface design provides the actual mobile renderer in a safe phone-width preview, live snapshot and synthetic parked/charging/low/unavailable scenes, schema-driven theme controls, global/card scope, draft diff, explicit revision-checked Apply and previous-revision restore. Existing Mobile Dashboard route, stored design and bindings are retained. No independent persisted layout editor, full revision history, or dial/cabin display implementation yet. Refresh/restart only through normal owner-approved integration installation. No equipment commands or production deployment from preview. Real-device acceptance pending.
 
-## Editable desktop (0.1.27)
+## Historical: Editable desktop (0.1.27; superseded)
 Desktop layout adds independent saved cards, responsive widths, card order, read-only entity additions, mobile-card copies, card definitions, and desktop/card theme overrides. Live preview before explicit Save; previous desktop revision restore; mobile design and equipment commands are unaffected. Uses existing administrator authentication and native local HA storage. First restore can return to the inherited starter layout. Editor and diagnostics chrome remain fixed functional workspaces. No vehicle flash or new service infrastructure.
 
 ## Mobile user access (0.1.28)
 Mobile Dashboard is now available to regular authenticated HA accounts. Developer Console and design/default management stay admin-only. In Mobile Dashboard administration (⋯), select **Set Mobile Dashboard as vehicle default** to set the HA system default and existing regular users' personal defaults. New users inherit it. Other preferences and admin personal choices are retained. Regular users retain their own start-page control. No automatic default changes on installation; no forced redirect. Test real non-admin mobile login and start page after installation. Existing native permissions continue to govern equipment controls.
+
+
+## Vehicle Console (0.1.29)
+
+Supersedes the desktop appearance editor in 0.1.26–0.1.27. The existing admin-only sidebar route living-ui-developer is renamed Vehicle Console. Nine system summaries open native-state workspaces with searchable device/entity telemetry, native detail/control dialogs and explicit Recorder history queries. No direct console hardware actions or desktop design writes. OBD grouping uses native integration/device identity and generic telemetry suffixes; unsupported measurements remain unavailable. Mobile Dashboard, regular-user access, default assignment, published mobile design and mobile appearance management remain unchanged. The old desktop profile storage is retained inert for downgrade. Back up before installation, use the normal Marketplace update and owner-approved restart, verify both roles and check live entity grouping/history on the target. Roll back to the preceding installed release if acceptance fails. No production restart or live acceptance is implied by a packaged build.
