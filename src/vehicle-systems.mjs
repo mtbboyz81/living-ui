@@ -65,7 +65,7 @@ const vcBattery=[
 const vcSolar=[vcField('Output','sensor.vehicle_solar_charging_power',/_solar_power$/),vcField('Charger state',/_(charger_state|charge_state|charging_state|charge_stage)$/),vcField('Today','sensor.vehicle_solar_energy_today','sensor.vehicle_solar_today',/_(yield_today|energy_today)$/)];
 const vcOrion=[vcField('Output','sensor.vehicle_alternator_charging_power'),vcField('Input voltage',/_input_voltage$/),vcField('Charger state',/_(charger_state|charge_state|charging_state|charge_stage)$/)];
 const vcStarlink=[
- vcField('Connection','binary_sensor.vehicle_starlink_connected',/_(connected|online)$/),
+ vcField('Connection','binary_sensor.vehicle_starlink_connected','binary_sensor.starlink_connectivity',/_(connected|online|connectivity)$/),
  vcField('Service plan','sensor.vehicle_starlink_plan','sensor.starlink_plan','select.starlink_plan',/_(service_plan|subscription_plan|plan_name|plan)$/)
 ];
 const vcClimate=[vcField('Cabin air','sensor.outequip_ac_intake_temperature',/_intake_temperature$/),vcField('Mode','climate.outequip_ac')];
