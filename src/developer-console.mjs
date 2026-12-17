@@ -35,9 +35,7 @@ td .button{font-size:12px;padding:6px 10px;white-space:nowrap}.device-heading td
 .page>header{padding:0 0 8px;align-items:center}.page h1{font-weight:var(--lu-popup-title-weight);letter-spacing:-.025em}
 .nav{display:none}.nav[data-diagnostics=true]{display:flex;position:static}
 .cards{grid-template-columns:repeat(12,minmax(0,1fr));gap:var(--lu-spacing);align-items:start}
-.system-card{grid-column:span 4;padding:var(--lu-padding);display:grid;gap:var(--lu-spacing);min-width:0}
-.system-card[data-system=energy]{grid-column:span 8}.system-card[data-system=connectivity]{grid-column:span 4}
-.system-card[data-system=engine],.system-card[data-system=climate],.system-card[data-system=seats]{grid-column:span 4}
+.system-card{grid-column:span var(--lu-system-span,4);padding:var(--lu-padding);display:grid;gap:var(--lu-spacing);min-width:0}
 .system-card[data-empty=true]{padding-block:10px}
 .system-heading{display:flex;align-items:center;gap:9px;min-width:0}
 .system-heading h2{font-size:var(--lu-popup-title-size);font-weight:var(--lu-popup-title-weight);flex:1;min-width:0}
@@ -70,7 +68,7 @@ td .button{font-size:12px;padding:6px 10px;white-space:nowrap}.device-heading td
 .equipment-sheet .detail-tile[data-missing=true] strong{color:var(--lu-role-unavailable)}
 .equipment-sheet .dialog-footer{display:flex;gap:var(--lu-spacing);flex-wrap:wrap;margin-top:var(--lu-popup-section-gap)}
 .equipment-sheet .dialog-footer button{flex:1;min-height:44px}
-@media(max-width:1050px){.system-card,.system-card[data-system]{grid-column:span 6}.system-card[data-system=energy]{grid-column:span 12}}
+@media(max-width:1050px){.system-card{grid-column:span 6}.system-card[data-system=energy]{grid-column:span 12}}
 @media(max-width:600px){.system-card,.system-card[data-system]{grid-column:span 12}.equipment-metrics .metric strong{font-size:var(--lu-popup-value-size)}}
 `;
 
@@ -80,7 +78,7 @@ export class VehicleConsole extends HTMLElement{
   const n=vcNode,style=n('style');style.textContent=vcStyle;
   const page=n('div','page'),header=n('header'),label=n('div');label.append(n('h1',null,'Vehicle Console'),n('p','muted','Systems and equipment'));
   this._status=n('span','status','Connecting to Home Assistant…');this._status.setAttribute('role','status');
-  header.append(label,this._status,vcButton('Home Assistant menu',()=>this.dispatchEvent(new CustomEvent('hass-toggle-menu',{bubbles:true,composed:true}))));
+  header.append(label,this._status,vcButton('Refresh design',()=>this._load()),vcButton('Home Assistant menu',()=>this.dispatchEvent(new CustomEvent('hass-toggle-menu',{bubbles:true,composed:true}))));
   this._nav=n('nav','nav');this._nav.setAttribute('aria-label','Vehicle systems');this._navButtons=new Map();
   for(const [id,name] of [['overview','Overview'],...vehicleSystems.map(s=>[s.id,s.label])]){const b=vcButton(name,()=>this._select(id));b.setAttribute('aria-pressed',String(id===this._active));this._nav.append(b);this._navButtons.set(id,b);}
   this._body=n('main','workspace');page.append(header,this._nav,this._body);
@@ -102,19 +100,19 @@ export class VehicleConsole extends HTMLElement{
   const [design,registry,devices]=await Promise.all([read({type:'living_ui_publish/get_beta'}),read({type:'config/entity_registry/list'}),read({type:'config/device_registry/list'})]);
   if(generation!==this._generation||!this.isConnected)return;
   this._registry=Array.isArray(registry)?registry:[];this._devices=Array.isArray(devices)?devices:[];
-  themeVars(this,mergeTheme(design?.release?.design?.theme));
+  this._theme=mergeTheme(design?.release?.design?.theme);themeVars(this,this._theme);this.style.setProperty('--lu-console-popup-max-width',(this._theme.consolePopupWidth??640)+'px');
   this._loaded=true;this._loading=false;this._status.textContent='HA state snapshot · '+(Array.isArray(registry)&&Array.isArray(devices)?'device registry available':'device grouping fallback');
   this._render();
  }
  _schedule(){if(this._scheduled)return;this._scheduled=requestAnimationFrame(()=>{this._scheduled=0;if(this.isConnected)this._update();});}
  _refreshGroups(){this._groups=groupVehicleStates(this.states,this._registry,this._devices);}
- _select(id){if(id===this._active)return;this._active=id;this._nav.dataset.diagnostics=String(id!=='overview');this._historyGeneration++;this._filter='';this._mode='all';for(const [key,b] of this._navButtons)b.setAttribute('aria-pressed',String(key===id));this._render();}
+ _select(id){if(id===this._active)return;this._active=id;this._nav.dataset.diagnostics=String(id!=='overview');this._historyGeneration++;this._filter='';this._mode='all';this._equipmentFilter=null;for(const [key,b] of this._navButtons)b.setAttribute('aria-pressed',String(key===id));this._render();}
  _render(){this._refreshGroups();this._body.replaceChildren();this._summaryNodes=new Map();if(this._active==='overview')this._overview();else this._detail();this._update();}
  _metric(label,value){const n=vcNode('div','metric');n.append(vcNode('small',null,label),vcNode('strong',null,value));return n;}
  _overview(){
   const n=vcNode,grid=n('div','cards');this._body.append(grid);
   for(const id of consoleSystemOrder){
-   const system=vehicleSystems.find(s=>s.id===id),card=n('section','system-card lu-material');card.dataset.system=id;
+   const system=vehicleSystems.find(s=>s.id===id),card=n('section','system-card lu-material');card.dataset.system=id;card.style.setProperty('--lu-system-span',String(this._theme?.consoleLayout?.[id]??(id==='energy'?8:4)));
    const heading=n('div','system-heading'),icon=svg(consoleSystemIcons[id]),label=n('h2',null,system.label);
    const details=vcButton('',()=>this._select(id));details.className='icon-action';details.setAttribute('aria-label','Diagnostics: '+system.label);details.title='Engineering diagnostics';details.append(svg('chevron'));heading.append(icon,label,details);
    const items=n('div','equipment-grid'),note=n('div','system-note');card.append(heading,items,note);grid.append(card);this._summaryNodes.set(id,{card,items,note,buttons:new Map()});
@@ -163,7 +161,7 @@ export class VehicleConsole extends HTMLElement{
  _openEquipment(system,id){
   this._equipmentSelection={system,id};this._equipmentSignature=null;const equipment=consoleEquipment[system].find(e=>e.id===id);
   this._equipmentTitle.textContent=equipment.label;
-  const diagnostics=vcButton('Engineering diagnostics',()=>{this._equipmentSheet.close();this._select(system);this._filter='';this._updateDetail(true);});diagnostics.classList.add('lu-material','lu-button');
+  const diagnostics=vcButton('Engineering diagnostics',()=>{this._equipmentSheet.close();this._select(system);this._equipmentFilter=equipment;this._filter='';this._updateDetail(true);});diagnostics.classList.add('lu-material','lu-button');
   this._equipmentFooter.replaceChildren(diagnostics);this._updateEquipment(engineTelemetry(this.states,Date.now(),this._hass?.connected!==false));this._equipmentSheet.showModal();
  }
  _updateEquipment(obd){
@@ -188,7 +186,7 @@ export class VehicleConsole extends HTMLElement{
   this._body.append(n('h2',null,system.label),n('p','muted',system.description));
   this._detailSummary=n('div','detail-summary');this._body.append(this._detailSummary);
   const toolbar=n('div','toolbar'),search=n('input');search.type='search';search.placeholder='Filter devices or entities';search.setAttribute('aria-label','Filter entities');search.oninput=()=>{this._filter=search.value.toLowerCase();this._updateDetail(true);};
-  const mode=n('select');mode.setAttribute('aria-label','Entity filter');for(const [id,label] of [['all','All entities'],['unavailable','Unavailable'],['controls','Native controls'],['engineering','Engineering / diagnostic']]){const o=n('option',null,label);o.value=id;mode.append(o);}mode.onchange=()=>{this._mode=mode.value;this._updateDetail(true);};toolbar.append(search,mode);
+  const mode=n('select');mode.setAttribute('aria-label','Entity filter');for(const [id,label] of [['all','All entities'],['unavailable','Unavailable'],['controls','Native controls'],['engineering','Engineering / diagnostic']]){const o=n('option',null,label);o.value=id;mode.append(o);}mode.onchange=()=>{this._mode=mode.value;this._updateDetail(true);};toolbar.append(search,mode);this._clearScope=vcButton('All system equipment',()=>{this._equipmentFilter=null;this._updateDetail(true);});toolbar.append(this._clearScope);
   this._count=n('span','muted');toolbar.append(this._count);this._body.append(toolbar);
   this._table=n('div','table-wrap');this._body.append(this._table);this._detailSignature=null;
   this._history=n('section','history');this._history.append(n('h3',null,'History comparison'),n('p','muted','Select up to three numeric sensors and query native HA recorder history. No new database.'));
@@ -198,10 +196,11 @@ export class VehicleConsole extends HTMLElement{
  }
  _updateDetail(force=false){
   const n=vcNode,system=vehicleSystems.find(s=>s.id===this._active);if(!system||!this._table)return;
-  const rows=this._groups[system.id]??[],summary=systemSummary(system,rows,this.states),filtered=rows.filter(r=>{
+  const allRows=this._groups[system.id]??[],rows=this._equipmentFilter?equipmentRows(this._equipmentFilter,allRows):allRows,summary=systemSummary(system,rows,this.states),filtered=rows.filter(r=>{
    const action=interactionLabel(r.id);
    return (!this._filter||[r.id,r.name,r.device,r.text].some(v=>String(v).toLowerCase().includes(this._filter)))&&(this._mode==='all'||this._mode==='unavailable'&&r.missing||this._mode==='controls'&&action==='Native control'||this._mode==='engineering'&&action==='Engineering / native');
   });
+  this._clearScope.hidden=!this._equipmentFilter;
   const signature=JSON.stringify([summary,filtered.map(r=>[r.id,r.name,r.device,r.text,r.entity.last_updated])]);
   if(force||signature!==this._detailSignature){
    this._detailSignature=signature;this._detailSummary.replaceChildren(...summary.metrics.map(m=>this._metric(m.label,m.text)));
