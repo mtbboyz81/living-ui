@@ -68,3 +68,36 @@ export function previewStates(design,bindings,live,scene){
  set('script.vehicle_precondition_toggle',missing?'unavailable':'off');
  return states;
 }
+
+
+export const desktopWidths=Object.freeze([3,4,6,8,12]);
+export function desktopProfileErrors(profile){
+ if(!profile||typeof profile!=='object'||Array.isArray(profile)||Object.keys(profile).sort().join(',')!=='design,spans')return ['Invalid desktop profile'];
+ const errors=designErrors(profile.design);if(errors.length)return errors;
+ const cards=profile.design.cards,spans=profile.spans;
+ if(!spans||typeof spans!=='object'||Array.isArray(spans)||Object.keys(spans).length!==cards.length||cards.some(c=>!Object.hasOwn(spans,c.id)||!desktopWidths.includes(spans[c.id])))errors.push('Every desktop card needs a supported width');
+ for(const c of cards){
+  if(c.tap?.action&&c.tap.action!=='none'||c.hotspots?.some(h=>h.tap?.action&&h.tap.action!=='none'))errors.push('Desktop cards cannot define actions');
+  if(c.kind==='overlay'&&c.artwork!=='builtin:van')errors.push('Only built-in artwork supported');
+ }
+ return errors;
+}
+export function desktopCardCopy(card,id=card.id){
+ const copy=structuredClone(card);copy.id=id;delete copy.tap;
+ for(const h of copy.hotspots??[])delete h.tap;
+ delete copy.layout;return copy;
+}
+export function initialDesktopProfile(mobile,bindings={}){
+ const cards=mobile.cards.map(c=>desktopCardCopy(c));
+ const spans=Object.fromEntries(cards.map(c=>[c.id,c.kind==='seats'||c.kind==='overlay'?8:4]));
+ for(const [key,label,unit,precision] of [['soc','Battery reserve','%',0],['energy','Remaining energy','kWh',2],['net','Net battery power','W',0],['solar','Solar input','W',0],['alternator','Alternator input','W',0],['engine','Engine evidence','',0],['health','Battery telemetry','',0]]){
+  if(!bindings?.[key]||cards.length>=40||cards.some(c=>c.value?.entity===bindings[key]))continue;
+  let id='desktop-'+key;while(cards.some(c=>c.id===id))id+='-copy';
+  cards.push({id,label,kind:'surface',mode:'scalar',value:{entity:bindings[key]},unit,precision,showLabel:true});spans[id]=4;
+ }
+ return {design:{schemaVersion:1,theme:{},cards},spans};
+}
+export function resolveDesktopProfile(mobile,profile){
+ const errors=desktopProfileErrors(profile);if(errors.length)throw Error(errors.join('; '));
+ return {theme:mergeTheme(mobile.theme,profile.design.theme),cards:structuredClone(profile.design.cards),spans:{...profile.spans}};
+}
