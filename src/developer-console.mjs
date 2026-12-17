@@ -54,7 +54,7 @@ export class DeveloperConsole extends HTMLElement{
   if(!this.isConnected||!this._hass||this._loading||this._saving)return;
   if(this.dirty){if(explicit)this._message('Discard or apply your draft before refreshing.',true);return;}
   this._attempted=true;this._loading=true;const generation=++this._generation;
-  try{const response=await this._hass.callWS({type:'living_ui_publish/get_beta'});if(generation!==this._generation||!this.isConnected)return;this._adopt(response);}
+  try{const response=await this._hass.callWS({type:'living_ui_publish/get_beta'});if(generation!==this._generation||!this.isConnected||this.dirty)return;this._adopt(response);}
   catch(e){if(generation===this._generation)this._message('Design read failed: '+(e?.message??'Check Home Assistant'),true);}
   finally{if(generation===this._generation)this._loading=false;}
  }
