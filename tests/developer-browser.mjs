@@ -52,6 +52,11 @@ try{
  await page.waitForFunction(()=>window.consolePanel._preview?._children?.length>0);
  const count=await page.evaluate(()=>window.requests.length);
  await page.evaluate(async()=>{
+  const transport=window.consolePanel._previewTransport;
+  let blocked=false;try{await transport.callWS({type:'living_ui_publish/get_beta'});}catch{blocked=true;}
+  if(!blocked)throw Error('Preview permitted engineering endpoint');
+ });
+ await page.evaluate(async()=>{
    const panel=window.consolePanel._preview,card=panel._children.find(c=>c._c.kind==='climate');
    if(!card?.hasAttribute('data-read-only-preview'))throw Error('Preview guard absent');
    await card.requestClimateMode('off');card.adjustClimate(1);
