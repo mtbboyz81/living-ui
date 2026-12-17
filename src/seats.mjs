@@ -238,7 +238,7 @@ export function createSeatView(root,config,theme,node,sendIntent,sendPreconditio
     const next=Math.min(d.expires??Infinity,parked?.next??Infinity);
     if(Number.isFinite(next)&&host.isConnected)engineTimer=setTimeout(()=>refreshEngine(),Math.max(1,next-Date.now()+10));
     if(!engineSheet.open)return;
-    let metrics=parked?.metrics??d.metrics;
+    let metrics=parked?.metrics??d.metrics.filter(m=>m.key!=='voltage'||m.current);
     if(fuelHistoryId!==d.fuelEntity){fuelHistoryId=d.fuelEntity;fuelHistory=null;fuelHistoryAttempted=false;fuelHistoryPending=false;}
     const liveFuel=metrics.find(m=>m.key==='fuel'&&m.value!==null);
     if(liveFuel)fuelHistory={...liveFuel,current:false};
@@ -263,7 +263,8 @@ export function createSeatView(root,config,theme,node,sendIntent,sendPreconditio
     for(const metric of metrics){
       const tile=node('div','engine-tile popup-segment lu-material lu-segment');
       tile.dataset.metric=metric.key;tile.append(node('small','lu-label',metric.label),node('strong','lu-value',metric.value===null?'—':metric.value+' '+metric.unit));
-      if(!metric.current)tile.append(node('small','lu-label',metric.value===null?'Unavailable':'Last known'));
+      if(metric.ageLabel)tile.append(node('small','lu-label',metric.ageLabel));
+      else if(!metric.current)tile.append(node('small','lu-label',metric.value===null?'Unavailable':'Last known'));
       engineGrid.append(tile);
     }
     engineNote.hidden=d.connection==='OBD parked'&&metrics.length>0;
