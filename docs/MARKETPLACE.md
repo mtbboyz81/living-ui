@@ -138,3 +138,8 @@ Mobile engine sheet replaces the stopped label with elapsed observed parking tim
 ### v0.1.37 retained fuel after HA restart
 
 If the adapter's fuel entity is unknown while parked, the mobile engine sheet requests up to seven days of native Recorder history for that single entity once per opening (unless a valid value is already retained). Displays the most recent valid 0–100% sample as Last known; a missing history value remains explicitly unavailable. No new data store, polling, equipment wake-up or service call. Current valid fuel takes precedence. History access/retention may limit recovery.
+
+
+### v0.1.38 voltage expiry
+
+Mobile engine pop-up shows parked voltage only for six minutes after a confirmed post-engine-off voltage state change, with the explicit age of that change; valid OBD voltage is preferred and recent Orion input is fallback. A repeat report of an unchanged value cannot prove a fresh AT RV response (the installed coordinator retains voltage when a poll yields no voltage), so it does not reset the timer. Stale voltage is hidden, including retained voltage in non-parked engine modes. Fuel remains Last known when historical. No extra polling or wake-up. A healthy unchanged voltage may disappear until another confirmed change; current raw data remains accessible in diagnostics.

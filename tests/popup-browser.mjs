@@ -69,7 +69,8 @@ try{
   const root=card.shadowRoot,button=root.querySelector('.engine-control'),speed=button.querySelector('.engine-speed'),sheet=root.querySelector('.engine-sheet');
   const floorRect=root.querySelector('.overlay').getBoundingClientRect(),buttonRect=button.getBoundingClientRect();
   const off={centerY:(buttonRect.top+buttonRect.height/2-floorRect.top)/floorRect.height,mode:button.dataset.mode,hidden:speed.hidden,visible:!button.hidden,placement:button.dataset.placement,width:button.getBoundingClientRect().width,height:button.getBoundingClientRect().height};
-  button.click();const parked={open:sheet.open,metrics:[...sheet.querySelectorAll('[data-metric]')].map(e=>e.dataset.metric),text:sheet.innerText};sheet.close();
+  button.click();const parked={open:sheet.open,metrics:[...sheet.querySelectorAll('[data-metric]')].map(e=>e.dataset.metric),text:sheet.innerText};
+  const previousVoltage=states[prefix+'battery_voltage'];states[prefix+'battery_voltage']={...previousVoltage,last_changed:new Date(now-360001).toISOString(),last_reported:new Date(now).toISOString()};apply();const expiredVoltage=sheet.querySelector('[data-metric=voltage]')===null;states[prefix+'battery_voltage']=previousVoltage;sheet.close();
   states['binary_sensor.vehicle_engine_running']=entity('off');states[prefix+'adapter_state']={...states[prefix+'adapter_state'],state:'car_on'};apply();button.click();
   const running={mode:button.dataset.mode,hidden:speed.hidden,text:speed.textContent,width:button.getBoundingClientRect().width,metrics:[...sheet.querySelectorAll('[data-metric]')].map(e=>e.dataset.metric)};
   states[prefix+'vehicle_speed']=entity(0,'mph');apply();const idle=speed.textContent;
@@ -88,13 +89,13 @@ try{
   const retained=rs.querySelector('[data-metric=fuel]')?.innerText;
   restored.hass=restoredHass;await new Promise(r=>setTimeout(r,10));
   const calls=historyCalls.length;rs.close();restored.remove();
-  card.remove();conflict.remove();return {off,parked,running,idle,lost,disconnected,fallback,radius:css.borderRadius,retained,calls,historyRequest:historyCalls[0]};
+  card.remove();conflict.remove();return {off,parked,running,idle,lost,disconnected,fallback,radius:css.borderRadius,retained,calls,historyRequest:historyCalls[0],expiredVoltage};
  });
  assert.equal(engine.off.mode,'stopped');assert.equal(engine.off.hidden,true);assert.equal(engine.off.visible,true);assert.equal(engine.off.placement,'dashboard');assert.ok(engine.off.height>=44);assert.ok(engine.off.centerY>=.045&&engine.off.centerY<=.06,'engine button sits forward in dashboard');
  assert.equal(engine.parked.open,true);assert.deepEqual(engine.parked.metrics,['fuel','voltage']);assert.ok(engine.parked.text.includes('Last known'));assert.ok(!engine.parked.text.includes('OBD parked'));assert.ok(engine.parked.text.includes('Time parked'));assert.ok(!engine.parked.text.includes('Coolant'));
  assert.equal(engine.running.mode,'running');assert.equal(engine.running.hidden,false);assert.equal(engine.running.text,'65 mph');assert.equal(engine.running.width,engine.off.width);
  assert.ok(engine.running.metrics.includes('rpm'));assert.ok(engine.running.metrics.includes('coolant'));assert.equal(engine.idle,'0 mph');
- assert.equal(engine.lost.speed,'— mph');assert.deepEqual(engine.lost.metrics,['fuel','voltage']);assert.equal(engine.disconnected.mode,'unknown');assert.equal(engine.disconnected.hidden,true);
+ assert.equal(engine.lost.speed,'— mph');assert.deepEqual(engine.lost.metrics,['fuel']);assert.ok(engine.expiredVoltage);assert.ok(engine.parked.text.includes('Changed <1 min ago'));assert.equal(engine.disconnected.mode,'unknown');assert.equal(engine.disconnected.hidden,true);
  assert.equal(engine.fallback,'tray');assert.ok(engine.retained.includes('84 %'));assert.ok(engine.retained.includes('Last known'));assert.equal(engine.calls,1);assert.equal(engine.historyRequest.type,'history/history_during_period');assert.deepEqual(engine.historyRequest.entity_ids,['sensor.demo_adapter_fuel_level']);
  console.log('Engine floorplan placement, parked icon, live telemetry, stale/disconnected states and slot collision passed.');
 
