@@ -49,4 +49,36 @@ try{
  assert.equal(result.buttons[0].minHeight,'54px','both control families honor shared minimum size');
  assert.deepEqual(result.selected[0],result.selected[1],'selected warm control material must match');
  console.log('Computed popup appearance parity verified in Chromium at 390px.');
+ const engine=await page.evaluate(async()=>{
+  const {mergeTheme}=await import('/panel.js');
+  document.body.replaceChildren();
+  const card=document.createElement('living-ui-beta-card');card.setAttribute('data-cabin-floorplan','');
+  const config={design:{id:'seats',label:'Seats',kind:'seats',seats:{driver:{heat:'sensor.heat',vent:'sensor.vent',source:'request',step:1}}},theme:mergeTheme()};
+  card.setConfig(config);document.body.append(card);
+  const prefix='sensor.demo_adapter_',now=Date.now(),time=new Date(now-1000).toISOString();
+  const entity=(state,unit)=>({state:String(state),attributes:unit?{unit_of_measurement:unit}:{},last_changed:time,last_updated:time});
+  const states={'binary_sensor.vehicle_engine_running':entity('off'),[prefix+'adapter_state']:{...entity('car_off'),attributes:{options:['car_on','car_off','grace_period','out_of_range']}},[prefix+'vehicle_speed']:entity(65,'mph'),[prefix+'engine_speed']:entity(2100,'rpm'),[prefix+'fuel_level']:entity(85,'%'),[prefix+'battery_voltage']:entity(12.7,'V'),[prefix+'engine_coolant_temp']:entity(190,'°F')};
+  const apply=(connected=true)=>card.hass={states:{...states},connected,callService:()=>{throw Error('Engine control must never call a service');}};
+  apply();await new Promise(r=>requestAnimationFrame(r));
+  const root=card.shadowRoot,button=root.querySelector('.engine-control'),speed=button.querySelector('.engine-speed'),sheet=root.querySelector('.engine-sheet');
+  const off={mode:button.dataset.mode,hidden:speed.hidden,visible:!button.hidden,placement:button.dataset.placement,width:button.getBoundingClientRect().width,height:button.getBoundingClientRect().height};
+  button.click();const parked={open:sheet.open,metrics:[...sheet.querySelectorAll('[data-metric]')].map(e=>e.dataset.metric),text:sheet.innerText};sheet.close();
+  states['binary_sensor.vehicle_engine_running']=entity('on');states[prefix+'adapter_state']={...states[prefix+'adapter_state'],state:'car_on'};apply();button.click();
+  const running={mode:button.dataset.mode,hidden:speed.hidden,text:speed.textContent,width:button.getBoundingClientRect().width,metrics:[...sheet.querySelectorAll('[data-metric]')].map(e=>e.dataset.metric)};
+  states[prefix+'vehicle_speed']=entity(0,'mph');apply();const idle=speed.textContent;
+  states[prefix+'adapter_state']={...states[prefix+'adapter_state'],state:'out_of_range'};apply();const lost={speed:speed.textContent,metrics:[...sheet.querySelectorAll('[data-metric]')].map(e=>e.dataset.metric)};
+  apply(false);const disconnected={mode:button.dataset.mode,hidden:speed.hidden};sheet.close();
+  const css=getComputedStyle(button.querySelector('.engine-face'));
+  const conflict=document.createElement('living-ui-beta-card');conflict.setAttribute('data-cabin-floorplan','');conflict.setConfig({...config,theme:mergeTheme({preconditionSlot:'dashboard'})});document.body.append(conflict);conflict.states=states;await new Promise(r=>requestAnimationFrame(r));
+  const fallback=conflict.shadowRoot.querySelector('.engine-control').dataset.placement;
+  card.remove();conflict.remove();return {off,parked,running,idle,lost,disconnected,fallback,radius:css.borderRadius};
+ });
+ assert.equal(engine.off.mode,'stopped');assert.equal(engine.off.hidden,true);assert.equal(engine.off.visible,true);assert.equal(engine.off.placement,'dashboard');assert.ok(engine.off.height>=44);
+ assert.equal(engine.parked.open,true);assert.deepEqual(engine.parked.metrics,['fuel','voltage']);assert.ok(engine.parked.text.includes('Last known'));
+ assert.equal(engine.running.mode,'running');assert.equal(engine.running.hidden,false);assert.equal(engine.running.text,'65 mph');assert.equal(engine.running.width,engine.off.width);
+ assert.ok(engine.running.metrics.includes('rpm'));assert.ok(engine.running.metrics.includes('coolant'));assert.equal(engine.idle,'0 mph');
+ assert.equal(engine.lost.speed,'— mph');assert.deepEqual(engine.lost.metrics,['fuel','voltage']);assert.equal(engine.disconnected.mode,'unknown');assert.equal(engine.disconnected.hidden,true);
+ assert.equal(engine.fallback,'tray');
+ console.log('Engine floorplan placement, parked icon, live telemetry, stale/disconnected states and slot collision passed.');
+
 }finally{await browser?.close();await new Promise(r=>server.close(r));}
