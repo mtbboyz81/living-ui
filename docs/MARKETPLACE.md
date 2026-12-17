@@ -126,3 +126,5 @@ Replaces the equal-size entity-count tiles with responsive system cards and reus
 ### v0.1.35 climate ambient symmetry
 
 The mobile climate sheet uses matching Inside and Outside temperature tiles with no secondary weather-source caption, as requested by the owner. Existing temperature binding, weather.home provenance, unit conversion and unavailable handling are unchanged. The home-weather reading is not a vehicle-mounted measurement; this release changes presentation only.
+
+The mobile engine sheet also omits its routine OBD parked footer when readings are available. Last-known labels, missing-reading messages and connection warnings remain unchanged; the engineering console retains connection diagnostics.
