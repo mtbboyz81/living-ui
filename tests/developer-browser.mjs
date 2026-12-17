@@ -84,7 +84,7 @@ try{
  await page.getByRole('button',{name:'Move Desktop test battery later',exact:true}).click();
  await page.getByRole('combobox',{name:'Desktop appearance scope'}).selectOption('desktop');
  const desktopRadius=page.getByRole('spinbutton',{name:'Desktop Radius',exact:true});await desktopRadius.fill('25');await desktopRadius.dispatchEvent('change');
- await page.getByRole('textbox',{name:'Read-only entity ID'}).fill('sensor.house_battery_soc');
+ await page.getByLabel('Read-only entity ID',{exact:true}).fill('sensor.house_battery_soc');
  await page.getByRole('button',{name:'Add entity card',exact:true}).click();
  await page.getByRole('button',{name:'Save desktop layout',exact:true}).click();
  await page.waitForFunction(()=>window.consolePanel._desktopState.revision==='desktop-saved');
