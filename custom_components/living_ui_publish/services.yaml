@@ -48,3 +48,28 @@ patch_beta_appearance:
       selector:
         text:
           multiline: true
+
+read_desktop_profile:
+  name: Read desktop design
+  description: Read independent desktop composition and revision.
+save_desktop_profile:
+  name: Save desktop design
+  description: Save a validated desktop composition with revision conflict protection. Does not change mobile design or operate equipment.
+  fields:
+    expected_revision:
+      required: true
+      selector:
+        text:
+    profile_json:
+      required: true
+      selector:
+        text:
+          multiline: true
+rollback_desktop_profile:
+  name: Restore previous desktop design
+  description: Restore the preceding desktop revision, independent of mobile.
+  fields:
+    expected_revision:
+      required: true
+      selector:
+        text:
