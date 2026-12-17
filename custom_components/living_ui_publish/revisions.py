@@ -88,7 +88,18 @@ def patch_beta_appearance(state, expected, raw, schema):
     clear = edit.get("clear", [])
     if not Draft7Validator(theme_schema).is_valid(patch):
         raise ValueError("Invalid appearance properties")
-    if not isinstance(clear, list) or len(clear) > 64 or any(not isinstance(k, str) or k not in theme_schema["properties"] for k in clear):
+    spatial_schema = theme_schema["properties"].get("spatialControls", {})
+    patterns = spatial_schema.get("patternProperties", {})
+    def valid_clear(key):
+        if not isinstance(key, str):
+            return False
+        if key in theme_schema["properties"]:
+            return True
+        parts = key.split(".")
+        if len(parts) not in (2, 3) or parts[0] != "spatialControls":
+            return False
+        return any(re.fullmatch(pattern, parts[1]) and (len(parts) == 2 or parts[2] in spec["properties"]) for pattern, spec in patterns.items())
+    if not isinstance(clear, list) or len(clear) > 64 or any(not valid_clear(k) for k in clear):
         raise ValueError("Invalid appearance reset")
     if not patch and not clear:
         raise ValueError("Empty appearance edit")
@@ -103,9 +114,22 @@ def patch_beta_appearance(state, expected, raw, schema):
             raise ValueError("Unknown card ID")
     theme = target.setdefault("theme", {})
     for key in clear:
-        theme.pop(key, None)
+        parts = key.split(".")
+        if len(parts) == 1:
+            theme.pop(key, None)
+        else:
+            controls = theme.get("spatialControls", {})
+            if len(parts) == 2:
+                controls.pop(parts[1], None)
+            elif parts[1] in controls:
+                controls[parts[1]].pop(parts[2], None)
     for key, value in patch.items():
-        theme[key] = {**theme.get(key, {}), **value} if key == "palette" else value
+        if key == "spatialControls":
+            controls = theme.setdefault(key, {})
+            for control_id, fields in value.items():
+                controls[control_id] = {**controls.get(control_id, {}), **fields}
+        else:
+            theme[key] = {**theme.get(key, {}), **value} if key == "palette" else value
     # Validate the complete document, not just the edited fields.
     validated = parse_release(json.dumps(release, allow_nan=False), schema)
     if validated == state["current"]:
