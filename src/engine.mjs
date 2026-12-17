@@ -72,22 +72,24 @@ export function parkedEngineSummary(states,telemetry,now=Date.now(),connected=tr
  const duration=days?days+'d '+hours%24+'h':hours?hours+'h '+minutes%60+'m':minutes+' min';
  let next=since+(minutes+1)*60000;
  const metrics=telemetry.metrics.filter(m=>m.key==='fuel');
- const sample=(id,boundary)=>{
-  const s=states[id],time=stateTime(s),raw=s?.state;
+ const sample=(id)=>{
+  const s=states[id],time=Date.parse(s?.last_changed??''),raw=s?.state;
   const value=raw!=null&&String(raw).trim()!==''?Number(raw):NaN;
-  if(s?.attributes?.unit_of_measurement!=='V'||!Number.isFinite(value)||value<=0||!validTime(time,now)||time<boundary)return null;
-  // A changed voltage after parking establishes a parked sample. Report-only
-  // updates cannot extend its freshness without per-sample source provenance.
-  return {time,value,current:now-time<parkedVoltageMaxAge};
+  // Use the last confirmed state change, not cached coordinator reports.
+  // A post-engine-off sample may precede the adapter's car_off transition.
+  if(s?.attributes?.unit_of_measurement!=='V'||!Number.isFinite(value)||value<=0||!validTime(time,now)||time<engineStop||now-time>=parkedVoltageMaxAge)return null;
+  return {time,value};
  };
- const obd=sample(prefix+'battery_voltage',since);
+ const obd=sample(prefix+'battery_voltage');
  const orionIds=Object.keys(states).filter(id=>/^sensor[.]orion[0-9]+_input_voltage$/.test(id));
- const orion=orionIds.length===1?sample(orionIds[0],engineStop):null;
- const voltage=obd?.current?obd:orion?.current?orion:[obd,orion].filter(Boolean).sort((a,b)=>b.time-a.time)[0];
+ const orion=orionIds.length===1?sample(orionIds[0]):null;
+ const voltage=obd??orion;
  if(voltage){
-  metrics.push({key:'voltage',label:'Chassis battery',value:Number(voltage.value.toFixed(1)),unit:'V',current:voltage.current});
-  if(voltage.current)next=Math.min(next,voltage.time+parkedVoltageMaxAge);
- }else metrics.push({key:'voltage',label:'Chassis battery',value:null,unit:'',current:false});
+  const ageMinutes=Math.floor((now-voltage.time)/60000);
+  const ageLabel=ageMinutes===0?'Changed <1 min ago':'Changed '+ageMinutes+' min ago';
+  metrics.push({key:'voltage',label:'Chassis battery',value:Number(voltage.value.toFixed(1)),unit:'V',current:true,ageLabel});
+  next=Math.min(next,voltage.time+(ageMinutes+1)*60000,voltage.time+parkedVoltageMaxAge);
+ }
  // Coolant is intentionally absent: the installed adapter caches ECU PIDs
  // while parked; only a proven fresh parked ECU response can change that.
  return {since,duration,metrics,next};
