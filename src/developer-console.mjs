@@ -1,4 +1,4 @@
-import {mergeTheme,themeSchema,appearanceGroupDefaults,designErrors} from './model.mjs';
+import {VERSION,mergeTheme,themeSchema,appearanceGroupDefaults,designErrors} from './model.mjs';
 import {themeVars,sharedMaterialCSS} from './appearance.mjs';
 import {derivePowerBrief} from './published-interface.mjs';
 import {resolveInterfaceProfile,editAppearanceDraft,diagnosticRows,comfortSummary,previewStates} from './interface-profiles.mjs';
@@ -46,14 +46,14 @@ export class DeveloperConsole extends HTMLElement{
  _button(label,fn){const b=consoleNode('button','action lu-material',label);b.type='button';b.onclick=fn;return b;}
  get dirty(){return Object.keys(this._patch).length>0||this._clear.length>0;}
  get states(){return this._hass?.states??{};}
- set hass(hass){this._hass=hass;if(!this.isConnected)return;if(!this._response)this.load();else this._refreshData();}
+ set hass(hass){this._hass=hass;if(!this.isConnected)return;if(!this._response){if(!this._attempted)this.load();}else this._refreshData();}
  connectedCallback(){themeVars(this,mergeTheme());document.addEventListener('visibilitychange',this._visibility);this.load();}
  disconnectedCallback(){document.removeEventListener('visibilitychange',this._visibility);this._generation++;this._loading=false;this._preview=null;}
  _message(message,error=false){this._status.textContent=message;this._status.dataset.error=String(error);}
  async load(explicit=false){
   if(!this.isConnected||!this._hass||this._loading||this._saving)return;
   if(this.dirty){if(explicit)this._message('Discard or apply your draft before refreshing.',true);return;}
-  this._loading=true;const generation=++this._generation;
+  this._attempted=true;this._loading=true;const generation=++this._generation;
   try{const response=await this._hass.callWS({type:'living_ui_publish/get_beta'});if(generation!==this._generation||!this.isConnected)return;this._adopt(response);}
   catch(e){if(generation===this._generation)this._message('Design read failed: '+(e?.message??'Check Home Assistant'),true);}
   finally{if(generation===this._generation)this._loading=false;}
@@ -114,7 +114,7 @@ export class DeveloperConsole extends HTMLElement{
    if(key==='palette')continue;
    const row=n('div','field'),label=n('label',null,consoleTitle(key)),input=n(spec.enum?'select':'input');input.setAttribute('aria-label',consoleTitle(key));input.title=Object.hasOwn(target,key)?'Explicit value':'Inherited value';
    if(spec.enum){for(const value of spec.enum){const o=n('option',null,value);o.value=value;input.append(o);}}
-   else{input.type='number';input.min=spec.minimum;input.max=spec.maximum;input.step=spec.maximum<=3?.01:spec.maximum<=4?.1:1;}
+   else{input.type='number';input.min=spec.minimum;input.max=spec.maximum;input.step='any';}
    input.value=theme[key]??fallback[key];input.onchange=()=>{if(!input.checkValidity()||input.value===''){this._message('Invalid '+consoleTitle(key),true);return;}change(key,spec.enum?input.value:Number(input.value));};
    const clear=n('button','reset','↺');clear.type='button';clear.title='Restore inherited '+consoleTitle(key);clear.setAttribute('aria-label',clear.title);clear.onclick=()=>reset(key);row.append(label,input,clear);this._fields.append(row);
   }
@@ -139,7 +139,7 @@ export class DeveloperConsole extends HTMLElement{
  async _save(rollback){
   if(this._saving||!this._response||!this._hass||rollback===this.dirty)return;
   const expected=this._response.status.revision,design=rollback?null:this._draft();
-  if(rollback&&!globalThis.confirm('Restore the previous Mobile Dashboard design revision?'))return;
+  if(rollback&&!window.confirm('Restore the previous Mobile Dashboard design revision?'))return;
   this._saving=true;this._updateDraft();this._reload.disabled=true;const generation=this._generation;
   try{
    const service=rollback?'rollback_beta':'patch_beta_appearance',service_data={expected_revision:expected};
