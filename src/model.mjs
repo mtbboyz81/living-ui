@@ -66,8 +66,17 @@ export function designErrors(d){let e=validate(designSchema,d);if(e.length)retur
 // Sparse appearance-only edits preserve inherited defaults, and clear restores inheritance.
 export function patchAppearance(theme={},patch={},clear=[]){
   const errors=validate(themeSchema,patch);if(errors.length)throw Error(errors.join('; '));
-  const next=structuredClone(theme);for(const key of clear){if(!Object.hasOwn(themeSchema.properties,key))throw Error('Unknown appearance property: '+key);delete next[key];}
+  const next=structuredClone(theme);for(const key of clear){
+    if(typeof key!=='string')throw Error('Invalid appearance reset');
+    if(Object.hasOwn(themeSchema.properties,key)){delete next[key];continue;}
+    const [root,id,field,...rest]=key.split('.');
+    if(root!=='spatialControls'||!id||!new RegExp(spatialControlKey).test(id)||rest.length||(field!==undefined&&!Object.hasOwn(spatialControlSchema.properties,field)))throw Error('Unknown appearance property: '+key);
+    if(Object.hasOwn(next.spatialControls??{},id)){
+      if(field===undefined)delete next.spatialControls[id];else delete next.spatialControls[id][field];
+    }
+  }
   for(const [key,value] of Object.entries(patch))next[key]=key==='palette'?{...next.palette,...value}:key==='spatialControls'?mergeSpatialControls(next.spatialControls,value):value;
+  const mergedErrors=validate(themeSchema,next);if(mergedErrors.length)throw Error(mergedErrors.join('; '));
   return next;
 }
 // Optional group tokens fall back to the existing theme, not a second competing palette.
