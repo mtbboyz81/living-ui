@@ -337,6 +337,46 @@ export function engineTelemetry(states={},now=Date.now(),connected=true){
  return {visible,mode,speed,metrics,connection,expires};
 }
 
+// Presentation-only parked readiness. Do not treat republished ECU values as
+// new measurements, and never display a pre-stop charging voltage as parked.
+const parkedVoltageMaxAge=6*60000;
+const validTime=(t,now)=>Number.isFinite(t)&&t<=now;
+export function parkedEngineSummary(states,telemetry,now=Date.now(),connected=true){
+ if(!connected||telemetry.mode!=='stopped'||states[engineEntity]?.state!=='off')return null;
+ const adapters=Object.keys(states).filter(id=>/^sensor\..+_adapter_state$/.test(id)&&Array.isArray(states[id]?.attributes?.options)&&obdModes.every(v=>states[id].attributes.options.includes(v)));
+ if(adapters.length!==1||states[adapters[0]].state!=='car_off')return null;
+ const adapter=states[adapters[0]],prefix=adapters[0].slice(0,-'adapter_state'.length);
+ const engineStop=Date.parse(states[engineEntity].last_changed??''),adapterStop=Date.parse(adapter.last_changed??'');
+ if(!validTime(engineStop,now)||!validTime(adapterStop,now))return null;
+ // Conservative observed parked interval; delayed adapter standby or HA
+ // state restoration may shorten the displayed interval.
+ const since=Math.max(engineStop,adapterStop);
+ const minutes=Math.floor((now-since)/60000);
+ const hours=Math.floor(minutes/60),days=Math.floor(hours/24);
+ const duration=days?days+'d '+hours%24+'h':hours?hours+'h '+minutes%60+'m':minutes+' min';
+ let next=since+(minutes+1)*60000;
+ const metrics=telemetry.metrics.filter(m=>m.key==='fuel');
+ const sample=(id,boundary)=>{
+  const s=states[id],time=stateTime(s),raw=s?.state;
+  const value=raw!=null&&String(raw).trim()!==''?Number(raw):NaN;
+  if(s?.attributes?.unit_of_measurement!=='V'||!Number.isFinite(value)||value<=0||!validTime(time,now)||time<boundary)return null;
+  // A changed voltage after parking establishes a parked sample. Report-only
+  // updates cannot extend its freshness without per-sample source provenance.
+  return {time,value,current:now-time<parkedVoltageMaxAge};
+ };
+ const obd=sample(prefix+'battery_voltage',since);
+ const orionIds=Object.keys(states).filter(id=>/^sensor[.]orion[0-9]+_input_voltage$/.test(id));
+ const orion=orionIds.length===1?sample(orionIds[0],engineStop):null;
+ const voltage=obd?.current?obd:orion?.current?orion:[obd,orion].filter(Boolean).sort((a,b)=>b.time-a.time)[0];
+ if(voltage){
+  metrics.push({key:'voltage',label:'Chassis battery',value:Number(voltage.value.toFixed(1)),unit:'V',current:voltage.current});
+  if(voltage.current)next=Math.min(next,voltage.time+parkedVoltageMaxAge);
+ }else metrics.push({key:'voltage',label:'Chassis battery',value:null,unit:'',current:false});
+ // Coolant is intentionally absent: the installed adapter caches ECU PIDs
+ // while parked; only a proven fresh parked ECU response can change that.
+ return {since,duration,metrics,next};
+}
+
 // Shared appearance primitives; no device bindings or command logic.
 export const iconPaths={engine:'M3 10v6m0-3h3m0-3h3l3-3h6l2 3h2v7h-3v-2h-2l-2 3H9l-3-3v-5m6-6h5m-2.5 0v3',battery:'M3 7h16v10H3z M21 10v4',thermometer:'M10 14V5a2 2 0 0 1 4 0v9a5 5 0 1 1-4 0Z M12 9v8',light:'M8 17h8 M9 20h6 M8 14a6 6 0 1 1 8 0l-1 3H9Z',wifi:'M2 9q10-9 20 0 M6 13q6-5 12 0 M10 17q2-2 4 0 M12 20h.01',seat:'M8 3h8v4H8z M6 8h12v9H6z M4 17h16v4H4z',dot:'M12 12h.01',sun:'M12 2v2m0 16v2M2 12h2m16 0h2M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2 M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0',car:'M3 17v-5l2-6h14l2 6v5H3Zm0-5h18M5 17v3m14-3v3M7 14h1m8 0h1',plug:'M8 3v6m8-6v6M6 9h12v3a6 6 0 0 1-6 6v4m0-4a6 6 0 0 1-6-6V9',up:'M12 20V4m-6 6 6-6 6 6',down:'M12 4v16m-6-6 6 6 6-6',idle:'M5 12h14',cells:'M3 7h7v10H3zm11 0h7v10h-7zM5 5h3m8 0h3',check:'m5 12 4 4L19 6',alert:'M12 3 2 21h20L12 3Zm0 6v5m0 3v1',bolt:'m13 2-9 12h7l-1 8 10-13h-7l1-7',calendar:'M4 5h16v15H4zm0 5h16M8 3v4m8-4v4',flame:'M12 2c1 5-4 6-4 10 0 1 1 2 2 2-1-4 4-5 4-9 4 4 6 7 6 11a8 8 0 0 1-16 0c0-4 4-8 8-14Z',fan:'M12 12m-2 0a2 2 0 1 0 4 0 2 2 0 1 0-4 0M11 10C5 9 5 3 10 3c3 0 4 3 2 7m2 1c1-6 7-6 7-1 0 3-3 4-7 2m-1 2c6 1 6 7 1 7-3 0-4-3-2-7m-2-1c-1 6-7 6-7 1 0-3 3-4 7-2',snow:'M12 2v20M3.3 7l17.4 10M3.3 17 20.7 7M9 4l3 3 3-3M9 20l3-3 3 3M3 10l4-1-1-4M21 14l-4 1 1 4M3 14l4 1-1 4M21 10l-4-1 1-4',power:'M12 2v9M7 5a9 9 0 1 0 10 0',close:'M6 6l12 12M18 6 6 18',chevron:'M9 6l6 6-6 6',question:'M9 8a3 3 0 1 1 4 3c-1 1-1 1-1 3m0 4h.01'};
 export const svg=(name)=>{const el=document.createElementNS('http://www.w3.org/2000/svg','svg');el.setAttribute('class','lu-icon');el.setAttribute('viewBox','0 0 24 24');el.setAttribute('aria-hidden','true');const p=document.createElementNS(el.namespaceURI,'path');p.setAttribute('d',iconPaths[name]||'');p.setAttribute('fill','none');p.setAttribute('stroke','currentColor');p.setAttribute('stroke-width','1.65');p.setAttribute('class','lu-icon-path');p.setAttribute('stroke-linecap','round');p.setAttribute('stroke-linejoin','round');el.append(p);return el;};
@@ -582,6 +622,7 @@ export function createSeatView(root,config,theme,node,sendIntent,sendPreconditio
 .engine-speed{font-size:17px;font-weight:var(--lu-font-weight);font-variant-numeric:tabular-nums;white-space:nowrap}
 .engine-speed small{font-size:10px;font-weight:500}
 .engine-sheet .engine-summary{display:flex;align-items:center;justify-content:center;gap:8px;padding:12px;text-align:center}
+.engine-sheet .engine-summary .parked-duration{display:grid;gap:4px;text-align:center;justify-items:center}
 .engine-sheet .engine-summary svg{width:25px;height:25px}
 .engine-sheet .engine-summary[data-mode=running]{color:var(--lu-role-active)}
 .engine-sheet .engine-readings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--lu-segment-gap,8px);margin-top:var(--lu-popup-section-gap)}
@@ -650,20 +691,24 @@ export function createSeatView(root,config,theme,node,sendIntent,sendPreconditio
     const label=d.mode==='running'?'Engine running'+(d.speed===null?' · speed unavailable':' · '+d.speed+' mph'):d.mode==='stopped'?'Engine off':'Engine status unavailable';
     engineButton.setAttribute('aria-label',label);engineButton.title=label;
     // A one-shot expiration invalidates retained moving readings even if no HA event arrives.
-    if(d.expires!==null&&host.isConnected)engineTimer=setTimeout(()=>refreshEngine(),Math.max(1,d.expires-Date.now()+10));
+    const parked=engineSheet.open?parkedEngineSummary(states,d,Date.now(),connected):null;
+    const next=Math.min(d.expires??Infinity,parked?.next??Infinity);
+    if(Number.isFinite(next)&&host.isConnected)engineTimer=setTimeout(()=>refreshEngine(),Math.max(1,next-Date.now()+10));
     if(!engineSheet.open)return;
-    const signature=JSON.stringify([label,d.mode,d.connection,d.metrics]);
+    const metrics=parked?.metrics??d.metrics;
+    const signature=JSON.stringify([label,d.mode,d.connection,metrics,parked?.duration]);
     if(signature===engineSignature)return;engineSignature=signature;
-    engineStatus.dataset.mode=d.mode;engineStatus.lastChild.textContent=label;
+    engineStatus.dataset.mode=d.mode;
+    if(parked){const summary=node('div','parked-duration');summary.append(node('strong','lu-value',parked.duration),node('small','lu-label','Time parked'));engineStatus.lastChild.replaceWith(summary);}else engineStatus.lastChild.replaceWith(node('strong','lu-value',label));
     engineGrid.replaceChildren();
-    for(const metric of d.metrics){
+    for(const metric of metrics){
       const tile=node('div','engine-tile popup-segment lu-material lu-segment');
-      tile.dataset.metric=metric.key;tile.append(node('small','lu-label',metric.label),node('strong','lu-value',metric.value+' '+metric.unit));
-      if(!metric.current)tile.append(node('small','lu-label','Last known'));
+      tile.dataset.metric=metric.key;tile.append(node('small','lu-label',metric.label),node('strong','lu-value',metric.value===null?'—':metric.value+' '+metric.unit));
+      if(!metric.current)tile.append(node('small','lu-label',metric.value===null?'Unavailable':'Last known'));
       engineGrid.append(tile);
     }
-    engineNote.hidden=d.connection==='OBD parked'&&d.metrics.length>0;
-    engineNote.textContent=d.connection==='OBD parked'?(d.metrics.length?'':'No available readings'):d.connection+(d.metrics.length?'':' · No available readings');
+    engineNote.hidden=d.connection==='OBD parked'&&metrics.length>0;
+    engineNote.textContent=d.connection==='OBD parked'?(metrics.length?'':'No available readings'):d.connection+(metrics.length?'':' · No available readings');
   }
   if(host.hasAttribute('data-cabin-floorplan')){
     engineButton=node('button','engine-control');engineButton.type='button';engineButton.hidden=true;engineButton.setAttribute('aria-haspopup','dialog');
@@ -675,6 +720,7 @@ export function createSeatView(root,config,theme,node,sendIntent,sendPreconditio
     engineStatus=node('div','engine-summary lu-material lu-segment');engineStatus.append(svg('engine'),node('strong','lu-value','Engine status unavailable'));
     engineGrid=node('div','engine-readings lu-segment-grid');engineNote=node('p','engine-note lu-label');engineSheet.append(header,engineStatus,engineGrid,engineNote);
     engineButton.onclick=()=>{if(engineSheet.open)return;engineSignature='';engineSheet.showModal();refreshEngine();};
+    engineSheet.addEventListener('close',()=>refreshEngine());
     engineSheet.onclick=e=>{const r=engineSheet.getBoundingClientRect();if(e.target===engineSheet&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))closeEngine();};
   }
   const sheet = node('dialog','seat-sheet lu-dialog');

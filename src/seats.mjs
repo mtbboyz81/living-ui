@@ -1,5 +1,5 @@
 import { seatKeys, seatState, seatSelection, preconditionState, preconditionContract, resolveSpatialControl, resolveSpatialLayout } from './model.mjs';
-import { engineTelemetry } from './engine.mjs';
+import { engineTelemetry, parkedEngineSummary } from './engine.mjs';
 import { seatArt } from './seat-art.mjs';
 import { iconPaths, svg } from './appearance.mjs';
 
@@ -164,6 +164,7 @@ export function createSeatView(root,config,theme,node,sendIntent,sendPreconditio
 .engine-speed{font-size:17px;font-weight:var(--lu-font-weight);font-variant-numeric:tabular-nums;white-space:nowrap}
 .engine-speed small{font-size:10px;font-weight:500}
 .engine-sheet .engine-summary{display:flex;align-items:center;justify-content:center;gap:8px;padding:12px;text-align:center}
+.engine-sheet .engine-summary .parked-duration{display:grid;gap:4px;text-align:center;justify-items:center}
 .engine-sheet .engine-summary svg{width:25px;height:25px}
 .engine-sheet .engine-summary[data-mode=running]{color:var(--lu-role-active)}
 .engine-sheet .engine-readings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--lu-segment-gap,8px);margin-top:var(--lu-popup-section-gap)}
@@ -232,20 +233,24 @@ export function createSeatView(root,config,theme,node,sendIntent,sendPreconditio
     const label=d.mode==='running'?'Engine running'+(d.speed===null?' · speed unavailable':' · '+d.speed+' mph'):d.mode==='stopped'?'Engine off':'Engine status unavailable';
     engineButton.setAttribute('aria-label',label);engineButton.title=label;
     // A one-shot expiration invalidates retained moving readings even if no HA event arrives.
-    if(d.expires!==null&&host.isConnected)engineTimer=setTimeout(()=>refreshEngine(),Math.max(1,d.expires-Date.now()+10));
+    const parked=engineSheet.open?parkedEngineSummary(states,d,Date.now(),connected):null;
+    const next=Math.min(d.expires??Infinity,parked?.next??Infinity);
+    if(Number.isFinite(next)&&host.isConnected)engineTimer=setTimeout(()=>refreshEngine(),Math.max(1,next-Date.now()+10));
     if(!engineSheet.open)return;
-    const signature=JSON.stringify([label,d.mode,d.connection,d.metrics]);
+    const metrics=parked?.metrics??d.metrics;
+    const signature=JSON.stringify([label,d.mode,d.connection,metrics,parked?.duration]);
     if(signature===engineSignature)return;engineSignature=signature;
-    engineStatus.dataset.mode=d.mode;engineStatus.lastChild.textContent=label;
+    engineStatus.dataset.mode=d.mode;
+    if(parked){const summary=node('div','parked-duration');summary.append(node('strong','lu-value',parked.duration),node('small','lu-label','Time parked'));engineStatus.lastChild.replaceWith(summary);}else engineStatus.lastChild.replaceWith(node('strong','lu-value',label));
     engineGrid.replaceChildren();
-    for(const metric of d.metrics){
+    for(const metric of metrics){
       const tile=node('div','engine-tile popup-segment lu-material lu-segment');
-      tile.dataset.metric=metric.key;tile.append(node('small','lu-label',metric.label),node('strong','lu-value',metric.value+' '+metric.unit));
-      if(!metric.current)tile.append(node('small','lu-label','Last known'));
+      tile.dataset.metric=metric.key;tile.append(node('small','lu-label',metric.label),node('strong','lu-value',metric.value===null?'—':metric.value+' '+metric.unit));
+      if(!metric.current)tile.append(node('small','lu-label',metric.value===null?'Unavailable':'Last known'));
       engineGrid.append(tile);
     }
-    engineNote.hidden=d.connection==='OBD parked'&&d.metrics.length>0;
-    engineNote.textContent=d.connection==='OBD parked'?(d.metrics.length?'':'No available readings'):d.connection+(d.metrics.length?'':' · No available readings');
+    engineNote.hidden=d.connection==='OBD parked'&&metrics.length>0;
+    engineNote.textContent=d.connection==='OBD parked'?(metrics.length?'':'No available readings'):d.connection+(metrics.length?'':' · No available readings');
   }
   if(host.hasAttribute('data-cabin-floorplan')){
     engineButton=node('button','engine-control');engineButton.type='button';engineButton.hidden=true;engineButton.setAttribute('aria-haspopup','dialog');
@@ -257,6 +262,7 @@ export function createSeatView(root,config,theme,node,sendIntent,sendPreconditio
     engineStatus=node('div','engine-summary lu-material lu-segment');engineStatus.append(svg('engine'),node('strong','lu-value','Engine status unavailable'));
     engineGrid=node('div','engine-readings lu-segment-grid');engineNote=node('p','engine-note lu-label');engineSheet.append(header,engineStatus,engineGrid,engineNote);
     engineButton.onclick=()=>{if(engineSheet.open)return;engineSignature='';engineSheet.showModal();refreshEngine();};
+    engineSheet.addEventListener('close',()=>refreshEngine());
     engineSheet.onclick=e=>{const r=engineSheet.getBoundingClientRect();if(e.target===engineSheet&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))closeEngine();};
   }
   const sheet = node('dialog','seat-sheet lu-dialog');
