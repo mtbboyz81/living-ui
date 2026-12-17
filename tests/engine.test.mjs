@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {engineTelemetry,engineSampleMaxAge} from '../src/engine.mjs';
+import {engineTelemetry,engineSampleMaxAge,parkedEngineSummary} from '../src/engine.mjs';
 const now=Date.parse('2026-12-17T17:00:00Z');
 const ts=t=>new Date(t).toISOString();
 const entity=(state,unit,time=now-1000)=>({state:String(state),attributes:unit?{unit_of_measurement:unit}:{},last_updated:ts(time),last_changed:ts(time)});
@@ -76,4 +76,23 @@ test('qualified zero RPM is stopped, expiry returns to fallback or unknown',()=>
  assert.equal(engineTelemetry(states,now+engineSampleMaxAge).mode,'running');
  states['binary_sensor.vehicle_engine_running']=entity('off');
  assert.equal(engineTelemetry(states,now+engineSampleMaxAge).mode,'unknown');
+});
+
+test('parked readiness uses observed stop, current post-stop OBD voltage, fallback Orion, and no cached coolant',()=>{
+ const states=fixture('car_off','off');
+ const stop=now-16*60000;
+ states['binary_sensor.vehicle_engine_running']=entity('off',undefined,stop-30000);
+ states[prefix+'adapter_state']={...states[prefix+'adapter_state'],last_changed:ts(stop),last_updated:ts(stop),last_reported:ts(now)};
+ states[prefix+'battery_voltage']=entity(12.6,'V',now-30000);
+ states[prefix+'engine_coolant_temp']={...entity(168.8,'°F',stop-60000),last_reported:ts(now)};
+ states['sensor.orion1_input_voltage']=entity(12.73,'V',now-20000);
+ const get=(t=now,connected=true)=>parkedEngineSummary(states,engineTelemetry(states,t,connected),t,connected);
+ let p=get();assert.equal(p.duration,'16 min');assert.deepEqual(p.metrics.map(m=>m.key),['fuel','voltage']);assert.equal(p.metrics[1].value,12.6);assert.equal(p.metrics[1].current,true);
+ states[prefix+'battery_voltage']=entity(14.2,'V',stop-60000);
+ p=get();assert.equal(p.metrics[1].value,12.7);
+ delete states['sensor.orion1_input_voltage'];assert.equal(get().metrics[1].value,null);
+ states[prefix+'battery_voltage']={...entity(12.6,'V',stop+60000),last_reported:ts(now)};
+ assert.equal(get().metrics[1].current,false);
+ assert.equal(get(now,false),null);
+ states[prefix+'adapter_state'].state='grace_period';assert.equal(get(),null);
 });
