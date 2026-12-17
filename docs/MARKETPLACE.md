@@ -91,3 +91,6 @@ Adds a second admin-only sidebar panel, **Developer Console**, using the same in
 
 ## Editable desktop (0.1.27)
 Desktop layout adds independent saved cards, responsive widths, card order, read-only entity additions, mobile-card copies, card definitions, and desktop/card theme overrides. Live preview before explicit Save; previous desktop revision restore; mobile design and equipment commands are unaffected. Uses existing administrator authentication and native local HA storage. First restore can return to the inherited starter layout. Editor and diagnostics chrome remain fixed functional workspaces. No vehicle flash or new service infrastructure.
+
+## Mobile user access (0.1.28)
+Mobile Dashboard is now available to regular authenticated HA accounts. Developer Console and design/default management stay admin-only. In Mobile Dashboard administration (⋯), select **Set Mobile Dashboard as vehicle default** to set the HA system default and existing regular users' personal defaults. New users inherit it. Other preferences and admin personal choices are retained. Regular users retain their own start-page control. No automatic default changes on installation; no forced redirect. Test real non-admin mobile login and start page after installation. Existing native permissions continue to govern equipment controls.

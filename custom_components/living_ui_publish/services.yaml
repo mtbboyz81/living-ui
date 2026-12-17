@@ -73,3 +73,7 @@ rollback_desktop_profile:
       required: true
       selector:
         text:
+
+set_mobile_default:
+  name: Set Mobile Dashboard as vehicle default
+  description: Administrator-only explicit action. Sets the native system default and the personal start page of existing active non-admin human accounts. Preserves other preferences and administrator personal defaults. New users inherit the system default.

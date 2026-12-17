@@ -200,3 +200,41 @@ def desktop_transition(state, expected, profile=None, rollback=False):
         return state
     return {"revision":uuid.uuid4().hex,"current":copy.deepcopy(target),
         "previous":copy.deepcopy(state["current"]),"can_restore":True}
+
+
+def mobile_payload(state, brief):
+    current = state["current"]
+    release = None if current is None else {
+        "renderer_version": current["renderer_version"], "design": current["design"]}
+    return {"status":{"revision":state["revision"],"renderer_version":RENDERER},
+            "release":release,"power_brief":brief}
+
+async def apply_mobile_defaults(system, users, user_store, panel):
+    """Explicit admin action using native frontend stores, not file edits.
+
+    System default covers new accounts; existing active human non-admin accounts
+    get an explicit preference. Never change administrator personal settings.
+    """
+    def core(store):
+        value = store.data.get("core")
+        if value is None:
+            return {}
+        if not isinstance(value, dict):
+            raise ValueError("Unexpected native frontend preferences")
+        return value
+
+    targets = []
+    system_core = core(system)
+    for user in users:
+        if user.is_active and not user.system_generated and not user.is_admin:
+            store = await user_store(user.id)
+            targets.append((store, core(store)))
+    if system_core.get("default_panel") != panel:
+        await system.async_set_item("core", {**system_core, "default_panel":panel})
+    for store, value in targets:
+        if value.get("default_panel") != panel:
+            await store.async_set_item("core", {**value, "default_panel":panel})
+    confirmed = sum(core(store).get("default_panel") == panel for store, _ in targets)
+    if core(system).get("default_panel") != panel or confirmed != len(targets):
+        raise ValueError("Native default readback mismatch")
+    return {"system_default":panel,"regular_users_confirmed":confirmed}

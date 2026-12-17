@@ -72,6 +72,7 @@ export class PublishedLivingUI extends HTMLElement {
       .admin-trigger:hover,.admin-trigger:focus-visible{opacity:1;background:#ffffff0d}
 
       
+      .admin-sheet .action[hidden],.admin-sheet p[hidden]{display:none}
       .admin-sheet .action{display:block;width:100%;text-align:left;padding:10px var(--lu-padding);margin-top:var(--lu-popup-header-gap)}
       .start-page-note{color:var(--lu-muted);margin:6px 2px 10px;line-height:1.4}
       .start-page-note:empty{display:none}
@@ -129,10 +130,16 @@ export class PublishedLivingUI extends HTMLElement {
     this._startPageButton=node('button','action lu-button lu-material','Make Mobile Dashboard my start page');this._startPageButton.type='button';this._startPageButton.disabled=true;
     this._startPageNote=node('p','start-page-note lu-status','');this._startPageNote.setAttribute('role','status');
     this._startPageButton.onclick=()=>this._saveStartPage();
+    this._vehicleDefault=node('button','action lu-button lu-material','Set Mobile Dashboard as vehicle default');
+    this._vehicleDefault.type='button';this._vehicleDefault.hidden=true;
+    this._vehicleDefault.onclick=()=>this._setVehicleDefault();
+    this._vehicleDefaultNote=node('p','start-page-note lu-status','');this._vehicleDefaultNote.setAttribute('role','status');this._vehicleDefaultNote.hidden=true;
+    this._settingsTrigger=trigger;this._settingsHeading=heading;this._settingsClose=close;this._settingsRefresh=refresh;
+    this._syncSettingsRole();
     trigger.onclick=()=>{if(!sheet.open){sheet.showModal();this._loadStartPage();}};
     close.onclick=()=>sheet.close();
     sheet.onclick=e=>{const r=sheet.getBoundingClientRect();if(e.target===sheet&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))sheet.close();};
-    sheet.append(heading,this._status,refresh,this._startPageButton,this._startPageNote,menu);
+    sheet.append(heading,this._status,refresh,this._startPageButton,this._startPageNote,this._vehicleDefault,this._vehicleDefaultNote,menu);
     const power=node('dialog','admin-sheet power-sheet lu-dialog');this._power=power;power.setAttribute('data-content-focus','');power.setAttribute('data-popup-profile','');power.setAttribute('aria-label','Power brief');
     const powerHeader=node('header','lu-title','Power brief');
     const powerClose=node('button','lu-close');powerClose.append(svg('close'));powerClose.type='button';powerClose.setAttribute('aria-label','Close power brief');powerClose.onclick=()=>power.close();powerHeader.append(powerClose);
@@ -144,10 +151,29 @@ export class PublishedLivingUI extends HTMLElement {
   }
   setConfig(c){if(c.channel!==undefined&&c.channel!=='beta')throw Error('Only beta publication supported');}
   set hass(hass){
-    this._hass=hass;
+    this._hass=hass;this._syncSettingsRole();
     for(const child of this._children)child.hass=hass;
     if(this._power.open)this._renderPowerBrief();
     if(this.isConnected)this._start();
+  }
+  _syncSettingsRole(){
+    const admin=this._hass?.user?.is_admin===true&&!this.hasAttribute('data-developer-preview');
+    const label=admin?'Administration':'Settings';
+    this._settingsTrigger.title=label;this._settingsTrigger.setAttribute('aria-label','Mobile Dashboard '+label.toLowerCase());
+    this._settingsHeading.firstChild.textContent=label;this._admin.setAttribute('aria-label','Mobile Dashboard '+label.toLowerCase());
+    this._settingsClose.setAttribute('aria-label','Close '+label.toLowerCase());
+    this._settingsRefresh.hidden=!admin;this._vehicleDefault.hidden=!admin;this._vehicleDefaultNote.hidden=!admin;
+  }
+  async _setVehicleDefault(){
+    if(this._hass?.user?.is_admin!==true||this.hasAttribute('data-developer-preview')||this._vehicleDefault.disabled)return;
+    if(!window.confirm('Set Mobile Dashboard as the system default and replace the personal dashboard selection of all existing active regular users? Administrator personal selections are unchanged.'))return;
+    this._vehicleDefault.disabled=true;
+    try{
+      const result=await this._hass.callWS({type:'call_service',domain:'living_ui_publish',service:'set_mobile_default',service_data:{},return_response:true});
+      if(result?.response?.system_default!==START_PANEL||!Number.isInteger(result.response.regular_users_confirmed))throw Error('Default not confirmed');
+      this._vehicleDefaultNote.textContent='Vehicle default saved · '+result.response.regular_users_confirmed+' regular user account(s) confirmed. New users inherit this default.';
+    }catch(e){this._vehicleDefaultNote.textContent='Default not confirmed: '+(e?.message??'Refresh and retry');}
+    finally{this._vehicleDefault.disabled=false;}
   }
   connectedCallback(){if(!this._installed)themeVars(this,mergeTheme());this._start();}
   _start(){
@@ -273,7 +299,7 @@ export class PublishedLivingUI extends HTMLElement {
     if(!this._hass||this._refreshing)return;
     const generation=++this._generation;this._refreshing=true;
     try{
-      const response=await this._hass.callWS({type:'living_ui_publish/get_beta'});
+      const response=await this._hass.callWS({type:'living_ui_publish/get_mobile'});
       if(generation!==this._generation||!this.isConnected)return;
       if(automatic&&this._busy())return;
       if(!response.release){
