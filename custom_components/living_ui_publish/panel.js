@@ -356,22 +356,24 @@ export function parkedEngineSummary(states,telemetry,now=Date.now(),connected=tr
  const duration=days?days+'d '+hours%24+'h':hours?hours+'h '+minutes%60+'m':minutes+' min';
  let next=since+(minutes+1)*60000;
  const metrics=telemetry.metrics.filter(m=>m.key==='fuel');
- const sample=(id,boundary)=>{
-  const s=states[id],time=stateTime(s),raw=s?.state;
+ const sample=(id)=>{
+  const s=states[id],time=Date.parse(s?.last_changed??''),raw=s?.state;
   const value=raw!=null&&String(raw).trim()!==''?Number(raw):NaN;
-  if(s?.attributes?.unit_of_measurement!=='V'||!Number.isFinite(value)||value<=0||!validTime(time,now)||time<boundary)return null;
-  // A changed voltage after parking establishes a parked sample. Report-only
-  // updates cannot extend its freshness without per-sample source provenance.
-  return {time,value,current:now-time<parkedVoltageMaxAge};
+  // Use the last confirmed state change, not cached coordinator reports.
+  // A post-engine-off sample may precede the adapter's car_off transition.
+  if(s?.attributes?.unit_of_measurement!=='V'||!Number.isFinite(value)||value<=0||!validTime(time,now)||time<engineStop||now-time>=parkedVoltageMaxAge)return null;
+  return {time,value};
  };
- const obd=sample(prefix+'battery_voltage',since);
+ const obd=sample(prefix+'battery_voltage');
  const orionIds=Object.keys(states).filter(id=>/^sensor[.]orion[0-9]+_input_voltage$/.test(id));
- const orion=orionIds.length===1?sample(orionIds[0],engineStop):null;
- const voltage=obd?.current?obd:orion?.current?orion:[obd,orion].filter(Boolean).sort((a,b)=>b.time-a.time)[0];
+ const orion=orionIds.length===1?sample(orionIds[0]):null;
+ const voltage=obd??orion;
  if(voltage){
-  metrics.push({key:'voltage',label:'Chassis battery',value:Number(voltage.value.toFixed(1)),unit:'V',current:voltage.current});
-  if(voltage.current)next=Math.min(next,voltage.time+parkedVoltageMaxAge);
- }else metrics.push({key:'voltage',label:'Chassis battery',value:null,unit:'',current:false});
+  const ageMinutes=Math.floor((now-voltage.time)/60000);
+  const ageLabel=ageMinutes===0?'Changed <1 min ago':'Changed '+ageMinutes+' min ago';
+  metrics.push({key:'voltage',label:'Chassis battery',value:Number(voltage.value.toFixed(1)),unit:'V',current:true,ageLabel});
+  next=Math.min(next,voltage.time+(ageMinutes+1)*60000,voltage.time+parkedVoltageMaxAge);
+ }
  // Coolant is intentionally absent: the installed adapter caches ECU PIDs
  // while parked; only a proven fresh parked ECU response can change that.
  return {since,duration,metrics,next};
@@ -711,7 +713,7 @@ export function createSeatView(root,config,theme,node,sendIntent,sendPreconditio
     const next=Math.min(d.expires??Infinity,parked?.next??Infinity);
     if(Number.isFinite(next)&&host.isConnected)engineTimer=setTimeout(()=>refreshEngine(),Math.max(1,next-Date.now()+10));
     if(!engineSheet.open)return;
-    let metrics=parked?.metrics??d.metrics;
+    let metrics=parked?.metrics??d.metrics.filter(m=>m.key!=='voltage'||m.current);
     if(fuelHistoryId!==d.fuelEntity){fuelHistoryId=d.fuelEntity;fuelHistory=null;fuelHistoryAttempted=false;fuelHistoryPending=false;}
     const liveFuel=metrics.find(m=>m.key==='fuel'&&m.value!==null);
     if(liveFuel)fuelHistory={...liveFuel,current:false};
@@ -736,7 +738,8 @@ export function createSeatView(root,config,theme,node,sendIntent,sendPreconditio
     for(const metric of metrics){
       const tile=node('div','engine-tile popup-segment lu-material lu-segment');
       tile.dataset.metric=metric.key;tile.append(node('small','lu-label',metric.label),node('strong','lu-value',metric.value===null?'—':metric.value+' '+metric.unit));
-      if(!metric.current)tile.append(node('small','lu-label',metric.value===null?'Unavailable':'Last known'));
+      if(metric.ageLabel)tile.append(node('small','lu-label',metric.ageLabel));
+      else if(!metric.current)tile.append(node('small','lu-label',metric.value===null?'Unavailable':'Last known'));
       engineGrid.append(tile);
     }
     engineNote.hidden=d.connection==='OBD parked'&&metrics.length>0;
