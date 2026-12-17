@@ -52,3 +52,43 @@ export function engineTelemetry(states={},now=Date.now(),connected=true){
  let connection= !connected?'Home Assistant disconnected':adapters.length>1?'Multiple OBD adapters':!adapter?'OBD telemetry unavailable':adapter.state==='car_on'?'OBD adapter active':adapter.state==='car_off'?'OBD parked':adapter.state==='grace_period'?'OBD entering standby':adapter.state==='out_of_range'?'OBD out of range':'OBD telemetry unavailable';
  return {visible,mode,speed,metrics,connection,expires};
 }
+
+// Presentation-only parked readiness. Do not treat republished ECU values as
+// new measurements, and never display a pre-stop charging voltage as parked.
+const parkedVoltageMaxAge=6*60000;
+const validTime=(t,now)=>Number.isFinite(t)&&t<=now;
+export function parkedEngineSummary(states,telemetry,now=Date.now(),connected=true){
+ if(!connected||telemetry.mode!=='stopped'||states[engineEntity]?.state!=='off')return null;
+ const adapters=Object.keys(states).filter(id=>/^sensor\\..+_adapter_state$/.test(id)&&Array.isArray(states[id]?.attributes?.options)&&obdModes.every(v=>states[id].attributes.options.includes(v)));
+ if(adapters.length!==1||states[adapters[0]].state!=='car_off')return null;
+ const adapter=states[adapters[0]],prefix=adapters[0].slice(0,-'adapter_state'.length);
+ const engineStop=Date.parse(states[engineEntity].last_changed??''),adapterStop=Date.parse(adapter.last_changed??'');
+ if(!validTime(engineStop,now)||!validTime(adapterStop,now))return null;
+ // Conservative observed parked interval; delayed adapter standby or HA
+ // state restoration may shorten the displayed interval.
+ const since=Math.max(engineStop,adapterStop);
+ const minutes=Math.floor((now-since)/60000);
+ const hours=Math.floor(minutes/60),days=Math.floor(hours/24);
+ const duration=days?days+'d '+hours%24+'h':hours?hours+'h '+minutes%60+'m':minutes+' min';
+ let next=since+(minutes+1)*60000;
+ const metrics=telemetry.metrics.filter(m=>m.key==='fuel');
+ const sample=(id,boundary)=>{
+  const s=states[id],time=stateTime(s),raw=s?.state;
+  const value=raw!=null&&String(raw).trim()!==''?Number(raw):NaN;
+  if(s?.attributes?.unit_of_measurement!=='V'||!Number.isFinite(value)||value<=0||!validTime(time,now)||time<boundary)return null;
+  // A changed voltage after parking establishes a parked sample. Report-only
+  // updates cannot extend its freshness without per-sample source provenance.
+  return {time,value,current:now-time<parkedVoltageMaxAge};
+ };
+ const obd=sample(prefix+'battery_voltage',since);
+ const orionIds=Object.keys(states).filter(id=>/^sensor\\.orion\\d+_input_voltage$/.test(id));
+ const orion=orionIds.length===1?sample(orionIds[0],engineStop):null;
+ const voltage=obd?.current?obd:orion?.current?orion:[obd,orion].filter(Boolean).sort((a,b)=>b.time-a.time)[0];
+ if(voltage){
+  metrics.push({key:'voltage',label:'Chassis battery',value:Number(voltage.value.toFixed(1)),unit:'V',current:voltage.current});
+  if(voltage.current)next=Math.min(next,voltage.time+parkedVoltageMaxAge);
+ }else metrics.push({key:'voltage',label:'Chassis battery',value:null,unit:'',current:false});
+ // Coolant is intentionally absent: the installed adapter caches ECU PIDs
+ // while parked; only a proven fresh parked ECU response can change that.
+ return {since,duration,metrics,next};
+}
