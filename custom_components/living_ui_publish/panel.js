@@ -334,7 +334,7 @@ export function engineTelemetry(states={},now=Date.now(),connected=true){
   metrics.push({key,label,value:Number(value.toFixed(precision)),unit:output??unit,current});
  }
  let connection= !connected?'Home Assistant disconnected':adapters.length>1?'Multiple OBD adapters':!adapter?'OBD telemetry unavailable':adapter.state==='car_on'?'OBD adapter active':adapter.state==='car_off'?'OBD parked':adapter.state==='grace_period'?'OBD entering standby':adapter.state==='out_of_range'?'OBD out of range':'OBD telemetry unavailable';
- return {visible,mode,speed,metrics,connection,expires};
+ return {visible,mode,speed,metrics,connection,expires,fuelEntity:prefix?prefix+'fuel_level':null};
 }
 
 // Presentation-only parked readiness. Do not treat republished ECU values as
@@ -375,6 +375,21 @@ export function parkedEngineSummary(states,telemetry,now=Date.now(),connected=tr
  // Coolant is intentionally absent: the installed adapter caches ECU PIDs
  // while parked; only a proven fresh parked ECU response can change that.
  return {since,duration,metrics,next};
+}
+
+// Read a valid historical fuel sample from native HA Recorder; never use a
+// statistic average, invalid state, or another entity as the retained value.
+export function retainedFuelMetric(history,id,now=Date.now()){
+ const rows=Array.isArray(history?.[id])?history[id]:[];
+ let latest=null;
+ for(const row of rows){
+  const raw=row.s??row.state,time=row.lu??row.last_updated??row.last_changed;
+  const value=raw==null||String(raw).trim()===''?NaN:Number(raw);
+  const at=typeof time==='number'?time*1000:Date.parse(time??'');
+  if(!Number.isFinite(value)||value<0||value>100||!validTime(at,now))continue;
+  if(!latest||at>=latest.at)latest={value,at};
+ }
+ return latest?{key:'fuel',label:'Fuel level',value:Math.round(latest.value),unit:'%',current:false}:null;
 }
 
 // Shared appearance primitives; no device bindings or command logic.
@@ -593,7 +608,7 @@ export function createSpatialControlRegistry(floor,tray,theme){
     layout,dispose(){observer?.disconnect();entries.clear();}
   };
 }
-export function createSeatView(root,config,theme,node,sendIntent,sendPrecondition) {
+export function createSeatView(root,config,theme,node,sendIntent,sendPrecondition,readFuelHistory) {
   const style = node('style');
   style.textContent = seatStyles + seatPanelStyles + `
 .spatial-control{width:var(--lu-spatial-width,48px);height:var(--lu-spatial-height,44px);border:0;background:transparent;padding:0;display:grid;place-items:center;touch-action:manipulation;color:color-mix(in srgb,var(--lu-text) var(--lu-spatial-idle-contrast,0%),var(--lu-muted))}
@@ -677,6 +692,7 @@ export function createSeatView(root,config,theme,node,sendIntent,sendPreconditio
   }
   // Only the published cabin floor plan exposes vehicle telemetry. No service transport.
   let engineButton,engineSpeed,engineSheet,engineStatus,engineGrid,engineNote,engineLatest={},engineConnected=true,engineTimer,engineSignature='',engineSeen=false;
+  let fuelHistoryId=null,fuelHistory=null,fuelHistoryAttempted=false,fuelHistoryPending=false;
   const closeEngine=()=>{if(engineSheet?.open)engineSheet.close();};
   function refreshEngine(states=engineLatest,connected=engineConnected){
     engineLatest=states;engineConnected=connected;clearTimeout(engineTimer);
@@ -695,7 +711,23 @@ export function createSeatView(root,config,theme,node,sendIntent,sendPreconditio
     const next=Math.min(d.expires??Infinity,parked?.next??Infinity);
     if(Number.isFinite(next)&&host.isConnected)engineTimer=setTimeout(()=>refreshEngine(),Math.max(1,next-Date.now()+10));
     if(!engineSheet.open)return;
-    const metrics=parked?.metrics??d.metrics;
+    let metrics=parked?.metrics??d.metrics;
+    if(fuelHistoryId!==d.fuelEntity){fuelHistoryId=d.fuelEntity;fuelHistory=null;fuelHistoryAttempted=false;fuelHistoryPending=false;}
+    const liveFuel=metrics.find(m=>m.key==='fuel'&&m.value!==null);
+    if(liveFuel)fuelHistory={...liveFuel,current:false};
+    if(!liveFuel&&d.mode==='stopped'&&d.fuelEntity){
+      if(!fuelHistory&&connected&&readFuelHistory&&!fuelHistoryAttempted&&!fuelHistoryPending){
+        const id=d.fuelEntity;fuelHistoryAttempted=true;fuelHistoryPending=true;
+        Promise.resolve().then(()=>readFuelHistory(id)).then(history=>{
+          if(disposed||id!==fuelHistoryId)return;
+          if(!fuelHistory)fuelHistory=retainedFuelMetric(history,id);
+        }).catch(()=>{}).finally(()=>{
+          if(disposed||id!==fuelHistoryId)return;
+          fuelHistoryPending=false;if(engineSheet.open&&host.isConnected)refreshEngine();
+        });
+      }
+      metrics=[fuelHistory??{key:'fuel',label:'Fuel level',value:null,unit:'%',current:false},...metrics.filter(m=>m.key!=='fuel')];
+    }
     const signature=JSON.stringify([label,d.mode,d.connection,metrics,parked?.duration]);
     if(signature===engineSignature)return;engineSignature=signature;
     engineStatus.dataset.mode=d.mode;
@@ -719,7 +751,7 @@ export function createSeatView(root,config,theme,node,sendIntent,sendPreconditio
     const header=node('header','lu-title','Engine & vehicle'),x=node('button','lu-close');x.type='button';x.setAttribute('aria-label','Close engine telemetry');x.append(svg('close'));x.onclick=closeEngine;header.append(x);
     engineStatus=node('div','engine-summary lu-material lu-segment');engineStatus.append(svg('engine'),node('strong','lu-value','Engine status unavailable'));
     engineGrid=node('div','engine-readings lu-segment-grid');engineNote=node('p','engine-note lu-label');engineSheet.append(header,engineStatus,engineGrid,engineNote);
-    engineButton.onclick=()=>{if(engineSheet.open)return;engineSignature='';engineSheet.showModal();refreshEngine();};
+    engineButton.onclick=()=>{if(engineSheet.open)return;engineSignature='';if(!fuelHistoryPending)fuelHistoryAttempted=false;engineSheet.showModal();refreshEngine();};
     engineSheet.addEventListener('close',()=>refreshEngine());
     engineSheet.onclick=e=>{const r=engineSheet.getBoundingClientRect();if(e.target===engineSheet&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))closeEngine();};
   }
@@ -912,7 +944,12 @@ export class LivingUI extends HTMLElement {
         if(!this.isConnected||!this._hass)throw Error('Precondition controller unavailable');
         await this._hass.callService('script','turn_on',{entity_id,variables:{request}});
       }:undefined;
-      this._seatView=createSeatView(root,c,this._t,node,send,precondition);this._seatView.refreshPrecondition(this._states);this._seatView.refreshEngine(this._states,this._hass?.connected!==false);return;
+      const readFuelHistory=send?async entityId=>{
+        if(this.hasAttribute('data-read-only-preview')||!this.isConnected||this._hass?.connected===false||typeof this._hass?.callWS!=='function'||this._states[entityId]?.attributes?.unit_of_measurement!=='%')return null;
+        const end=new Date(),start=new Date(end.getTime()-7*86400000);
+        return this._hass.callWS({type:'history/history_during_period',start_time:start.toISOString(),end_time:end.toISOString(),entity_ids:[entityId],minimal_response:true,no_attributes:true,significant_changes_only:false});
+      }:undefined;
+      this._seatView=createSeatView(root,c,this._t,node,send,precondition,readFuelHistory);this._seatView.refreshPrecondition(this._states);this._seatView.refreshEngine(this._states,this._hass?.connected!==false);return;
     }
     if(c.kind==='climate'){this.buildClimate(root);return;}
     if(c.kind==='overlay'){const wrap=node('div','overlay');const img=node('img','art');img.alt=c.label;img.addEventListener('load',()=>{if(img.naturalWidth&&img.naturalHeight)wrap.style.aspectRatio=img.naturalWidth+' / '+img.naturalHeight;});img.src=c.artwork==='builtin:van'?builtIn:c.artwork;wrap.append(img);for(const h of c.hotspots){const b=node('button','hotspot');b.type='button';b.style.left=h.x+'%';b.style.top=h.y+'%';const mark=node('span',h.kind==='chip'?'chip':'dot-mark');b.append(mark);b.addEventListener('click',()=>this.action(h.tap||{action:'more-info'},h.binding.entity,h.label));wrap.append(b);this._hot.push({h,b,mark});}root.append(wrap);return;}
