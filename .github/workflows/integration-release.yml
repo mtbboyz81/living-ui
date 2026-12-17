@@ -26,7 +26,7 @@ jobs:
         with:
           python-version: '3.14'
       - run: npm test && npm run build && node src/build-ha-beta.mjs && node src/build-marketplace.mjs
-      - name: Verify computed popup appearance in browser
+      - name: Verify mobile and desktop appearance and behavior in browser
         run: |
           npm install --no-save --package-lock=false playwright@1.56.1
           node tests/popup-browser.mjs
