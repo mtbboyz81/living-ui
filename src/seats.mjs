@@ -172,7 +172,7 @@ export function createSeatView(root,config,theme,node,sendIntent,sendPreconditio
 .precondition-control:disabled[data-mode=idle]{opacity:.5}
 .precondition-control[data-error=true] .precondition-face{border-color:var(--lu-role-warning)}
 .engine-control[hidden],.engine-speed[hidden]{display:none}
-.engine-control[data-placement=dashboard]{left:50%;width:clamp(88px,28cqw,114px)}
+.engine-control[data-placement=dashboard]{left:50%;top:max(22px,5.5%);width:clamp(88px,28cqw,114px)}
 .engine-control[data-placement=tray]{width:96px}
 .engine-control .engine-face{position:relative;display:flex;align-items:center;justify-content:center;gap:5px;width:100%;height:36px;border-radius:var(--lu-button-radius,8px);color:inherit;--lu-material-edge:var(--lu-muted)}
 .engine-control svg{width:23px;height:23px;flex:none}
