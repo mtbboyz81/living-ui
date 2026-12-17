@@ -66,6 +66,7 @@ export class PublishedLivingUI extends HTMLElement {
       .grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:var(--lu-spacing,10px)}.grid>*{min-width:0}
       .empty{padding:18px 8px;font:14px system-ui;opacity:.75}.empty[hidden]{display:none}
       .maintenance{display:flex;justify-content:flex-end;margin-top:auto;padding-top:4px}
+      :host([data-developer-preview]) .maintenance{display:none}
       button{font:inherit;color:inherit;cursor:pointer;background:transparent;touch-action:manipulation}
       .admin-trigger{border:0;width:44px;height:44px;display:grid;place-items:center;opacity:.38;border-radius:50%;font:24px system-ui}
       .admin-trigger:hover,.admin-trigger:focus-visible{opacity:1;background:#ffffff0d}
@@ -153,7 +154,7 @@ export class PublishedLivingUI extends HTMLElement {
     if(!this._hass||this._started)return;
     this._started=true;this.refresh();
     document.addEventListener('visibilitychange',this._onVisibility);
-    this._timer=setInterval(()=>this._autoRefresh(),REFRESH_INTERVAL);
+    if(!this.hasAttribute('data-developer-preview'))this._timer=setInterval(()=>this._autoRefresh(),REFRESH_INTERVAL);
     this._sizeObserver=new ResizeObserver(this._onResize);
     this._sizeObserver.observe(this._grid);
     this._sizeObserver.observe(this._footer);
@@ -169,8 +170,9 @@ export class PublishedLivingUI extends HTMLElement {
     const card=this._floorplan;
     if(!card?.isConnected||!this._grid.clientWidth)return;
     const header=card.shadowRoot?.querySelector('.seat-header');
-    const view=window.visualViewport, top=view?.offsetTop??0;
-    const height=view?.height??window.innerHeight;
+    const preview=this.hasAttribute('data-developer-preview')?this.parentElement:null;
+    const view=window.visualViewport, top=preview?preview.getBoundingClientRect().top:(view?.offsetTop??0);
+    const height=preview?preview.clientHeight:(view?.height??window.innerHeight);
     const panelTop=this.getBoundingClientRect().top;
     const relativeTop=card.getBoundingClientRect().top-panelTop;
     const remaining=top+height-Math.max(top,panelTop)-relativeTop;
@@ -292,6 +294,7 @@ export class PublishedLivingUI extends HTMLElement {
         let fitCard=null;
         const children=design.cards.map((c,index)=>{
           const el=document.createElement('living-ui');
+          if(this.hasAttribute('data-developer-preview'))el.setAttribute('data-read-only-preview','');
           // Opt in only for the local beta panel; standalone Lovelace cards stay unchanged.
           if(c.kind==='seats')el.setAttribute('data-cabin-floorplan','');
           if((c.layout?.columns??12)===6&&(c.kind==='climate'||(c.kind==='surface'&&c.role==='reserve')))el.setAttribute('data-cabin-compact','');
