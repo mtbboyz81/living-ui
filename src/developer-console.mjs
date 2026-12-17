@@ -53,7 +53,7 @@ export class VehicleConsole extends HTMLElement{
   if(generation!==this._generation||!this.isConnected)return;
   this._registry=Array.isArray(registry)?registry:[];this._devices=Array.isArray(devices)?devices:[];
   themeVars(this,mergeTheme(design?.release?.design?.theme));
-  this._loaded=true;this._loading=false;this._status.textContent='Live HA states · '+(registry&&devices?'device registry available':'device grouping fallback');
+  this._loaded=true;this._loading=false;this._status.textContent='HA state snapshot · '+(Array.isArray(registry)&&Array.isArray(devices)?'device registry available':'device grouping fallback');
   this._render();
  }
  _schedule(){if(this._scheduled)return;this._scheduled=requestAnimationFrame(()=>{this._scheduled=0;if(this.isConnected)this._update();});}
@@ -136,15 +136,15 @@ export class VehicleConsole extends HTMLElement{
  _drawHistory(history,selected,start,end){
   const n=vcNode,root=this._historyResult;root.replaceChildren();
   for(const id of selected){
-   const rows=history?.[id]??[],points=rows.map(r=>{const raw=r.s??r.state,time=r.lu??r.last_updated??r.last_changed;return {value:raw==null||String(raw).trim()===''?NaN:Number(raw),time:typeof time==='number'?time*1000:Date.parse(time)};}).filter(p=>Number.isFinite(p.time));
+   const rows=Array.isArray(history?.[id])?history[id]:[],points=rows.map(r=>{const raw=r.s??r.state,time=r.lu??r.last_updated??r.last_changed;return {value:raw==null||String(raw).trim()===''?NaN:Number(raw),time:typeof time==='number'?time*1000:Date.parse(time)};}).filter(p=>Number.isFinite(p.time)).sort((a,b)=>a.time-b.time);
    const valid=points.filter(p=>Number.isFinite(p.value));const title=n('strong',null,this.states[id]?.attributes?.friendly_name??id);root.append(title);
    if(!valid.length){root.append(n('p','muted','No numeric history returned.'));continue;}
-   const lo=Math.min(...valid.map(p=>p.value)),hi=Math.max(...valid.map(p=>p.value)),range=hi-lo||1;
+   let lo=Infinity,hi=-Infinity;for(const p of valid){lo=Math.min(lo,p.value);hi=Math.max(hi,p.value);}const range=hi-lo||1;
    const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 640 130');svg.setAttribute('role','img');svg.setAttribute('aria-label','History for '+id);
    const make=(tag,attrs)=>{const e=document.createElementNS(svg.namespaceURI,tag);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,v);return e;};
    svg.append(make('rect',{x:4,y:4,width:632,height:122,rx:6,fill:'var(--lu-bg)'}));
    let path='',pen=false;
-   for(const p of points){if(!Number.isFinite(p.value)){pen=false;continue;}const x=8+624*Math.max(0,Math.min(1,(p.time-start)/(end-start))),y=118-108*(p.value-lo)/range;path+=(pen?' L':' M')+x.toFixed(2)+' '+y.toFixed(2);pen=true;}
+   for(const p of points){if(!Number.isFinite(p.value)){pen=false;continue;}const x=8+624*Math.max(0,Math.min(1,(p.time-start)/(end-start))),y=hi===lo?64:118-108*(p.value-lo)/range;path+=(pen?' L':' M')+x.toFixed(2)+' '+y.toFixed(2);pen=true;}
    svg.append(make('path',{d:path,fill:'none',stroke:'var(--lu-role-active)','stroke-width':1.8,'stroke-linejoin':'round'}));root.append(svg,n('p','muted','Range '+lo.toFixed(2)+' to '+hi.toFixed(2)+' '+(this.states[id]?.attributes?.unit_of_measurement??'')+' · '+valid.length+' recorded values'));
   }
   root.append(n('small',null,'Shared time window; each sensor has its own vertical scale. Missing/non-numeric samples break the line.'));
