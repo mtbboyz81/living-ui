@@ -8,3 +8,5 @@
 - Keep frontend lightweight: no polling, no continuous animation, static artwork independent of dynamic overlays, skip unrelated entity updates. Measure performance on target iPhone and HA before making claims.
 
 - Every new floor-plan accessory button must register its stable control ID with the shared spatial registry and use the shared spatial face and data-only `theme.spatialControls` contract. Do not hard-code per-button offsets, dimensions, icon stroke, or material/active styling. Support sparse global/card/per-control edits and safe collision fallback; no software release for a supported design adjustment. Seats remain anchored to their actual illustrated positions. Do not change equipment intent logic as an appearance edit.
+
+- Vehicle Console normal surfaces are equipment-focused, not raw entity lists. Reuse shared material, semantic palette, icon and popup primitives. Keep layout and supported appearance settings editable through the existing design revision; native entity inventory and Recorder access remain explicit diagnostics. Never embed private hardware identifiers or expose unvalidated/candidate readings as confirmed operational data.
