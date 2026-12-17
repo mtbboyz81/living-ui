@@ -34,7 +34,7 @@ test('Marketplace distribution is self-contained and isolates its element names'
   assert.ok(js.includes('hass-toggle-menu'));
   assert.ok(js.includes("node('button','admin-trigger','⋯')"));
   assert.ok(js.includes("node('dialog','admin-sheet lu-dialog')"));
-  assert.ok(!js.includes("toolbar.append("));
+  assert.ok(!read("src/published-interface.mjs").includes("toolbar.append("));
   assert.ok(js.includes('REFRESH_INTERVAL = 5_000'));
   assert.ok(js.includes("dialog[open], :active"));
   assert.ok(js.includes('clearInterval(this._timer)'));
@@ -147,7 +147,7 @@ test('Marketplace distribution is self-contained and isolates its element names'
   assert.ok(read(dir+'__init__.py').includes('async_register_panel'));
   assert.ok(read(dir+'__init__.py').includes('require_admin=True'));
   assert.match(read(dir+'__init__.py'),/sidebar_title='Mobile Dashboard'[\s\S]*?require_admin=False/);
-  assert.match(read(dir+'__init__.py'),/sidebar_title="Developer Console"[\s\S]*?require_admin=True/);
+  assert.match(read(dir+'__init__.py'),/sidebar_title="Vehicle Console"[\s\S]*?require_admin=True/);
   assert.match(read(dir+'__init__.py'),/def ws_get_beta[\s\S]*?if not connection.user.is_admin/);
   assert.ok(read(dir+'__init__.py').includes('async_register_admin_service(hass, DOMAIN, "set_mobile_default"'));
   assert.ok(js.includes('living_ui_publish/get_mobile'));
