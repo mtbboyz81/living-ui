@@ -59,7 +59,7 @@ const parkedVoltageMaxAge=6*60000;
 const validTime=(t,now)=>Number.isFinite(t)&&t<=now;
 export function parkedEngineSummary(states,telemetry,now=Date.now(),connected=true){
  if(!connected||telemetry.mode!=='stopped'||states[engineEntity]?.state!=='off')return null;
- const adapters=Object.keys(states).filter(id=>/^sensor\\..+_adapter_state$/.test(id)&&Array.isArray(states[id]?.attributes?.options)&&obdModes.every(v=>states[id].attributes.options.includes(v)));
+ const adapters=Object.keys(states).filter(id=>/^sensor\..+_adapter_state$/.test(id)&&Array.isArray(states[id]?.attributes?.options)&&obdModes.every(v=>states[id].attributes.options.includes(v)));
  if(adapters.length!==1||states[adapters[0]].state!=='car_off')return null;
  const adapter=states[adapters[0]],prefix=adapters[0].slice(0,-'adapter_state'.length);
  const engineStop=Date.parse(states[engineEntity].last_changed??''),adapterStop=Date.parse(adapter.last_changed??'');
@@ -81,7 +81,7 @@ export function parkedEngineSummary(states,telemetry,now=Date.now(),connected=tr
   return {time,value,current:now-time<parkedVoltageMaxAge};
  };
  const obd=sample(prefix+'battery_voltage',since);
- const orionIds=Object.keys(states).filter(id=>/^sensor\\.orion\\d+_input_voltage$/.test(id));
+ const orionIds=Object.keys(states).filter(id=>/^sensor[.]orion[0-9]+_input_voltage$/.test(id));
  const orion=orionIds.length===1?sample(orionIds[0],engineStop):null;
  const voltage=obd?.current?obd:orion?.current?orion:[obd,orion].filter(Boolean).sort((a,b)=>b.time-a.time)[0];
  if(voltage){
