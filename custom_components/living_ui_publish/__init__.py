@@ -46,12 +46,12 @@ async def async_setup_entry(hass, entry):
     await panel_custom.async_register_panel(
         hass, frontend_url_path=PANEL, webcomponent_name='living-ui-beta-panel',
         sidebar_title='Mobile Dashboard', sidebar_icon='mdi:cellphone',
-        module_url=ASSET + '?v=0.1.30', require_admin=False,
+        module_url=ASSET + '?v=0.1.31', require_admin=False,
     )
     await panel_custom.async_register_panel(
         hass, frontend_url_path=DEVELOPER_PANEL, webcomponent_name="living-ui-developer-panel",
         sidebar_title="Vehicle Console", sidebar_icon="mdi:monitor-dashboard",
-        module_url=ASSET + "?v=0.1.30", require_admin=True,
+        module_url=ASSET + "?v=0.1.31", require_admin=True,
     )
     hass.data[DOMAIN] = state
 
