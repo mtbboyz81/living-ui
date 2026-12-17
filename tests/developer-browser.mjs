@@ -14,97 +14,70 @@ try{
  const page=await browser.newPage({viewport:{width:1440,height:960}});
  await page.goto('http://127.0.0.1:'+server.address().port);
  await page.evaluate(async()=>{
-  const {demoDesign,demoStates,editAppearanceDraft,VERSION}=await import('/panel.js');
-  const design=structuredClone(demoDesign);delete design.cards[1].tap;design.cards[1].layout={columns:6};
-  design.cards[0].layout={columns:6};
-  const states=demoStates('idle');states['sensor.house_battery_soc'].attributes.unit_of_measurement='%';states['sensor.house_battery_power'].attributes.unit_of_measurement='W';
-  states['climate.cabin'].attributes.hvac_modes=['off','heat','cool'];states['climate.cabin'].attributes.state_fresh=true;
-  let response={status:{revision:'original-revision',previous_source_revision:null},release:{design,renderer_version:VERSION},power_brief:{card_id:'battery',bindings:{soc:'sensor.house_battery_soc',net:'sensor.house_battery_power'}}};
-  let previous=null;let desktop={revision:'empty',current:null,previous:null,can_restore:false};window.requests=[];
-  const clone=x=>structuredClone(x);
-  const panel=document.createElement('living-ui-developer-panel');document.body.append(panel);
-  panel.hass={states,callService:async()=>{throw Error('Real HA equipment action attempted');},callWS:async msg=>{
-    window.requests.push(clone(msg));
-    if(msg.type==='living_ui_publish/get_beta')return clone({...response,desktop});
-    if(msg.type!=='call_service'||msg.domain!=='living_ui_publish')throw Error('Unexpected request');
-    if(['save_desktop_profile','rollback_desktop_profile'].includes(msg.service)){
-      if(msg.service_data.expected_revision!==desktop.revision)throw Error('Desktop revision conflict');
-      const before=desktop.current;
-      const next=msg.service==='save_desktop_profile'?JSON.parse(msg.service_data.profile_json):desktop.previous;
-      desktop={revision:msg.service==='save_desktop_profile'?'desktop-saved':'desktop-restored',current:next,previous:before,can_restore:true};
-      return {response:clone(desktop)};
-    }
-    if(msg.service_data.expected_revision!==response.status.revision)throw Error('Revision conflict');
-    const old=clone(response);
-    if(msg.service==='patch_beta_appearance'){
-      const p=JSON.parse(msg.service_data.patch_json);response.release.design=editAppearanceDraft(response.release.design,p.card_id,p.patch,p.clear);
-      response.status.revision='applied-revision';response.status.previous_source_revision='original-source';
-    }else if(msg.service==='rollback_beta'&&previous){response=clone(previous);response.status.revision='restored-revision';}else throw Error('Unexpected service');
-    previous=old;return {response:{revision:response.status.revision}};
+  await import('/panel.js');
+  const entity=(state,unit,name)=>({state,attributes:{friendly_name:name,...(unit?{unit_of_measurement:unit}:{})},last_updated:'2026-01-01T00:00:00Z'});
+  const states={
+   'sensor.house_battery_soc':entity('61','%','House battery reserve'),
+   'sensor.house_battery_power':entity('-30','W','Net battery power'),
+   'sensor.demo_obd_engine_speed':entity('0','rpm','Engine speed'),
+   'sensor.demo_obd_engine_coolant_temp':entity('unavailable','°F','Engine coolant'),
+   'button.demo_obd_diagnostic_reset':entity('unknown',null,'Diagnostic reset'),
+   'climate.outequip_ac':entity('off',null,'Cabin climate'),
+   'sensor.iphone_battery_level':entity('80','%','Personal phone'),
+  };
+  const panel=document.createElement('living-ui-developer-panel');window.requests=[];window.nativeDetails=[];
+  panel.addEventListener('hass-more-info',e=>window.nativeDetails.push(e.detail.entityId));
+  panel.hass={states,callService:async()=>{throw Error('Unexpected equipment command');},callWS:async msg=>{
+   window.requests.push(structuredClone(msg));
+   if(msg.type==='living_ui_publish/get_beta')return {release:{design:{theme:{}}}};
+   if(msg.type==='config/entity_registry/list')return Object.keys(states).filter(id=>id.includes('demo_obd')).map(entity_id=>({entity_id,device_id:'demo-obd',platform:'elm327_obd_ii_ble'}));
+   if(msg.type==='config/device_registry/list')return [{id:'demo-obd',name:'Demo OBD-II'}];
+   if(msg.type==='history/history_during_period')return {'sensor.demo_obd_engine_speed':[{s:'0',lu:Date.now()/1000-1800},{s:'unavailable',lu:Date.now()/1000-900},{s:'500',lu:Date.now()/1000-300}]};
+   throw Error('Unexpected request: '+msg.type);
   }};
-  window.consolePanel=panel;
+  document.body.append(panel);window.consolePanel=panel;
  });
- await page.waitForFunction(()=>window.consolePanel._design);
- await page.getByRole('button',{name:'System diagnostics',exact:true}).click();
- await page.getByRole('searchbox',{name:'Filter diagnostics'}).fill('house_battery_soc');
- assert.equal(await page.locator('living-ui-developer-panel tbody tr').count(),1);
- await page.getByRole('button',{name:'Interface design',exact:true}).click();
- await page.waitForFunction(()=>window.consolePanel._preview?._children?.length>0);
- const count=await page.evaluate(()=>window.requests.length);
- await page.evaluate(async()=>{
-  const transport=window.consolePanel._previewTransport;
-  let blocked=false;try{await transport.callWS({type:'living_ui_publish/get_beta'});}catch{blocked=true;}
-  if(!blocked)throw Error('Preview permitted engineering endpoint');
- });
- await page.evaluate(async()=>{
-   const panel=window.consolePanel._preview,card=panel._children.find(c=>c._c.kind==='climate');
-   if(!card?.hasAttribute('data-read-only-preview'))throw Error('Preview guard absent');
-   await card.requestClimateMode('off');card.adjustClimate(1);
-   let blocked=false;try{await panel._hass.callService('climate','set_temperature',{});}catch{blocked=true;}
-   if(!blocked)throw Error('Preview transport permitted a write');
- });
- assert.equal(await page.evaluate(()=>window.requests.length),count);
- const radius=page.getByRole('spinbutton',{name:'Radius',exact:true});await radius.fill('23');await radius.dispatchEvent('change');
- await page.waitForFunction(()=>window.consolePanel.dirty);
- assert.equal(await page.evaluate(()=>window.consolePanel._design.theme.radius===23),false);
- await page.getByRole('button',{name:'Apply appearance',exact:true}).click();
- await page.waitForFunction(()=>window.consolePanel._response.status.revision==='applied-revision');
- assert.equal(await page.evaluate(()=>window.consolePanel._design.theme.radius),23);
+ await page.waitForFunction(()=>window.consolePanel._loaded);
+ const consoleRoot=page.locator('living-ui-developer-panel');
+ assert.equal(await consoleRoot.locator('button.summary').count(),9);
+ assert.equal(await consoleRoot.getByRole('button',{name:'Open Electrical & charging'}).count(),1);
+ assert.equal(await consoleRoot.getByRole('button',{name:'Desktop layout',exact:true}).count(),0);
+ await consoleRoot.getByRole('button',{name:'Open Engine & drivetrain'}).click();
+ assert.ok((await consoleRoot.locator('.detail-summary').innerText()).includes('0 rpm'));
+ assert.ok((await consoleRoot.locator('.detail-summary').innerText()).includes('Unavailable'));
+ await consoleRoot.getByRole('searchbox',{name:'Filter entities'}).fill('coolant');
+ assert.equal(await consoleRoot.locator('tbody tr:not(.device-heading)').count(),1);
+ assert.ok((await consoleRoot.locator('tbody').innerText()).includes('Unavailable'));
+ await consoleRoot.getByRole('searchbox',{name:'Filter entities'}).fill('');
+ await consoleRoot.getByRole('combobox',{name:'Entity filter'}).selectOption('engineering');
+ assert.equal(await consoleRoot.locator('tbody tr:not(.device-heading)').count(),1);
+ await page.evaluate(()=>window.confirm=()=>false);
+ await consoleRoot.getByRole('button',{name:'Engineering / native'}).click();
+ assert.equal(await page.evaluate(()=>window.nativeDetails.length),0);
  await page.evaluate(()=>window.confirm=()=>true);
- await page.getByRole('button',{name:'Restore previous revision',exact:true}).click();
- await page.waitForFunction(()=>window.consolePanel._response.status.revision==='restored-revision');
- assert.notEqual(await page.evaluate(()=>window.consolePanel._design.theme.radius),23);
- await page.getByRole('combobox',{name:'Preview scenario'}).selectOption('low');
- await page.waitForFunction(()=>window.consolePanel._previewTransport.states['sensor.house_battery_soc'].state==='15');
- assert.equal(await page.evaluate(()=>window.requests.filter(r=>r.type==='call_service').length),2);
+ await consoleRoot.getByRole('button',{name:'Engineering / native'}).click();
+ assert.deepEqual(await page.evaluate(()=>window.nativeDetails),['button.demo_obd_diagnostic_reset']);
+ await consoleRoot.getByRole('combobox',{name:'Entity filter'}).selectOption('all');
+ await consoleRoot.getByLabel('History sensors',{exact:true}).selectOption('sensor.demo_obd_engine_speed');
+ await consoleRoot.getByRole('button',{name:'Load history'}).click();
+ await page.waitForFunction(()=>window.consolePanel._historyResult.querySelector('svg path'));
+ assert.ok((await consoleRoot.locator('.history').innerText()).includes('2 recorded values'));
+ const d=await consoleRoot.locator('.history svg path').getAttribute('d');assert.equal((d.match(/ M|^ M/g)||[]).length,2);
+ await page.evaluate(()=>{
+  const p=window.consolePanel;
+  p.hass={...p._hass,states:{...p.states,'sensor.demo_obd_engine_speed':{...p.states['sensor.demo_obd_engine_speed'],state:'800'}}};
+ });
+ await page.waitForFunction(()=>window.consolePanel._detailSummary.textContent.includes('800 rpm'));
+ await consoleRoot.getByRole('button',{name:'Overview',exact:true}).click();
+ await consoleRoot.getByRole('button',{name:'Open System health'}).click();
+ assert.ok(!(await consoleRoot.locator('main').innerText()).includes('Personal phone'));
+ assert.equal(await page.evaluate(()=>window.requests.filter(r=>r.type==='call_service').length),0);
+ await page.setViewportSize({width:750,height:850});
+ await consoleRoot.getByRole('button',{name:'Overview',exact:true}).click();
+ assert.equal(await consoleRoot.locator('button.summary').count(),9);
+ await page.evaluate(()=>window.consolePanel.remove());
+ console.log('Vehicle Console overview, OBD grouping, availability, diagnostic confirmation, native history gaps, live updates and read-only transport passed.');
 
- await page.getByRole('button',{name:'Desktop layout',exact:true}).click();
- await page.waitForFunction(()=>window.consolePanel._desktopEditor);
- const initial=await page.evaluate(()=>JSON.stringify(window.consolePanel._desktopProfile));
- const mobileBefore=await page.evaluate(()=>JSON.stringify(window.consolePanel._design));
- await page.getByRole('combobox',{name:'Desktop appearance scope'}).selectOption('card');
- await page.getByRole('textbox',{name:'Desktop card label',exact:true}).fill('Desktop test battery');
- await page.getByRole('textbox',{name:'Desktop card label',exact:true}).dispatchEvent('change');
- await page.getByRole('combobox',{name:'Desktop card width'}).selectOption('8');
- await page.getByRole('button',{name:'Move Desktop test battery later',exact:true}).click();
- await page.getByRole('combobox',{name:'Desktop appearance scope'}).selectOption('desktop');
- const desktopRadius=page.getByRole('spinbutton',{name:'Desktop Radius',exact:true});await desktopRadius.fill('25');await desktopRadius.dispatchEvent('change');
- await page.getByLabel('Read-only entity ID',{exact:true}).fill('sensor.house_battery_soc');
- await page.getByRole('button',{name:'Add entity card',exact:true}).click();
- await page.getByRole('button',{name:'Save desktop layout',exact:true}).click();
- await page.waitForFunction(()=>window.consolePanel._desktopState.revision==='desktop-saved');
- const saved=await page.evaluate(()=>window.consolePanel._desktopProfile);
- assert.equal(saved.design.theme.radius,25);assert.equal(saved.design.cards[1].label,'Desktop test battery');assert.equal(saved.spans[saved.design.cards[1].id],8);
- assert.equal(await page.evaluate(()=>JSON.stringify(window.consolePanel._design)),mobileBefore);
- await page.getByLabel('Developer workspaces').getByRole('button',{name:'Vehicle overview',exact:true}).click();
- await page.waitForFunction(()=>window.consolePanel._desktopCards?.some(c=>c._c.label==='Desktop test battery'));
- await page.getByRole('button',{name:'Edit desktop layout',exact:true}).click();
- await page.getByRole('button',{name:'Restore desktop revision',exact:true}).click();
- await page.waitForFunction(()=>window.consolePanel._desktopState.revision==='desktop-restored');
- assert.equal(await page.evaluate(()=>JSON.stringify(window.consolePanel._desktopProfile)),initial);
- assert.equal(await page.evaluate(()=>JSON.stringify(window.consolePanel._design)),mobileBefore);
- assert.equal(await page.evaluate(()=>window.requests.filter(r=>r.type==='call_service').length),4);
- console.log('Desktop layout editing, independent theme, add/reorder/resize, persisted save/restore and mobile isolation passed.');
  const roles=await page.evaluate(async()=>{
   const {demoDesign,demoStates,VERSION}=await import('/panel.js');
   const requests=[],panel=document.createElement('living-ui-beta-panel');
