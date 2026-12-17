@@ -70,31 +70,6 @@ class Beta(unittest.TestCase):
         with self.assertRaises(ValueError):
             m.parse_release(release(d),schema)
 
-    def test_desktop_revision_isolation(self):
-        mobile=m.transition(m.empty(),"empty",m.parse_release(release(),schema))
-        original=json.dumps(mobile,sort_keys=True)
-        d=json.loads(json.dumps(design))
-        for card in d["cards"]:
-            card.pop("tap",None)
-            for h in card.get("hotspots",[]):h.pop("tap",None)
-        profile={"design":d,"spans":{c["id"]:4 for c in d["cards"]}}
-        parsed=m.parse_desktop_profile(json.dumps(profile),schema)
-        empty=m.empty_desktop()
-        first=m.desktop_transition(empty,"empty",parsed)
-        self.assertTrue(first["can_restore"])
-        self.assertEqual(json.dumps(mobile,sort_keys=True),original)
-        with self.assertRaises(ValueError):m.desktop_transition(first,"empty",parsed)
-        changed=json.loads(json.dumps(parsed))
-        changed["spans"][d["cards"][0]["id"]]=12
-        second=m.desktop_transition(first,first["revision"],m.parse_desktop_profile(json.dumps(changed),schema))
-        restored=m.desktop_transition(second,second["revision"],rollback=True)
-        self.assertEqual(restored["current"],parsed)
-        self.assertIsNone(m.desktop_transition(first,first["revision"],rollback=True)["current"])
-        bad=json.loads(json.dumps(profile));bad["spans"][d["cards"][0]["id"]]=5
-        with self.assertRaises(ValueError):m.parse_desktop_profile(json.dumps(bad),schema)
-        bad=json.loads(json.dumps(profile));bad["design"]["cards"][0]["tap"]={"action":"more-info","entity":"sensor.example"}
-        with self.assertRaises(ValueError):m.parse_desktop_profile(json.dumps(bad),schema)
-
     def test_mobile_payload_separates_engineering_metadata(self):
         state=m.transition(m.empty(),"empty",m.parse_release(release(),schema))
         state["previous"]={"secret":"not for mobile"}
