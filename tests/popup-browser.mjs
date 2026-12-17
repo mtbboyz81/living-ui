@@ -61,7 +61,8 @@ try{
   const apply=(connected=true)=>card.hass={states:{...states},connected,callService:()=>{throw Error('Engine control must never call a service');}};
   apply();await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
   const root=card.shadowRoot,button=root.querySelector('.engine-control'),speed=button.querySelector('.engine-speed'),sheet=root.querySelector('.engine-sheet');
-  const off={mode:button.dataset.mode,hidden:speed.hidden,visible:!button.hidden,placement:button.dataset.placement,width:button.getBoundingClientRect().width,height:button.getBoundingClientRect().height};
+  const floorRect=root.querySelector('.overlay').getBoundingClientRect(),buttonRect=button.getBoundingClientRect();
+  const off={centerY:(buttonRect.top+buttonRect.height/2-floorRect.top)/floorRect.height,mode:button.dataset.mode,hidden:speed.hidden,visible:!button.hidden,placement:button.dataset.placement,width:button.getBoundingClientRect().width,height:button.getBoundingClientRect().height};
   button.click();const parked={open:sheet.open,metrics:[...sheet.querySelectorAll('[data-metric]')].map(e=>e.dataset.metric),text:sheet.innerText};sheet.close();
   states['binary_sensor.vehicle_engine_running']=entity('on');states[prefix+'adapter_state']={...states[prefix+'adapter_state'],state:'car_on'};apply();button.click();
   const running={mode:button.dataset.mode,hidden:speed.hidden,text:speed.textContent,width:button.getBoundingClientRect().width,metrics:[...sheet.querySelectorAll('[data-metric]')].map(e=>e.dataset.metric)};
@@ -73,7 +74,7 @@ try{
   const fallback=conflict.shadowRoot.querySelector('.engine-control').dataset.placement;
   card.remove();conflict.remove();return {off,parked,running,idle,lost,disconnected,fallback,radius:css.borderRadius};
  });
- assert.equal(engine.off.mode,'stopped');assert.equal(engine.off.hidden,true);assert.equal(engine.off.visible,true);assert.equal(engine.off.placement,'dashboard');assert.ok(engine.off.height>=44);
+ assert.equal(engine.off.mode,'stopped');assert.equal(engine.off.hidden,true);assert.equal(engine.off.visible,true);assert.equal(engine.off.placement,'dashboard');assert.ok(engine.off.height>=44);assert.ok(engine.off.centerY>=.045&&engine.off.centerY<=.06,'engine button sits forward in dashboard');
  assert.equal(engine.parked.open,true);assert.deepEqual(engine.parked.metrics,['fuel','voltage']);assert.ok(engine.parked.text.includes('Last known'));
  assert.equal(engine.running.mode,'running');assert.equal(engine.running.hidden,false);assert.equal(engine.running.text,'65 mph');assert.equal(engine.running.width,engine.off.width);
  assert.ok(engine.running.metrics.includes('rpm'));assert.ok(engine.running.metrics.includes('coolant'));assert.equal(engine.idle,'0 mph');
