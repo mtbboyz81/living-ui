@@ -13,7 +13,7 @@ test('Marketplace distribution is self-contained and isolates its element names'
   const manifest=JSON.parse(read(dir+'manifest.json'));
   assert.equal(manifest.domain,'living_ui_publish');
   assert.equal(manifest.config_flow,true);
-  assert.equal(manifest.version,'0.1.34');
+  assert.equal(manifest.version,'0.1.35');
   assert.equal(JSON.parse(read(base+'hacs.json')).homeassistant,'2026.12.0');
   assert.deepEqual(JSON.parse(read(dir+'strings.json')),JSON.parse(read(dir+'translations/en.json')));
   assert.ok(JSON.parse(read(dir+'design.schema.json')).properties.cards);
@@ -96,7 +96,8 @@ test('Marketplace distribution is self-contained and isolates its element names'
   assert.ok(js.includes('prepButton.hidden=!d.visible'));
   assert.ok(js.includes("node('dialog','climate-sheet lu-dialog')"));
   assert.ok(js.includes("callService('climate','set_hvac_mode',intent)"));
-  assert.ok(js.includes('Home weather'));
+  assert.ok(js.includes("node('small','lu-label','Outside')"));
+  assert.ok(!js.includes("node('small','weather-source lu-label','Home weather')"));
   assert.ok(js.includes('this.buildClimateSheet(root)'));
   assert.ok(js.includes('Make Mobile Dashboard my start page'));
   assert.ok(js.includes('frontend/get_user_data'));
