@@ -130,7 +130,7 @@ export const consoleEquipment={
  vcEquipment('backup','Backups','check',/\.backup_/,[vcField('Last backup','sensor.backup_last_successful_automatic_backup')],[vcGroup('Recovery',[vcField('Last backup','sensor.backup_last_successful_automatic_backup')])]),
  ],
 };
-export const consoleSystemOrder=['energy','engine','climate','seats','connectivity','intelligence','chassis','utilities','health'];
+export const consoleSystemOrder=['energy','connectivity','engine','climate','seats','intelligence','chassis','utilities','health'];
 export const consoleSystemIcons={energy:'bolt',engine:'engine',climate:'thermometer',seats:'seat',connectivity:'wifi',intelligence:'calendar',chassis:'car',utilities:'light',health:'check'};
 export function equipmentRows(equipment,rows){
  return rows.filter(r=>equipment.match.test(r.id)||equipment.id==='battery'&&/bms|wattcycle/i.test(r.device)||equipment.id==='solar'&&/smartsolar|mppt/i.test(r.device)||equipment.id==='alternator'&&/orion/i.test(r.device)||equipment.id==='shunt'&&/smartshunt/i.test(r.device)||equipment.id==='engine'&&/obd|vlink|elm327/i.test(r.device));
@@ -161,7 +161,7 @@ export function resolveConsoleField(field,rows,states){
 }
 export function consoleEquipmentView(equipment,rows,states,obd=null){
  const own=equipmentRows(equipment,rows),field=f=>resolveConsoleField(f,own,states);
- let summary=equipment.summary.map(field),sections=equipment.sections.map(s=>({label:s.label,metrics:s.fields.map(field).filter(m=>m.present)}));
+ let summary=equipment.summary.map(field),sections=equipment.sections.map(s=>({label:s.label,metrics:s.fields.map(field).filter(m=>m.present||equipment.id==='starlink'&&m.label==='Service plan')}));
  if(equipment.obd&&obd){
   const mapped=obd.metrics.map(m=>({label:m.label,text:m.value+' '+m.unit+(m.current?'':' · last known'),missing:false,present:true,id:null,key:m.key,value:m.value}));
   // Never treat retained raw RPM/speed as a current reading on this surface.
@@ -174,6 +174,10 @@ export function consoleEquipmentView(equipment,rows,states,obd=null){
    sections[0].metrics.push({label:'Set temperature',text:Number(a.temperature).toFixed(0)+'°',id:'climate.outequip_ac',present:true,missing:false});
   }
   if(a?.state_fresh===false){summary=summary.map(m=>({...m,text:'Stale',missing:true}));sections=sections.map(s=>({...s,metrics:s.metrics.map(m=>({...m,text:'Stale · '+m.text,missing:true}))}));}
+ }
+ if(equipment.id==='battery'){
+  const health=field(vcField('Protection status','sensor.house_battery_health'));
+  if(health.present&&!health.missing&&!/^(healthy|normal|ok)$/i.test(health.text))summary.push(health);
  }
  if(equipment.cells){
   const cells=own.filter(r=>/^sensor\./.test(r.id)&&/_(cell_\d+_voltage|cell_voltage_\d+|cell\d+_voltage)$/.test(r.id));
@@ -188,5 +192,6 @@ export function consoleEquipmentView(equipment,rows,states,obd=null){
   summary=metrics.filter(m=>!m.missing).slice(0,2);if(metrics.length)sections.push({label:'Measurements',metrics});
  }
  const installed=own.length>0||summary.some(m=>m.id!==null&&m.present);
- return {summary:summary.filter(m=>m.present!==false||equipment.id==='starlink'&&m.label==='Service plan'),sections:sections.filter(s=>s.metrics.length),installed,count:own.length,connection:equipment.obd?obd?.connection:null};
+ const plan=m=>equipment.id==='starlink'&&m.label==='Service plan'&&!m.present?{...m,text:'Not exposed'}:m;
+ return {summary:summary.filter(m=>m.present!==false||equipment.id==='starlink'&&m.label==='Service plan').map(plan),sections:sections.filter(s=>s.metrics.length).map(s=>({...s,metrics:s.metrics.map(plan)})),installed,count:own.length,connection:equipment.obd?obd?.connection:null};
 }
