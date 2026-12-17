@@ -17,10 +17,7 @@ button{cursor:pointer}button:focus-visible,input:focus-visible,select:focus-visi
 .nav{position:sticky;top:0;background:var(--lu-bg);z-index:3;padding:8px 0;border-bottom:1px solid color-mix(in srgb,var(--lu-role-reserve) 30%,transparent)}
 .nav button[aria-pressed=true]{border-color:var(--lu-role-active);box-shadow:inset 0 -2px var(--lu-role-active)}
 .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px;align-items:stretch}
-.summary{display:grid;gap:12px;text-align:left;padding:16px;border-radius:12px;border:1px solid color-mix(in srgb,var(--lu-role-reserve) 40%,transparent);background:var(--lu-base);min-width:0}
-.summary:hover{border-color:var(--lu-role-active)}.summary .heading{display:flex;justify-content:space-between;gap:8px;align-items:center}
 .metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.metric{display:grid;gap:3px;min-width:0}.metric strong{font-size:17px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
-.summary .foot{color:var(--lu-muted);font-size:12px}.attention{color:var(--lu-role-warning)}
 .workspace{display:grid;gap:14px}.detail-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;background:var(--lu-base);padding:14px;border-radius:12px}
 .table-wrap{overflow:auto;max-height:70vh;border:1px solid color-mix(in srgb,var(--lu-role-reserve) 30%,transparent);border-radius:10px}
 table{border-collapse:collapse;width:100%;text-align:left;font-size:13px}th,td{padding:10px;border-bottom:1px solid color-mix(in srgb,var(--lu-role-reserve) 20%,transparent);vertical-align:top}
@@ -150,7 +147,7 @@ export class VehicleConsole extends HTMLElement{
     const reserve=summary.find(m=>m.label==='Reserve');const power=summary.find(m=>m.label==='Net power');
     entry.track.hidden=!(reserve&&Number.isFinite(reserve.value)&&reserve.value>=0&&reserve.value<=100);
     if(!entry.track.hidden){entry.track.firstChild.style.width=reserve.value+'%';entry.track.firstChild.style.background=power?.value>0?'var(--lu-role-charging)':'var(--lu-role-reserve)';}
-    entry.b.dataset.tone=summary.some(m=>m.active===true)||['solar','alternator'].includes(equipment.id)&&summary.some(m=>m.label==='Output'&&m.value>0)?'active':'neutral';
+    entry.b.dataset.tone=summary.some(m=>m.label==='Protection status'&&/warning|fault|blocked/i.test(m.text))?'warning':summary.some(m=>m.active===true)||['solar','alternator'].includes(equipment.id)&&summary.some(m=>m.label==='Output'&&m.value>0)?'active':'neutral';
    }
    for(const [key,entry] of node.buttons)if(!visible.includes(key)){entry.b.remove();node.buttons.delete(key);}
    node.card.dataset.empty=String(!visible.length);node.note.hidden=visible.length>0;
