@@ -51,3 +51,142 @@ export function interactionLabel(id){
  if(/^(number|climate|switch|select|input_number|input_select|input_boolean|light|button|script|automation|timer|update)\./.test(id))return 'Native control';
  return 'Details / history';
 }
+
+// Equipment-centric presentation. These are stable semantic selectors, not private
+// device IDs, commands, or a new telemetry authority. Exact aliases win; ambiguous
+// suffix matches are not silently resolved.
+const vcField=(label,...bindings)=>({label,bindings});
+const vcGroup=(label,fields)=>({label,fields});
+const vcEquipment=(id,label,icon,match,summary,sections,options={})=>({id,label,icon,match,summary,sections,...options});
+const vcBattery=[
+ vcField('Reserve','sensor.house_battery_soc'),vcField('Net power','sensor.house_battery_power'),vcField('Remaining energy','sensor.house_battery_remaining_energy'),
+ vcField('Voltage','sensor.house_battery_voltage'),vcField('Current','sensor.house_battery_current'),vcField('Capacity','sensor.house_battery_capacity'),vcField('Temperature','sensor.house_battery_temperature')
+];
+const vcSolar=[vcField('Output','sensor.vehicle_solar_charging_power'),vcField('Charger state',/_(charger_state|charge_state|charging_state)$/),vcField('Today','sensor.vehicle_solar_energy_today','sensor.vehicle_solar_today',/_(yield_today|energy_today)$/)];
+const vcOrion=[vcField('Output','sensor.vehicle_alternator_charging_power'),vcField('Input voltage',/_input_voltage$/),vcField('Charger state',/_(charger_state|charge_state|charging_state)$/)];
+const vcStarlink=[
+ vcField('Connection','binary_sensor.vehicle_starlink_connected',/_(connected|online)$/),
+ vcField('Service plan','sensor.vehicle_starlink_plan','sensor.starlink_plan','select.starlink_plan',/_(service_plan|subscription_plan|plan_name|plan)$/)
+];
+const vcClimate=[vcField('Cabin air','sensor.outequip_ac_intake_temperature',/_intake_temperature$/),vcField('Mode','climate.outequip_ac')];
+const vcEngineState=vcField('Engine','binary_sensor.vehicle_engine_running');
+export const consoleEquipment={
+ energy:[
+ vcEquipment('battery','House battery','battery',/^(sensor|binary_sensor)\.(house_battery_|battery\d|vehicle_battery_telemetry)/,vcBattery.slice(0,3),[
+  vcGroup('Energy reserve',vcBattery),vcGroup('Battery protection',[vcField('Charge allowed','binary_sensor.house_battery_charge_allowed'),vcField('Discharge allowed','binary_sensor.house_battery_discharge_allowed'),vcField('Coldest cell','sensor.house_battery_coldest_cell'),vcField('Cell spread',/_delta_cell_voltage$/),vcField('Telemetry health','sensor.vehicle_battery_telemetry_health'),vcField('Battery health','sensor.house_battery_health')])
+ ],{primary:true,cells:true}),
+ vcEquipment('solar','Solar','sun',/^(sensor|binary_sensor)\.(solar\d|solar_|vehicle_solar_)/,vcSolar.slice(0,2),[
+  vcGroup('Production',[...vcSolar,vcField('PV voltage',/_(pv|panel)_voltage$/),vcField('PV current',/_(pv|panel)_current$/),vcField('Output voltage',/_(battery|output)_voltage$/),vcField('Output current',/_(battery|output)_current$/)]),
+  vcGroup('Forecast',[vcField('Remaining today','sensor.vehicle_solar_forecast_remaining_today'),vcField('Tomorrow','sensor.vehicle_solar_forecast_tomorrow')])
+ ]),
+ vcEquipment('alternator','Alternator','bolt',/^(sensor|binary_sensor|switch)\.(orion\d|orion_|vehicle_alternator_)/,vcOrion.slice(0,2),[vcGroup('DC–DC charging',[...vcOrion,vcField('Output voltage',/_output_voltage$/),vcField('Output current',/_output_current$/)])]),
+ vcEquipment('shore','Shore power','plug',/^(sensor|binary_sensor|switch)\.(shore_|vehicle_shore_|multiplus|ve_bus_)/,[vcField('Input','sensor.vehicle_shore_charging_power',/_shore_power$/)],[
+  vcGroup('Shore charger',[vcField('Input','sensor.vehicle_shore_charging_power',/_shore_power$/),vcField('Mode',/_(mode|state)$/),vcField('AC input voltage',/_ac_input_voltage$/)])
+ ],{always:true,empty:'Not metered'}),
+ vcEquipment('shunt','Battery monitor','cells',/^(sensor|binary_sensor)\.(smartshunt_|shunt\d|shunt_)/,[vcField('Current',/_(battery_)?current$/),vcField('Voltage',/_(battery_)?voltage$/)],[vcGroup('Independent measurements',[vcField('Current',/_(battery_)?current$/),vcField('Voltage',/_(battery_)?voltage$/),vcField('Power',/_power$/),vcField('Temperature',/_temperature$/)])]),
+ ],
+ engine:[
+ vcEquipment('engine','Engine','engine',/^(sensor|binary_sensor)\.(vehicle_engine_|vehicle_ignition_|vehicle_obd_|obd|elm327|engine_)|_(engine_(speed|rpm|coolant_(temp|temperature))|vehicle_speed|fuel_level|ambient_air_temp|battery_voltage|adapter_state)$/, [vcEngineState],[
+  vcGroup('Engine state',[vcEngineState,vcField('Engine evidence','sensor.vehicle_engine_evidence'),vcField('OBD evidence','sensor.vehicle_obd_engine_evidence')])
+ ],{primary:true,obd:true}),
+ vcEquipment('drivetrain','Drivetrain','car',/^(sensor|binary_sensor)\.(drivetrain_|dpf_|vehicle_transmission_)|_(transmission_(temperature|temp|gear)|dpf_(regeneration|regen)(_status|_active)?)$/, [vcField('Transmission temperature',/_transmission_(temperature|temp)$/),vcField('DPF regeneration',/_dpf_(regeneration|regen)(_status|_active)?$/)],[
+  vcGroup('Verified drivetrain data',[vcField('Transmission temperature',/_transmission_(temperature|temp)$/),vcField('DPF regeneration',/_dpf_(regeneration|regen)(_status|_active)?$/)])
+ ]),
+ ],
+ climate:[
+ vcEquipment('cabin','OutEquip','thermometer',/^(climate\.outequip|(?:sensor|binary_sensor|switch|button)\.outequip_)/,vcClimate,[
+  vcGroup('Cabin conditions',[...vcClimate,vcField('Outlet temperature',/_outlet_temperature$/),vcField('Fan',/_(fan_speed|fan_level)$/),vcField('Last refresh',/_last_successful_state_refresh$/)])
+ ],{primary:true,climate:true}),
+ vcEquipment('preconditioning','Preconditioning','calendar',/\.(vehicle_precondition_|vehicle_cabin_comfort_)/,[vcField('Status','sensor.vehicle_precondition_status')],[vcGroup('Session',[vcField('Status','sensor.vehicle_precondition_status'),vcField('Timer','timer.vehicle_precondition')])]),
+ vcEquipment('dial','Cabin dial','thermometer',/\.sprinter_ac_dial_/,[vcField('Connection',/_(connected|online|status)$/)],[vcGroup('Controller',[vcField('Connection',/_(connected|online|status)$/),vcField('Firmware',/_(version|firmware_version)$/)])]),
+ ],
+ seats:[
+ vcEquipment('front-seats','Front · Audi','seat',/\.audi_a8_seats_/,[vcField('Seats present',/_seats_present$/),vcField('CAN health',/_can_health$/)],[vcGroup('Controller',[vcField('Seats present',/_seats_present$/),vcField('CAN health',/_can_health$/),vcField('Fault latch',/_fault_latched$/),vcField('Firmware',/_beta_version$/)])],{seatFeedback:true}),
+ vcEquipment('rear-seats','Rear · BMW','seat',/\.bmw_k_can_adapter_/,[vcField('Seats present',/_seats_present$/),vcField('CAN health',/_can_health$/)],[vcGroup('Controller',[vcField('Seats present',/_seats_present$/),vcField('CAN health',/_can_health$/),vcField('Fault latch',/_fault_latched$/),vcField('Firmware',/_beta_version$/)])],{seatFeedback:true}),
+ ],
+ connectivity:[
+ vcEquipment('starlink','Starlink','wifi',/\.(starlink_|vehicle_starlink_)/,vcStarlink,[
+  vcGroup('Service',vcStarlink),vcGroup('Connection quality',[vcField('Latency','sensor.starlink_ping',/_(ping|ping_latency|latency|ping_latency_ms)$/),vcField('Downlink',/_(downlink_throughput|downlink|download_speed)$/),vcField('Uplink',/_(uplink_throughput|uplink|upload_speed)$/),vcField('Obstructed',/_obstructed$/),vcField('Uptime',/_uptime$/)]),
+  vcGroup('Power and standby',[vcField('Power','sensor.starlink_power',/_power$/),vcField('Sleep','binary_sensor.starlink_sleep',/_(sleep|sleeping)$/)])
+ ],{primary:true,always:true,empty:'No Starlink telemetry'})
+ ],
+ intelligence:[
+ vcEquipment('autonomy','Autonomy','bolt',/\.vehicle_(autonomy|energy_permission|energy_above_reserve)/,[vcField('Status','sensor.vehicle_autonomy_status'),vcField('Energy permission','input_select.vehicle_energy_permission')],[vcGroup('Decision state',[vcField('Status','sensor.vehicle_autonomy_status'),vcField('Energy permission','input_select.vehicle_energy_permission')])]),
+ vcEquipment('intent','Intent','calendar',/\.vehicle_intent|\.sprinter_calendar_preconditioning_pilot/,[vcField('Status','sensor.vehicle_intent_status')],[vcGroup('Current intent',[vcField('Status','sensor.vehicle_intent_status')])]),
+ vcEquipment('learning','Learning','cells',/\.vehicle_learning/,[vcField('Status','sensor.vehicle_learning_status')],[vcGroup('Learning',[vcField('Status','sensor.vehicle_learning_status')])]),
+ ],
+ chassis:[
+ vcEquipment('psm','Body controller','car',/\.(psm_|vehicle_psm_|vehicle_chassis_)/,[vcField('Status',/_(connected|status)$/)],[vcGroup('Controller',[vcField('Status',/_(connected|status)$/)])]),
+ vcEquipment('tires','Tire monitoring','car',/\.(tpms_|tire_|tyre_)/,[],[],{sensorList:true}),
+ vcEquipment('position','Position & level','car',/\.(vehicle_gps_|vehicle_position_|vehicle_level_)/,[],[],{sensorList:true}),
+ ],
+ utilities:[
+ vcEquipment('water','Water','cells',/\.(fresh_water_|grey_water_|gray_water_|black_water_|water_tank_|vehicle_water_)/,[],[],{sensorList:true}),
+ vcEquipment('lighting','Lighting','light',/\.vehicle_light_/,[],[],{sensorList:true}),
+ vcEquipment('heater','Heater','flame',/\.espar_/,[],[],{sensorList:true}),
+ ],
+ health:[
+ vcEquipment('host','Home Assistant','cells',/\.(system_monitor_|raspberry_pi_)/,[vcField('CPU','sensor.system_monitor_processor_use'),vcField('Free memory','sensor.system_monitor_memory_free')],[vcGroup('Host resources',[vcField('CPU','sensor.system_monitor_processor_use'),vcField('Free memory','sensor.system_monitor_memory_free'),vcField('Disk free','sensor.system_monitor_disk_free_config')])]),
+ vcEquipment('backup','Backups','check',/\.backup_/,[vcField('Last backup','sensor.backup_last_successful_automatic_backup')],[vcGroup('Recovery',[vcField('Last backup','sensor.backup_last_successful_automatic_backup')])]),
+ ],
+};
+export const consoleSystemOrder=['energy','engine','climate','seats','connectivity','intelligence','chassis','utilities','health'];
+export const consoleSystemIcons={energy:'bolt',engine:'engine',climate:'thermometer',seats:'seat',connectivity:'wifi',intelligence:'calendar',chassis:'car',utilities:'light',health:'check'};
+export function equipmentRows(equipment,rows){
+ return rows.filter(r=>equipment.match.test(r.id)||equipment.id==='battery'&&/bms|wattcycle/i.test(r.device)||equipment.id==='solar'&&/smartsolar|mppt/i.test(r.device)||equipment.id==='alternator'&&/orion/i.test(r.device)||equipment.id==='shunt'&&/smartshunt/i.test(r.device)||equipment.id==='engine'&&/obd|vlink|elm327/i.test(r.device));
+}
+export function consoleReading(entity,label){
+ if(!entity||entity.state==null||['unknown','unavailable',''].includes(String(entity.state)))return {text:'Unavailable',missing:true};
+ const raw=String(entity.state),unit=entity.attributes?.unit_of_measurement??'';
+ if(raw==='on'||raw==='off'){
+  const on=raw==='on';
+  const labels=label==='Connection'?['Online','Offline']:label==='Engine'?['Running','Stopped']:label.endsWith('allowed')?['Allowed','Blocked']:null;
+  return {text:labels?labels[on?0:1]:on?'On':'Off',missing:false,active:on};
+ }
+ const value=raw.trim()===''?NaN:Number(raw);
+ if(Number.isFinite(value)){
+  const precision=unit==='V'||unit==='A'||unit==='kWh'?1:unit==='mV'?1:0;
+  return {text:Number(value.toFixed(precision)).toLocaleString('en-US',{maximumFractionDigits:precision})+(unit?' '+unit:''),missing:false,value};
+ }
+ const text=raw.replaceAll('_',' ');
+ return {text:text.length?text[0].toUpperCase()+text.slice(1):'Unavailable',missing:false};
+}
+export function resolveConsoleField(field,rows,states){
+ for(const binding of field.bindings){
+  const ids=typeof binding==='string'?(Object.hasOwn(states,binding)?[binding]:[]):rows.filter(r=>binding.test(r.id)).map(r=>r.id);
+  if(ids.length>1)return {label:field.label,id:null,text:'Multiple devices',missing:true,present:true};
+  if(ids.length===1)return {label:field.label,id:ids[0],...consoleReading(states[ids[0]],field.label),present:true};
+ }
+ return {label:field.label,id:null,text:'Unavailable',missing:true,present:false};
+}
+export function consoleEquipmentView(equipment,rows,states,obd=null){
+ const own=equipmentRows(equipment,rows),field=f=>resolveConsoleField(f,own,states);
+ let summary=equipment.summary.map(field),sections=equipment.sections.map(s=>({label:s.label,metrics:s.fields.map(field).filter(m=>m.present)}));
+ if(equipment.obd&&obd){
+  const mapped=obd.metrics.map(m=>({label:m.label,text:m.value+' '+m.unit+(m.current?'':' · last known'),missing:false,present:true,id:null,key:m.key,value:m.value}));
+  // Never treat retained raw RPM/speed as a current reading on this surface.
+  summary=[{label:'Engine',text:obd.mode==='running'?'Running':obd.mode==='stopped'?'Stopped':'Status unavailable',missing:obd.mode==='unknown',active:obd.mode==='running',present:true},...mapped.filter(m=>['speed','rpm','fuel'].includes(m.key)).slice(0,2)];
+  sections=[{label:'OBD telemetry',metrics:mapped},...sections]; 
+ }
+ if(equipment.climate){
+  const e=states['climate.outequip_ac'];const a=e?.attributes;
+  if(a&&a.state_fresh!==false&&Number.isFinite(Number(a.temperature))&&a.temperature!=null&&String(a.temperature).trim()!==''){
+   sections[0].metrics.push({label:'Set temperature',text:Number(a.temperature).toFixed(0)+'°',id:'climate.outequip_ac',present:true,missing:false});
+  }
+  if(a?.state_fresh===false)summary=summary.map(m=>({...m,text:'Stale',missing:true}));
+ }
+ if(equipment.cells){
+  const cells=own.filter(r=>/^sensor\./.test(r.id)&&/_(cell_\d+_voltage|cell_voltage_\d+|cell\d+_voltage)$/.test(r.id));
+  if(cells.length)sections.push({label:'Cell voltages',metrics:cells.map(r=>({label:r.name,id:r.id,...consoleReading(r.entity,r.name)}))});
+ }
+ if(equipment.seatFeedback){
+  const feedback=own.filter(r=>/^sensor\./.test(r.id)&&/_(seat|surface|backrest|cushion)_?(temperature|temp)$|_(heat|vent)_level$/.test(r.id));
+  if(feedback.length)sections.push({label:'Seat feedback',metrics:feedback.map(r=>({label:r.name,id:r.id,...consoleReading(r.entity,r.name)}))});
+ }
+ if(equipment.sensorList){
+  const metrics=own.filter(r=>/^(sensor|binary_sensor)\./.test(r.id)).map(r=>({label:r.name,id:r.id,...consoleReading(r.entity,r.name)}));
+  summary=metrics.filter(m=>!m.missing).slice(0,2);if(metrics.length)sections.push({label:'Measurements',metrics});
+ }
+ const installed=own.length>0||summary.some(m=>m.id!==null&&m.present);
+ return {summary:summary.filter(m=>m.present!==false),sections:sections.filter(s=>s.metrics.length),installed,count:own.length,connection:equipment.obd?obd?.connection:null};
+}
