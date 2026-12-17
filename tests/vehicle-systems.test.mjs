@@ -18,3 +18,33 @@ test('ordinary controls and diagnostic controls have distinct interaction labels
  assert.equal(interactionLabel('button.audi_a8_seats_beta_arm_read_session'),'Engineering / native');
  assert.equal(interactionLabel('sensor.house_battery_soc'),'Details / history');
 });
+
+test('OBD integration and non-instance suffixes populate engine summaries',()=>{
+ const states={
+  'sensor.sample_adapter_engine_speed':entity('0','rpm'),
+  'sensor.sample_adapter_engine_coolant_temp':entity('unavailable','°F'),
+  'sensor.sample_adapter_vehicle_speed':entity('0','mph'),
+  'sensor.sample_adapter_fuel_level':entity('55','%'),
+  'sensor.sample_adapter_engine_load':entity('12','%'),
+  'sensor.vehicle_obd_engine_evidence':entity('stopped'),
+  'sensor.phone_iphone_battery':entity('80','%')
+ };
+ const registry=[{entity_id:'sensor.sample_adapter_engine_load',platform:'elm327_obd_ii_ble',device_id:'demo'}];
+ const groups=groupVehicleStates(states,registry,[{id:'demo',name:'OBD adapter'}]);
+ assert.equal(groups.engine.length,6);
+ assert.equal(groups.health.length,0);
+ const metrics=systemSummary(vehicleSystems[0],groups.engine,states).metrics;
+ assert.equal(metrics.find(m=>m.label==='Engine speed').text,'0 rpm');
+ assert.equal(metrics.find(m=>m.label==='Fuel level').text,'55 %');
+ assert.equal(metrics.find(m=>m.label==='Coolant temperature').missing,true);
+ assert.equal(metrics.find(m=>m.label==='DPF regeneration').present,false);
+ states['sensor.other_adapter_engine_speed']=entity('50','rpm');
+ const duplicate=groupVehicleStates(states,registry);
+ assert.equal(systemSummary(vehicleSystems[0],duplicate.engine,states).metrics.find(m=>m.label==='Engine speed').text,'Multiple · open system');
+});
+test('BMS device membership discovers nonstandard entity ids without embedding identifiers',()=>{
+ const states={'binary_sensor.example_identifier_charge_mosfet':entity('off')};
+ const groups=groupVehicleStates(states,[{entity_id:Object.keys(states)[0],device_id:'bms'}],[{id:'bms',name:'House battery BMS'}]);
+ assert.equal(groups.energy.length,1);
+ assert.equal(groups.energy[0].text,'off');
+});
