@@ -133,3 +133,8 @@ The mobile engine sheet also omits its routine OBD parked footer when readings a
 ### v0.1.36 parked readiness
 
 Mobile engine sheet replaces the stopped label with elapsed observed parking time when the semantic engine state is off and the adapter is car_off. Elapsed time is derived from the later of those state transitions, updates locally while the dialog is open, and may underestimate after standby delay or HA state restoration. Fuel is retained/last known. Chassis voltage prefers a changed post-parking OBD voltage within six minutes, then a similarly recent Orion input reading after engine-off, then a dated retained parked voltage marked last known. Pre-stop charging readings are excluded. Parked coolant remains hidden because current adapter parked ECU readings are cached, not newly measured. No new polling, safety policy, or equipment commands.
+
+
+### v0.1.37 retained fuel after HA restart
+
+If the adapter's fuel entity is unknown while parked, the mobile engine sheet requests up to seven days of native Recorder history for that single entity once per opening (unless a valid value is already retained). Displays the most recent valid 0–100% sample as Last known; a missing history value remains explicitly unavailable. No new data store, polling, equipment wake-up or service call. Current valid fuel takes precedence. History access/retention may limit recovery.
