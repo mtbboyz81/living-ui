@@ -164,7 +164,7 @@ export class DeveloperConsole extends HTMLElement{
   const panel=document.createElement('living-ui-beta-panel');panel.setAttribute('data-developer-preview','');
   // Never pass the real HA object into a preview. This transport can read only its
   // captured synthetic release; every action and every other WS request is denied.
-  const transport={states:previewStates(design,response.power_brief?.bindings,this.states,this._scene),callWS:async message=>{if(message.type!=='living_ui_publish/get_beta')throw Error('Preview is isolated');return structuredClone(response);},callService:async()=>{throw Error('Preview cannot operate equipment');}};
+  const transport={states:previewStates(design,response.power_brief?.bindings,this.states,this._scene),callWS:async message=>{if(message.type!=='living_ui_publish/get_mobile')throw Error('Preview is isolated');return structuredClone(response);},callService:async()=>{throw Error('Preview cannot operate equipment');}};
   panel.addEventListener('hass-more-info',e=>e.stopPropagation());panel.addEventListener('hass-toggle-menu',e=>e.stopPropagation());
   this._previewTransport=transport;this._preview=panel;panel.hass=transport;this._previewFrame.replaceChildren(panel);
  }
