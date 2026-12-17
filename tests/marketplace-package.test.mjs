@@ -13,7 +13,7 @@ test('Marketplace distribution is self-contained and isolates its element names'
   const manifest=JSON.parse(read(dir+'manifest.json'));
   assert.equal(manifest.domain,'living_ui_publish');
   assert.equal(manifest.config_flow,true);
-  assert.equal(manifest.version,'0.1.28');
+  assert.equal(manifest.version,'0.1.29');
   assert.equal(JSON.parse(read(base+'hacs.json')).homeassistant,'2026.12.0');
   assert.deepEqual(JSON.parse(read(dir+'strings.json')),JSON.parse(read(dir+'translations/en.json')));
   assert.ok(JSON.parse(read(dir+'design.schema.json')).properties.cards);
@@ -21,13 +21,14 @@ test('Marketplace distribution is self-contained and isolates its element names'
   assert.ok(js.includes("customElements.define('living-ui-beta-card'"));
   assert.ok(js.includes("customElements.define('living-ui-beta-panel'"));
   assert.ok(js.includes("customElements.define('living-ui-developer-panel'"));
-  assert.ok(js.includes('Preview cannot operate equipment'));
-  assert.ok(js.includes('Save desktop layout'));
-  assert.ok(js.includes('save_desktop_profile'));
-  assert.ok(read(dir+'__init__.py').includes('DOMAIN + ".desktop"'));
+  assert.ok(!js.includes('Save desktop layout'));
+  assert.ok(js.includes('Vehicle Console'));
+  assert.ok(js.includes('history/history_during_period'));
+  assert.ok(!js.includes('save_desktop_profile'));
+  assert.ok(!read(dir+'__init__.py').includes('DOMAIN + ".desktop"'));
   assert.ok(js.includes('data-read-only-preview'));
   assert.ok(read(dir+'__init__.py').includes('DEVELOPER_PANEL = "living-ui-developer"'));
-  assert.ok(read(dir+'__init__.py').includes('sidebar_title="Developer Console"'));
+  assert.ok(read(dir+'__init__.py').includes('sidebar_title="Vehicle Console"'));
   assert.ok(!js.includes("customElements.define('living-ui',"));
   assert.ok(js.includes("living_ui_publish/get_beta"));
   assert.ok(js.includes('hass-toggle-menu'));
