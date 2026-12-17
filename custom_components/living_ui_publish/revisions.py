@@ -152,56 +152,6 @@ def parse_power_brief(raw):
     return item
 
 
-# Independent desktop design: reuse the established card/theme contract and
-# native revision mechanism. No modifications to mobile release or power bindings.
-DESKTOP_SPANS = (3, 4, 6, 8, 12)
-
-def parse_desktop_profile(raw, schema):
-    if not isinstance(raw, str) or len(raw.encode("utf-8")) > MAX_BYTES:
-        raise ValueError("Desktop profile exceeds size limit")
-    def unique(pairs):
-        result = {}
-        for key, value in pairs:
-            if key in result:
-                raise ValueError("Duplicate JSON key")
-            result[key] = value
-        return result
-    def bad_constant(_):
-        raise ValueError("Nonfinite JSON value")
-    profile = json.loads(raw, object_pairs_hook=unique, parse_constant=bad_constant)
-    if not isinstance(profile, dict) or set(profile) != {"design", "spans"}:
-        raise ValueError("Invalid desktop profile")
-    parse_release(json.dumps({"source_revision":"0000000000000000",
-        "renderer_version":RENDERER,"design":profile["design"]}, allow_nan=False), schema)
-    spans = profile["spans"]
-    cards = profile["design"]["cards"]
-    if not isinstance(spans, dict) or set(spans) != {c["id"] for c in cards}:
-        raise ValueError("Desktop layout must specify every card exactly once")
-    if any(type(v) is not int or v not in DESKTOP_SPANS for v in spans.values()):
-        raise ValueError("Invalid desktop card width")
-    for c in cards:
-        if c.get("tap", {}).get("action", "none") != "none" or any(
-            h.get("tap", {}).get("action", "none") != "none" for h in c.get("hotspots", [])):
-            raise ValueError("Desktop cards cannot define actions")
-    return profile
-
-def empty_desktop():
-    return {"revision":"empty","current":None,"previous":None,"can_restore":False}
-
-def desktop_transition(state, expected, profile=None, rollback=False):
-    if expected != state["revision"]:
-        raise ValueError("Desktop revision conflict; refresh before editing")
-    if rollback and not state["can_restore"]:
-        raise ValueError("No previous desktop revision")
-    target = state["previous"] if rollback else profile
-    if not rollback and target is None:
-        raise ValueError("Missing desktop profile")
-    if target == state["current"]:
-        return state
-    return {"revision":uuid.uuid4().hex,"current":copy.deepcopy(target),
-        "previous":copy.deepcopy(state["current"]),"can_restore":True}
-
-
 def mobile_payload(state, brief):
     current = state["current"]
     release = None if current is None else {
