@@ -37,7 +37,7 @@ read_beta_design:
   description: Administrator-only read of the exact local design and revision. No telemetry or equipment commands.
 patch_beta_appearance:
   name: Edit Living UI beta appearance
-  description: Apply an appearance-only design revision. JSON contains patch, optional card_id, and optional clear array. No equipment binding or command changes. Retains the previous local revision for rollback.
+  description: Apply an appearance-only design revision. JSON contains patch, optional card_id, and optional clear array. spatialControls merges individual fields by control ID; clear accepts spatialControls.ID or spatialControls.ID.FIELD. No equipment binding or command changes. Retains the previous local revision for rollback.
   fields:
     expected_revision:
       required: true
