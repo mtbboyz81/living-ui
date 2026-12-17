@@ -13,7 +13,7 @@ test('Marketplace distribution is self-contained and isolates its element names'
   const manifest=JSON.parse(read(dir+'manifest.json'));
   assert.equal(manifest.domain,'living_ui_publish');
   assert.equal(manifest.config_flow,true);
-  assert.equal(manifest.version,'0.1.27');
+  assert.equal(manifest.version,'0.1.28');
   assert.equal(JSON.parse(read(base+'hacs.json')).homeassistant,'2026.12.0');
   assert.deepEqual(JSON.parse(read(dir+'strings.json')),JSON.parse(read(dir+'translations/en.json')));
   assert.ok(JSON.parse(read(dir+'design.schema.json')).properties.cards);
@@ -145,6 +145,12 @@ test('Marketplace distribution is self-contained and isolates its element names'
   assert.ok(read(dir+'__init__.py').includes("?v="+manifest.version));
   assert.ok(read(dir+'__init__.py').includes('async_register_panel'));
   assert.ok(read(dir+'__init__.py').includes('require_admin=True'));
+  assert.match(read(dir+'__init__.py'),/sidebar_title='Mobile Dashboard'[\s\S]*?require_admin=False/);
+  assert.match(read(dir+'__init__.py'),/sidebar_title="Developer Console"[\s\S]*?require_admin=True/);
+  assert.match(read(dir+'__init__.py'),/def ws_get_beta[\s\S]*?if not connection.user.is_admin/);
+  assert.ok(read(dir+'__init__.py').includes('async_register_admin_service(hass, DOMAIN, "set_mobile_default"'));
+  assert.ok(js.includes('living_ui_publish/get_mobile'));
+  assert.ok(js.includes('Set Mobile Dashboard as vehicle default'));
   assert.ok(read(dir+'__init__.py').includes("sidebar_title='Mobile Dashboard'"));
   assert.ok(read(dir+'__init__.py').includes('PANEL = "living-ui-beta"'));
   assert.ok(js.includes("const START_PANEL = 'living-ui-beta'"));
