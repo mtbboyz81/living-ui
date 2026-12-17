@@ -20,9 +20,8 @@ const panel=get('src/published-interface.mjs').replace(/^import .*?;\n/gm,'')
   .replaceAll("'living-ui'","'living-ui-beta-card'")
   .replaceAll("'living-ui-published'","'living-ui-beta-panel'")
   ;
-const profiles=get('src/interface-profiles.mjs').replace(/^import .*?;\n/gm,'');
-const desktop=get('src/desktop-workspace.mjs').replace(/^import .*?;\n/gm,'');
+const systems=get('src/vehicle-systems.mjs').replace(/^import .*?;\n/gm,'');
 const developer=get('src/developer-console.mjs').replace(/^import .*?;\n/gm,'');
-fs.writeFileSync(new URL('panel.js',integration),isolated+'\n'+panel+'\n'+profiles+'\n'+desktop+'\n'+developer);
+fs.writeFileSync(new URL('panel.js',integration),isolated+'\n'+panel+'\n'+systems+'\n'+developer);
 for(const name of ['README.md','hacs.json'])fs.copyFileSync(new URL('marketplace/'+name,root),new URL(name,target));
 console.log('Marketplace distribution built: dist/marketplace/');
