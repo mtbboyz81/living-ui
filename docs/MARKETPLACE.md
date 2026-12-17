@@ -128,3 +128,8 @@ Replaces the equal-size entity-count tiles with responsive system cards and reus
 The mobile climate sheet uses matching Inside and Outside temperature tiles with no secondary weather-source caption, as requested by the owner. Existing temperature binding, weather.home provenance, unit conversion and unavailable handling are unchanged. The home-weather reading is not a vehicle-mounted measurement; this release changes presentation only.
 
 The mobile engine sheet also omits its routine OBD parked footer when readings are available. Last-known labels, missing-reading messages and connection warnings remain unchanged; the engineering console retains connection diagnostics.
+
+
+### v0.1.36 parked readiness
+
+Mobile engine sheet replaces the stopped label with elapsed observed parking time when the semantic engine state is off and the adapter is car_off. Elapsed time is derived from the later of those state transitions, updates locally while the dialog is open, and may underestimate after standby delay or HA state restoration. Fuel is retained/last known. Chassis voltage prefers a changed post-parking OBD voltage within six minutes, then a similarly recent Orion input reading after engine-off, then a dated retained parked voltage marked last known. Pre-stop charging readings are excluded. Parked coolant remains hidden because current adapter parked ECU readings are cached, not newly measured. No new polling, safety policy, or equipment commands.
