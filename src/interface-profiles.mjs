@@ -7,7 +7,7 @@ export const interfaceProfiles=Object.freeze({
  developer:Object.freeze({id:'developer',label:'Developer Console',viewport:1280,composition:'workspaces',workspaces:Object.freeze(['overview','design','diagnostics'])})
 });
 export function resolveInterfaceProfile(design,id,themeOverride={}){
- const profile=interfaceProfiles[id];if(!profile)throw Error('Unknown interface profile');
+ const profile=Object.hasOwn(interfaceProfiles,id)?interfaceProfiles[id]:null;if(!profile)throw Error('Unknown interface profile');
  if(designErrors(design).length)throw Error('Invalid published design');
  // Validate sparse overrides before resolving, without mutating the saved document.
  const theme=mergeTheme(design.theme,patchAppearance({},themeOverride));
@@ -38,7 +38,10 @@ export function comfortSummary(design,states){
 }
 // Simulations use the actual bound entity IDs but never change real state.
 export function previewStates(design,bindings,live,scene){
- if(scene==='live')return structuredClone(live??{});
+ if(scene==='live'){
+  const ids=new Set([...design.cards.flatMap(dependencies),...Object.values(bindings??{}),'weather.home','sensor.vehicle_precondition_status','timer.vehicle_precondition','script.vehicle_precondition_toggle']);
+  return structuredClone(Object.fromEntries([...ids].filter(id=>Object.hasOwn(live??{},id)).map(id=>[id,live[id]])));
+ }
  if(!['parked','charging','low','unavailable'].includes(scene))throw Error('Unknown preview scenario');
  const states={};
  const set=(id,state,attrs={})=>{if(id)states[id]={state:String(state),attributes:{...attrs}};};
