@@ -14,6 +14,7 @@ from .revisions import empty, parse_release, transition, status, parse_power_bri
 
 DOMAIN = "living_ui_publish"
 PANEL = "living-ui-beta"
+DEVELOPER_PANEL = "living-ui-developer"
 ASSET = "/living_ui_publish/static/panel.js"
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
@@ -42,7 +43,12 @@ async def async_setup_entry(hass, entry):
     await panel_custom.async_register_panel(
         hass, frontend_url_path=PANEL, webcomponent_name='living-ui-beta-panel',
         sidebar_title='Mobile Dashboard', sidebar_icon='mdi:cellphone',
-        module_url=ASSET + '?v=0.1.25', require_admin=True,
+        module_url=ASSET + '?v=0.1.26', require_admin=True,
+    )
+    await panel_custom.async_register_panel(
+        hass, frontend_url_path=DEVELOPER_PANEL, webcomponent_name="living-ui-developer-panel",
+        sidebar_title="Developer Console", sidebar_icon="mdi:monitor-dashboard",
+        module_url=ASSET + "?v=0.1.26", require_admin=True,
     )
     hass.data[DOMAIN] = state
 
@@ -117,6 +123,7 @@ async def async_unload_entry(hass, entry):
     for name in ("publish_beta", "rollback_beta", "status", "configure_power_brief", "read_beta_design", "patch_beta_appearance"):
         hass.services.async_remove(DOMAIN, name)
     frontend.async_remove_panel(hass, PANEL)
+    frontend.async_remove_panel(hass, DEVELOPER_PANEL)
     hass.data.pop(DOMAIN, None)
     hass.data.pop(DOMAIN + ".power_brief", None)
     return True
