@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {vehicleSystems,vehicleReading,groupVehicleStates,systemSummary,interactionLabel} from '../src/vehicle-systems.mjs';
+import {vehicleSystems,vehicleReading,groupVehicleStates,systemSummary,interactionLabel,consoleEquipment,consoleEquipmentView,consoleReading} from '../src/vehicle-systems.mjs';
 const entity=(state,unit)=>({state,attributes:unit?{unit_of_measurement:unit}:{}});
 test('systems recognize known vehicle entities and preserve unknown or missing states',()=>{
  const states={'sensor.house_battery_soc':entity('61','%'),'sensor.battery1_delta_cell_voltage':entity('0','mV'),'sensor.bmw_k_can_adapter_bmw_can_health':entity('unavailable'),'sensor.vehicle_autonomy_status':entity('normal'),'sensor.vehicle_engine_evidence':entity('likely_stopped'),'sensor.starlink_ping':entity('20','ms'),'sensor.outequip_ac_intake_temperature':entity('61','°F'),'sensor.future_controller_temperature':entity('27'),'sensor.iphone_battery_level':entity('70'),'person.example':entity('home')};
@@ -47,4 +47,24 @@ test('BMS device membership discovers nonstandard entity ids without embedding i
  const groups=groupVehicleStates(states,[{entity_id:Object.keys(states)[0],device_id:'bms'}],[{id:'bms',name:'House battery BMS'}]);
  assert.equal(groups.energy.length,1);
  assert.equal(groups.energy[0].text,'off');
+});
+
+test('curated equipment uses BMS reserve, measured charging, separate details, and no invented plan',()=>{
+ const states={'sensor.house_battery_soc':entity('35','%'),'sensor.house_battery_power':entity('-31.104','W'),'sensor.house_battery_voltage':entity('12.96','V'),'sensor.battery1_cell_1_voltage':entity('3.251','V'),'sensor.smartshunt_demo_battery':entity('68','%'),'sensor.solar1_solar_power':entity('0','W'),'sensor.solar1_charge_stage':entity('bulk'),'sensor.solar1_yield_today':entity('0','Wh'),'binary_sensor.starlink_connectivity':entity('on'),'sensor.starlink_ping':entity('30.3','ms')};
+ const groups=groupVehicleStates(states);
+ const get=(system,id)=>consoleEquipmentView(consoleEquipment[system].find(e=>e.id===id),groups[system],states);
+ const battery=get('energy','battery');
+ assert.equal(battery.summary[0].text,'35 %');
+ assert.equal(battery.sections[0].metrics.find(m=>m.label==='Voltage').text,'12.96 V');
+ assert.equal(battery.sections.find(s=>s.label==='Cell voltages').metrics[0].text,'3.251 V');
+ const solar=get('energy','solar');assert.equal(solar.summary[0].text,'0 W');assert.equal(solar.summary[1].text,'Bulk');
+ const star=get('connectivity','starlink');assert.equal(star.summary[0].text,'Online');assert.equal(star.summary[1].missing,true);
+ assert.equal(get('energy','shore').installed,false);
+ assert.equal(consoleReading(entity('0','W'),'Power').missing,false);
+});
+test('curated engine equipment excludes retained raw moving telemetry',()=>{
+ const states={'sensor.demo_obd_engine_speed':entity('681','rpm'),'binary_sensor.vehicle_engine_running':entity('off')};
+ const groups=groupVehicleStates(states);
+ const view=consoleEquipmentView(consoleEquipment.engine[0],groups.engine,states,{mode:'stopped',metrics:[],connection:'OBD parked'});
+ assert.equal(view.summary[0].text,'Stopped');assert.ok(!JSON.stringify(view).includes('681'));
 });

@@ -1,9 +1,9 @@
-import {fileURLToPath} from 'node:url';import fs from 'node:fs';import path from 'node:path';import crypto from 'node:crypto';import {demoDesign,designErrors,mergeTheme} from './model.mjs';
+import {fileURLToPath} from 'node:url';import fs from 'node:fs';import path from 'node:path';import crypto from 'node:crypto';import {demoDesign,designErrors,patchAppearance} from './model.mjs';
 export const file=path.resolve(process.env.LIVING_UI_DESIGN||fileURLToPath(new URL('../design.json',import.meta.url)));
 export const revision=d=>crypto.createHash('sha256').update(JSON.stringify(d)).digest('hex').slice(0,16);
 export function read(){const design=fs.existsSync(file)?JSON.parse(fs.readFileSync(file,'utf8')):structuredClone(demoDesign);const e=designErrors(design);if(e.length)throw Error(e.join('; '));return {revision:revision(design),design};}
 export function write(design,expected){const errors=designErrors(design);if(errors.length)throw Error(errors.join('; '));fs.mkdirSync(path.dirname(file),{recursive:true});const lock=file+'.lock';let fd;try{fd=fs.openSync(lock,'wx');}catch{throw Error('Design is locked by another writer; retry or inspect stale lock.');}try{const old=read();if(expected!==old.revision)throw Error('Revision conflict: read the design again before writing.');archive(old);const tmp=file+'.'+process.pid+'.tmp';fs.writeFileSync(tmp,JSON.stringify(design,null,2)+'\n',{mode:0o600});fs.renameSync(tmp,file);return read();}finally{fs.closeSync(fd);fs.unlinkSync(lock);}}
-export function patchTheme(patch,expected){const d=read().design;d.theme=mergeTheme(d.theme,patch);return write(d,expected);}
+export function patchTheme(patch,expected){const d=read().design;d.theme=patchAppearance(d.theme,patch);return write(d,expected);}
 
 const historyDir=file+'.history';
 function archive(old){fs.mkdirSync(historyDir,{recursive:true,mode:0o700});const target=path.join(historyDir,old.revision+'.json');try{fs.writeFileSync(target,JSON.stringify(old.design,null,2)+'\n',{mode:0o600,flag:'wx'});}catch(e){if(e.code!=='EEXIST')throw e;}}

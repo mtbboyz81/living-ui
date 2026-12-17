@@ -1,4 +1,4 @@
-import { seatKeys, seatState, seatSelection, preconditionState, preconditionContract, spatialPlacement, spatialSlots } from './model.mjs';
+import { seatKeys, seatState, seatSelection, preconditionState, preconditionContract, resolveSpatialControl, resolveSpatialLayout } from './model.mjs';
 import { engineTelemetry } from './engine.mjs';
 import { seatArt } from './seat-art.mjs';
 import { iconPaths, svg } from './appearance.mjs';
@@ -110,28 +110,27 @@ const badges = {pending:'Not fitted',unavailable:'No data',fault:'Fault',conflic
 
 // Optional local beta callback; standalone seat cards remain read-only.
 // Registered controls share one placement registry; empty positions create no elements.
-export function createSpatialControlRegistry(floor,tray){
+export function createSpatialControlRegistry(floor,tray,theme){
   const entries=new Map();
   function layout(){
-    const width=floor.clientWidth;
-    for(const [slot,button] of entries){
-      const p=spatialPlacement(slot,width);
-      button.dataset.placement=p.region;
-      if(p.region==='floor'){
-        button.style.setProperty('--lu-slot-x',p.x+'%');
-        button.style.setProperty('--lu-slot-y',p.y+'%');
-      }
-      const parent=p.region==='tray'?tray:floor;
+    const controls=[...entries.values()],width=floor.clientWidth,height=floor.clientHeight;
+    const layouts=resolveSpatialLayout(controls.map(e=>e.config),width,height,seatLayout.map(s=>s.slice(3)));
+    controls.forEach(({button,config},i)=>{
+      const g=layouts[i];button.dataset.placement=g.region;
+      for(const [k,v] of Object.entries({x:g.x,y:g.y,width:g.width,height:g.height,'face-height':g.faceHeight,'icon-size':g.iconSize}))if(Number.isFinite(v))button.style.setProperty('--lu-spatial-'+k,v+'px');
+      const parent=g.region==='tray'?tray:floor;
       if(button.parentNode!==parent)parent.append(button);
-    }
+    });
   }
   const observer=typeof ResizeObserver==='function'?new ResizeObserver(layout):null;
   observer?.observe(floor);
   return {
-    mount(slot,button,{fallbackToTray=false}={}){
-      if(!Object.hasOwn(spatialSlots,slot)&&slot!=='dashboard')throw Error('Unknown spatial slot');
-      if(entries.has(slot)){if(!fallbackToTray)throw Error('Spatial slot already occupied');button.classList.add('spatial-control');button.dataset.slot=slot;button.dataset.placement='tray';tray.append(button);return;}
-      entries.set(slot,button);button.classList.add('spatial-control');button.dataset.slot=slot;layout();
+    mount(id,button){
+      if(entries.has(id))throw Error('Spatial control already registered');
+      const config=resolveSpatialControl(theme,id);
+      entries.set(id,{button,config});button.classList.add('spatial-control');button.dataset.control=id;button.dataset.slot=config.slot;
+      for(const [k,v] of Object.entries({'icon-stroke':config.iconStroke,'idle-contrast':config.idleContrast*100+'%','idle-tint':config.idleTint*100+'%','active-tint':config.activeTint*100+'%','edge-contrast':config.edgeContrast*100+'%',glow:config.glow*100+'%',radius:config.radius+'px'}))button.style.setProperty('--lu-spatial-'+k,v);
+      layout();
     },
     layout,dispose(){observer?.disconnect();entries.clear();}
   };
@@ -139,46 +138,29 @@ export function createSpatialControlRegistry(floor,tray){
 export function createSeatView(root,config,theme,node,sendIntent,sendPrecondition) {
   const style = node('style');
   style.textContent = seatStyles + seatPanelStyles + `
-.spatial-control{width:48px;height:44px;border:0;background:transparent;padding:0;display:grid;place-items:center;touch-action:manipulation;color:var(--lu-muted)}
-.spatial-control[data-placement=floor],.spatial-control[data-placement=dashboard]{position:absolute;transform:translate(-50%,-50%);z-index:3}
-.spatial-control[data-placement=floor]{left:var(--lu-slot-x);top:var(--lu-slot-y);width:clamp(44px,var(--lu-spatial-width,15cqw),19cqw)}
-.spatial-control[data-placement=dashboard]{left:var(--lu-precondition-x);top:max(22px,min(var(--lu-precondition-y),calc(12.6% - 22px)));width:max(48px,var(--lu-precondition-width))}
+.spatial-control{width:var(--lu-spatial-width,48px);height:var(--lu-spatial-height,44px);border:0;background:transparent;padding:0;display:grid;place-items:center;touch-action:manipulation;color:color-mix(in srgb,var(--lu-text) var(--lu-spatial-idle-contrast,0%),var(--lu-muted))}
+.spatial-control[data-placement=floor],.spatial-control[data-placement=dashboard]{position:absolute;left:var(--lu-spatial-x);top:var(--lu-spatial-y);transform:translate(-50%,-50%);z-index:3}
 .spatial-control-tray{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;padding:4px}
 .spatial-control-tray:not(:has(.spatial-control:not([hidden]))){display:none}
-.spatial-control[data-placement=tray]{position:relative;width:48px;transform:none}
-.precondition-control{--lu-spatial-width:var(--lu-precondition-width)}
-.precondition-control[data-placement=tray] .precondition-face{height:36px}
-.precondition-control[data-placement=tray] svg{width:20px;height:20px}
-.precondition-control[data-placement=tray] .precondition-time{font-size:10px}
-.spatial-control:focus-visible{outline:2px solid var(--lu-text);outline-offset:2px;border-radius:8px}
-.spatial-control[data-placement=floor] .precondition-face{max-width:100%}
-.spatial-control[data-placement=floor] .precondition-time{font-size:clamp(9px,2.8cqw,11px)}
-.spatial-control[data-placement=floor] .precondition-face:has(.precondition-time:not(:empty)){gap:1px}
-.spatial-control[data-placement=floor] .precondition-face:has(.precondition-time:not(:empty)) svg{width:min(15px,var(--lu-precondition-icon-max));height:min(15px,var(--lu-precondition-icon-max))}
-.precondition-control[hidden]{display:none}
-.precondition-control .precondition-face{width:100%;height:clamp(29px,var(--lu-precondition-height),40px);display:flex;align-items:center;justify-content:center;gap:3px;--lu-face-radius:var(--lu-button-radius,calc(var(--lu-radius)*.5));border-radius:var(--lu-face-radius);--lu-face-bevel:var(--lu-precondition-face-bevel,var(--lu-bevel));box-shadow:var(--lu-precondition-face-shadow,var(--lu-shadow)),var(--lu-precondition-face-inset,var(--lu-inset));--lu-material-edge:var(--lu-muted);color:inherit}
-.precondition-control svg{width:clamp(var(--lu-precondition-icon-min),var(--lu-precondition-icon-size),var(--lu-precondition-icon-max));height:clamp(var(--lu-precondition-icon-min),var(--lu-precondition-icon-size),var(--lu-precondition-icon-max));flex:none}
-.precondition-control[data-mode=idle]:not(:disabled){color:color-mix(in srgb,var(--lu-text) var(--lu-precondition-idle-contrast),var(--lu-muted))}
-.precondition-control[data-mode=idle]:not(:disabled) .precondition-face{border-color:color-mix(in srgb,var(--lu-text) var(--lu-button-edge-contrast,var(--lu-precondition-edge-contrast)),var(--lu-role-reserve));--lu-base:color-mix(in srgb,var(--lu-role-reserve) var(--lu-precondition-face-lift),var(--lu-shell))}
-.precondition-control[data-mode=idle]:not(:disabled) svg{stroke-width:var(--lu-precondition-idle-stroke)}
-.precondition-control[data-mode=idle]:not(:disabled) svg path{stroke-width:var(--lu-precondition-idle-stroke)}
+.spatial-control[data-placement=tray]{position:relative;transform:none;max-width:100%}
+.spatial-control:focus-visible{outline:2px solid var(--lu-text);outline-offset:2px;border-radius:var(--lu-spatial-radius,8px)}
+.spatial-control[hidden],.engine-speed[hidden]{display:none}
+.spatial-control .spatial-face{position:relative;display:flex;align-items:center;justify-content:center;gap:4px;width:100%;height:var(--lu-spatial-face-height,36px);border-radius:var(--lu-spatial-radius,8px);--lu-face-radius:var(--lu-spatial-radius,8px);--lu-material-edge:var(--lu-muted);color:inherit;--lu-base:color-mix(in srgb,var(--lu-role-reserve) var(--lu-spatial-idle-tint,0%),var(--lu-shell));border-color:color-mix(in srgb,currentColor var(--lu-spatial-edge-contrast,48%),transparent)}
+.spatial-control svg{width:var(--lu-spatial-icon-size,23px);height:var(--lu-spatial-icon-size,23px);flex:none}
+.spatial-control svg path{stroke-width:var(--lu-spatial-icon-stroke,1.65)}
+.spatial-control[data-active=true]{color:var(--lu-spatial-tone,var(--lu-role-active))}
+.spatial-control[data-active=true] .spatial-face{--lu-edge-width:var(--lu-selected-edge-width,var(--lu-button-edge-width,var(--lu-base-edge-width)));--lu-material-edge:currentColor;--lu-base:color-mix(in srgb,currentColor var(--lu-spatial-active-tint,0%),var(--lu-shell));border-color:color-mix(in srgb,currentColor var(--lu-selected-edge-contrast,100%),transparent);box-shadow:var(--lu-inset),0 0 12px color-mix(in srgb,currentColor var(--lu-spatial-glow,28%),transparent)}
+.spatial-control[data-pending=true] .spatial-face,.spatial-control[data-mode=unknown] .spatial-face{border-style:dashed}
+.spatial-control[data-error=true] .spatial-face{border-color:var(--lu-role-warning)}
+.spatial-control:disabled{cursor:default;opacity:.5}
+.precondition-control .spatial-face{--lu-face-bevel:var(--lu-precondition-face-bevel,var(--lu-bevel));box-shadow:var(--lu-precondition-face-shadow,var(--lu-shadow)),var(--lu-precondition-face-inset,var(--lu-inset))}
+.precondition-control[data-active=true] .spatial-face{box-shadow:var(--lu-precondition-face-inset,var(--lu-inset)),0 0 12px color-mix(in srgb,currentColor var(--lu-spatial-glow,30%),transparent)}
+.precondition-control[data-mode=heat]{--lu-spatial-tone:var(--lu-role-heating)}
+.precondition-control[data-mode=cool]{--lu-spatial-tone:var(--lu-role-cooling)}
 .precondition-control .precondition-time{font-size:clamp(9px,3cqw,11px);font-variant-numeric:tabular-nums;white-space:nowrap}
 .precondition-control .precondition-time:empty{display:none}
-.precondition-control[data-mode=heat]{color:var(--lu-role-heating)}
-.precondition-control[data-mode=cool]{color:var(--lu-role-cooling)}
-.precondition-control:is([data-mode=heat],[data-mode=cool]) .precondition-face{--lu-edge-width:var(--lu-selected-edge-width,var(--lu-button-edge-width,var(--lu-base-edge-width)));--lu-material-edge:currentColor;border-color:color-mix(in srgb,currentColor var(--lu-selected-edge-contrast,100%),transparent);box-shadow:var(--lu-precondition-face-inset,var(--lu-inset)),0 0 12px color-mix(in srgb,currentColor 30%,transparent)}
-.precondition-control[data-pending=true] .precondition-face{border-style:dashed}
-.precondition-control:disabled{cursor:default}
-.precondition-control:disabled[data-mode=idle]{opacity:.5}
-.precondition-control[data-error=true] .precondition-face{border-color:var(--lu-role-warning)}
-.engine-control[hidden],.engine-speed[hidden]{display:none}
-.engine-control[data-placement=dashboard]{left:50%;top:max(22px,5.5%);width:clamp(88px,28cqw,114px)}
-.engine-control[data-placement=tray]{width:96px}
-.engine-control .engine-face{position:relative;display:flex;align-items:center;justify-content:center;gap:5px;width:100%;height:36px;border-radius:var(--lu-button-radius,8px);color:inherit;--lu-material-edge:var(--lu-muted)}
-.engine-control svg{width:23px;height:23px;flex:none}
-.engine-control[data-mode=running]{color:var(--lu-role-active)}
-.engine-control[data-mode=running] .engine-face{--lu-material-edge:currentColor;border-color:currentColor;box-shadow:var(--lu-inset),0 0 10px color-mix(in srgb,currentColor 28%,transparent)}
-.engine-control[data-mode=unknown] .engine-face{border-style:dashed}
+.precondition-control .spatial-face:has(.precondition-time:not(:empty)){gap:1px}
+.precondition-control .spatial-face:has(.precondition-time:not(:empty)) svg{max-width:15px;max-height:15px}
 .engine-speed{font-size:17px;font-weight:var(--lu-font-weight);font-variant-numeric:tabular-nums;white-space:nowrap}
 .engine-speed small{font-size:10px;font-weight:500}
 .engine-sheet .engine-summary{display:flex;align-items:center;justify-content:center;gap:8px;padding:12px;text-align:center}
@@ -205,7 +187,7 @@ export function createSeatView(root,config,theme,node,sendIntent,sendPreconditio
   floor.append(deck);
   appendBench(floor,seatArt);
   const tray=node('div','spatial-control-tray');tray.setAttribute('role','group');tray.setAttribute('aria-label','Cabin controls');
-  const spatial=createSpatialControlRegistry(floor,tray);
+  const spatial=createSpatialControlRegistry(floor,tray,theme);
   let prepButton,prepIcon,prepTime,prepPending=null,prepTimeout,prepError=false,prepLatest={};
   function refreshPrecondition(states=prepLatest){
     prepLatest=states;
@@ -213,7 +195,7 @@ export function createSeatView(root,config,theme,node,sendIntent,sendPreconditio
     const d=preconditionState(states);
     if(prepPending&&((prepPending==='start'&&d.active)||(prepPending==='cancel'&&!d.active))){clearTimeout(prepTimeout);prepPending=null;prepError=false;}
     prepButton.hidden=!d.visible;
-    prepButton.dataset.mode=d.mode;prepButton.dataset.pending=String(!!prepPending||d.mode==='stopping');prepButton.dataset.error=String(prepError);
+    prepButton.dataset.mode=d.mode;prepButton.dataset.active=String(d.mode==='heat'||d.mode==='cool');prepButton.dataset.pending=String(!!prepPending||d.mode==='stopping');prepButton.dataset.error=String(prepError);
     const glyph=d.mode==='heat'?'flame':d.mode==='cool'?'snow':d.mode==='unavailable'||prepError?'question':theme.preconditionIdleIcon;
     if(prepIcon.dataset.glyph!==glyph){prepIcon.dataset.glyph=glyph;prepIcon.replaceChildren(svg(glyph));}
     prepTime.textContent=d.minutes===null?'':d.minutes+'m';
@@ -223,8 +205,8 @@ export function createSeatView(root,config,theme,node,sendIntent,sendPreconditio
   }
   if(sendPrecondition){
     prepButton=node('button','precondition-control');prepButton.type='button';prepButton.hidden=true;
-    const face=node('span','precondition-face lu-material lu-button-face');prepIcon=node('span');prepTime=node('span','precondition-time');
-    face.append(prepIcon,prepTime);prepButton.append(face);spatial.mount(theme.preconditionSlot,prepButton);
+    const face=node('span','precondition-face spatial-face lu-material lu-button-face');prepIcon=node('span');prepTime=node('span','precondition-time');
+    face.append(prepIcon,prepTime);prepButton.append(face);spatial.mount('precondition',prepButton);
     prepButton.onclick=async()=>{
       const d=preconditionState(prepLatest);
       if(prepPending||!(d.canStart||d.canCancel))return;
@@ -243,7 +225,7 @@ export function createSeatView(root,config,theme,node,sendIntent,sendPreconditio
     const d=engineTelemetry(states,Date.now(),connected);
     engineSeen ||= d.visible;
     engineButton.hidden=!engineSeen;
-    engineButton.dataset.mode=d.mode;
+    engineButton.dataset.mode=d.mode;engineButton.dataset.active=String(d.mode==='running');
     engineSpeed.hidden=d.mode!=='running';
     const reading=d.speed===null?'—':String(d.speed);
     if(engineSpeed.firstChild.textContent!==reading)engineSpeed.firstChild.textContent=reading;
@@ -266,9 +248,9 @@ export function createSeatView(root,config,theme,node,sendIntent,sendPreconditio
   }
   if(host.hasAttribute('data-cabin-floorplan')){
     engineButton=node('button','engine-control');engineButton.type='button';engineButton.hidden=true;engineButton.setAttribute('aria-haspopup','dialog');
-    const face=node('span','engine-face lu-material lu-button-face');engineSpeed=node('span','engine-speed');engineSpeed.hidden=true;
+    const face=node('span','engine-face spatial-face lu-material lu-button-face');engineSpeed=node('span','engine-speed');engineSpeed.hidden=true;
     engineSpeed.append(node('span',null,'—'),node('small',null,' mph'));face.append(svg('engine'),engineSpeed);engineButton.append(face);
-    spatial.mount('dashboard',engineButton,{fallbackToTray:true});
+    spatial.mount('engine',engineButton);
     engineSheet=node('dialog','engine-sheet lu-dialog');engineSheet.setAttribute('data-content-focus','');engineSheet.setAttribute('data-popup-profile','');engineSheet.setAttribute('aria-label','Engine and vehicle');
     const header=node('header','lu-title','Engine & vehicle'),x=node('button','lu-close');x.type='button';x.setAttribute('aria-label','Close engine telemetry');x.append(svg('close'));x.onclick=closeEngine;header.append(x);
     engineStatus=node('div','engine-summary lu-material lu-segment');engineStatus.append(svg('engine'),node('strong','lu-value','Engine status unavailable'));

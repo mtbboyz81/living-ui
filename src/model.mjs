@@ -28,7 +28,13 @@ const str={type:'string',minLength:1,maxLength:180};
 const color={type:'string',pattern:'^#[0-9a-fA-F]{6}$'};
 const obj=(properties,required=[])=>({type:'object',properties,required,additionalProperties:false});
 const paletteSchema=obj(Object.fromEntries(Object.keys(palette).map(k=>[k,color])));
-export const themeSchema=obj({palette:paletteSchema,material:enumOf('glass','metal','matte'),texture:enumOf('none','topographic','brushed','grain','weave','frosted'),texturePlacement:enumOf('fill','background','both'),textureOpacity:num(0,0.5),textureScale:num(0.5,3),opacity:num(0.2,1),fillOpacity:num(0.15,1),radius:num(0,40),edgeWidth:num(0,4),edgeGlow:num(0,0.5),depth:enumOf('flat','raised','inset'),shadow:num(0,1),highlight:num(0,0.5),density:enumOf('compact','standard','large'),fontSize:num(14,40),fontWeight:num(400,800),padding:num(4,24),detailTextureStrength:num(0,1),iconScale:num(.75,1.5),iconStroke:num(1,3),preconditionX:num(35,65),preconditionY:num(5,10),preconditionWidth:num(12,24),preconditionHeight:num(7,14),preconditionIconScale:num(.75,1.5),preconditionIdleContrast:num(0,1),preconditionEdgeContrast:num(0,1),preconditionFaceLift:num(0,.5),preconditionIdleStroke:num(1,3),preconditionIdleIcon:enumOf('thermometer','power','calendar'),preconditionSlot:enumOf('dashboard',...Object.keys(spatialSlots)),seatIdleTint:num(0,.5),seatSelectedTint:num(0,.65),seatBorderMode:enumOf('selected-only','all'),popupLabelSize:num(12,20),popupTitleSize:num(16,26),popupValueSize:num(16,28),popupEdgeWidth:num(.5,3),popupEdgeContrast:num(.1,.8),popupRadius:num(8,32),popupHighlightStrength:num(0,1),popupShadowStrength:num(0,1),popupBottomGap:num(4,24),popupClimateIdleTint:num(0,.5),popupClimateSelectedTint:num(0,.65),popupPowerEnergyLayout:enumOf('rows','tiles'),popupAmbientStyle:enumOf('segments','plain'),popupSegmentTextureStrength:num(0,1),popupBevelStrength:num(0,1),segmentEdgeWidth:num(.5,3),segmentEdgeContrast:num(.1,.8),segmentRadius:num(4,32),segmentPadding:num(6,24),segmentGap:num(4,20),buttonEdgeWidth:num(.5,3),buttonEdgeContrast:num(.1,.8),buttonRadius:num(4,24),buttonMinHeight:num(44,68),buttonTextureStrength:num(0,1),buttonIdleTint:num(0,.5),buttonSelectedTint:num(0,.65),selectedEdgeWidth:num(.5,4),selectedEdgeContrast:num(.3,1),buttonIconScale:num(.75,1.5),statusTextSize:num(12,20),statusPendingOpacity:num(.35,1),readingScale:num(.85,1.2),popupMaxWidth:num(320,640),popupSideGap:num(4,24),popupHeaderGap:num(4,20),popupSectionGap:num(8,28),popupTitleWeight:num(400,800),popupCloseSize:num(44,56),popupCloseContrast:num(.1,.8),buttonDisabledOpacity:num(.3,.65),metricSurfaceOpacity:num(0,.5),preconditionFaceShadow:num(0,1)});
+// The same sparse data contract serves every registered accessory button. IDs are
+// renderer-owned; adding a configuration entry never adds an action or a device.
+export const spatialControlSchema=obj({slot:enumOf('dashboard',...Object.keys(spatialSlots)),offsetX:num(-25,25),offsetY:num(-15,15),width:num(10,40),height:num(24,64),iconSize:num(12,36),iconStroke:num(1,3),idleContrast:num(0,1),idleTint:num(0,.5),activeTint:num(0,.65),edgeContrast:num(.1,1),glow:num(0,.6),radius:num(4,24)});
+const spatialControlKey='^(?!constructor$|prototype$)[a-z][a-z0-9_-]{0,31}$';
+const spatialControlsSchema={type:'object',properties:{defaults:spatialControlSchema},patternProperties:{[spatialControlKey]:spatialControlSchema},maxProperties:24,additionalProperties:false};
+const consoleLayoutSchema=obj(Object.fromEntries(['energy','engine','climate','seats','connectivity','intelligence','chassis','utilities','health'].map(id=>[id,{type:'integer',enum:[4,6,8,12]}])));
+export const themeSchema=obj({consoleLayout:consoleLayoutSchema,consolePopupWidth:num(320,900),spatialControls:spatialControlsSchema,palette:paletteSchema,material:enumOf('glass','metal','matte'),texture:enumOf('none','topographic','brushed','grain','weave','frosted'),texturePlacement:enumOf('fill','background','both'),textureOpacity:num(0,0.5),textureScale:num(0.5,3),opacity:num(0.2,1),fillOpacity:num(0.15,1),radius:num(0,40),edgeWidth:num(0,4),edgeGlow:num(0,0.5),depth:enumOf('flat','raised','inset'),shadow:num(0,1),highlight:num(0,0.5),density:enumOf('compact','standard','large'),fontSize:num(14,40),fontWeight:num(400,800),padding:num(4,24),detailTextureStrength:num(0,1),iconScale:num(.75,1.5),iconStroke:num(1,3),preconditionX:num(35,65),preconditionY:num(5,10),preconditionWidth:num(12,24),preconditionHeight:num(7,14),preconditionIconScale:num(.75,1.5),preconditionIdleContrast:num(0,1),preconditionEdgeContrast:num(0,1),preconditionFaceLift:num(0,.5),preconditionIdleStroke:num(1,3),preconditionIdleIcon:enumOf('thermometer','power','calendar'),preconditionSlot:enumOf('dashboard',...Object.keys(spatialSlots)),seatIdleTint:num(0,.5),seatSelectedTint:num(0,.65),seatBorderMode:enumOf('selected-only','all'),popupLabelSize:num(12,20),popupTitleSize:num(16,26),popupValueSize:num(16,28),popupEdgeWidth:num(.5,3),popupEdgeContrast:num(.1,.8),popupRadius:num(8,32),popupHighlightStrength:num(0,1),popupShadowStrength:num(0,1),popupBottomGap:num(4,24),popupClimateIdleTint:num(0,.5),popupClimateSelectedTint:num(0,.65),popupPowerEnergyLayout:enumOf('rows','tiles'),popupAmbientStyle:enumOf('segments','plain'),popupSegmentTextureStrength:num(0,1),popupBevelStrength:num(0,1),segmentEdgeWidth:num(.5,3),segmentEdgeContrast:num(.1,.8),segmentRadius:num(4,32),segmentPadding:num(6,24),segmentGap:num(4,20),buttonEdgeWidth:num(.5,3),buttonEdgeContrast:num(.1,.8),buttonRadius:num(4,24),buttonMinHeight:num(44,68),buttonTextureStrength:num(0,1),buttonIdleTint:num(0,.5),buttonSelectedTint:num(0,.65),selectedEdgeWidth:num(.5,4),selectedEdgeContrast:num(.3,1),buttonIconScale:num(.75,1.5),statusTextSize:num(12,20),statusPendingOpacity:num(.35,1),readingScale:num(.85,1.2),popupMaxWidth:num(320,640),popupSideGap:num(4,24),popupHeaderGap:num(4,20),popupSectionGap:num(8,28),popupTitleWeight:num(400,800),popupCloseSize:num(44,56),popupCloseContrast:num(.1,.8),buttonDisabledOpacity:num(.3,.65),metricSurfaceOpacity:num(0,.5),preconditionFaceShadow:num(0,1)});
 const binding=obj({entity:{type:'string',pattern:'^[a-z_][a-z0-9_]*\\.[a-z0-9_]+$'},attribute:str},['entity']);
 const action=obj({action:enumOf('none','more-info','navigate'),entity:binding.properties.entity,path:{type:'string',pattern:'^(#[-a-zA-Z0-9_]+|/[a-zA-Z0-9_/#.-]*)$'}},['action']);
 const hotspot=obj({id:str,label:str,x:num(0,100),y:num(0,100),binding,kind:enumOf('dot','chip'),role:enumOf('active','heating','cooling','light','charging'),tap:action},['id','label','x','y','binding']);
@@ -44,7 +50,7 @@ export const designSchema=obj({schemaVersion:{type:'integer',enum:[1]},theme:the
 export function validate(schema,value,path='$') {
   const errors=[]; const visit=(s,v,p)=>{
     if(s.enum&&!s.enum.includes(v))errors.push(`${p}: expected one of ${s.enum.join(', ')}`);
-    if(s.type==='object') {if(!v||typeof v!=='object'||Array.isArray(v)){errors.push(`${p}: expected object`);return;} for(const k of s.required||[])if(!Object.hasOwn(v,k))errors.push(`${p}.${k}: required`);for(const [k,x] of Object.entries(v)){if(!Object.hasOwn(s.properties,k)){errors.push(`${p}.${k}: unknown property`);continue;}visit(s.properties[k],x,`${p}.${k}`);}}
+    if(s.type==='object') {if(!v||typeof v!=='object'||Array.isArray(v)){errors.push(`${p}: expected object`);return;} if(Object.keys(v).length>(s.maxProperties??Infinity))errors.push(`${p}: too many properties`); for(const k of s.required||[])if(!Object.hasOwn(v,k))errors.push(`${p}.${k}: required`);for(const [k,x] of Object.entries(v)){const child=Object.hasOwn(s.properties??{},k)?s.properties[k]:Object.entries(s.patternProperties??{}).find(([pattern])=>new RegExp(pattern).test(k))?.[1];if(!child){errors.push(`${p}.${k}: unknown property`);continue;}visit(child,x,`${p}.${k}`);}}
     if(s.type==='array'){if(!Array.isArray(v)){errors.push(`${p}: expected array`);return;}if(v.length<(s.minItems??0)||v.length>(s.maxItems??Infinity))errors.push(`${p}: invalid length`);v.forEach((x,i)=>visit(s.items,x,`${p}[${i}]`));}
     if(s.type==='number'||s.type==='integer'){if(typeof v!=='number'||!Number.isFinite(v)||(s.type==='integer'&&!Number.isInteger(v))||v<(s.minimum??-Infinity)||v>(s.maximum??Infinity))errors.push(`${p}: invalid number`);}
     if(s.type==='string'&&(typeof v!=='string'||v.length<(s.minLength??0)||v.length>(s.maxLength??Infinity)||(s.pattern&&!new RegExp(s.pattern).test(v))))errors.push(`${p}: invalid string`);
@@ -63,15 +69,63 @@ export function designErrors(d){let e=validate(designSchema,d);if(e.length)retur
 // Sparse appearance-only edits preserve inherited defaults, and clear restores inheritance.
 export function patchAppearance(theme={},patch={},clear=[]){
   const errors=validate(themeSchema,patch);if(errors.length)throw Error(errors.join('; '));
-  const next=structuredClone(theme);for(const key of clear){if(!Object.hasOwn(themeSchema.properties,key))throw Error('Unknown appearance property: '+key);delete next[key];}
-  for(const [key,value] of Object.entries(patch))next[key]=key==='palette'?{...next.palette,...value}:value;
+  const next=structuredClone(theme);for(const key of clear){
+    if(typeof key!=='string')throw Error('Invalid appearance reset');
+    if(Object.hasOwn(themeSchema.properties,key)){delete next[key];continue;}
+    const [root,id,field,...rest]=key.split('.');
+    if(root!=='spatialControls'||!id||!new RegExp(spatialControlKey).test(id)||rest.length||(field!==undefined&&!Object.hasOwn(spatialControlSchema.properties,field)))throw Error('Unknown appearance property: '+key);
+    if(Object.hasOwn(next.spatialControls??{},id)){
+      if(field===undefined)delete next.spatialControls[id];else delete next.spatialControls[id][field];
+    }
+  }
+  for(const [key,value] of Object.entries(patch))next[key]=['palette','consoleLayout'].includes(key)?{...next[key],...value}:key==='spatialControls'?mergeSpatialControls(next.spatialControls,value):value;
+  const mergedErrors=validate(themeSchema,next);if(mergedErrors.length)throw Error(mergedErrors.join('; '));
   return next;
 }
 // Optional group tokens fall back to the existing theme, not a second competing palette.
 export function appearanceGroupDefaults(t){
  return {segmentEdgeWidth:t.popupEdgeWidth,segmentEdgeContrast:t.popupEdgeContrast,segmentRadius:Math.max(4,t.radius*.65),segmentPadding:t.padding,segmentGap:Math.max(6,Math.round(t.padding*.8)),buttonEdgeWidth:t.popupEdgeWidth,buttonEdgeContrast:t.popupEdgeContrast,buttonRadius:Math.max(4,t.radius*.65),buttonMinHeight:44,buttonTextureStrength:t.popupSegmentTextureStrength,buttonIdleTint:t.popupClimateIdleTint,buttonSelectedTint:t.popupClimateSelectedTint,selectedEdgeWidth:t.popupEdgeWidth,selectedEdgeContrast:1,buttonIconScale:1,statusTextSize:t.popupLabelSize,statusPendingOpacity:1,readingScale:1,preconditionFaceShadow:t.shadow};
 }
-export function mergeTheme(...themes){return themes.reduce((a,b)=>({...a,...b,palette:{...a.palette,...b?.palette}}),structuredClone(defaultTheme));}
+export function mergeSpatialControls(a={},b={}){
+ return Object.fromEntries([...new Set([...Object.keys(a),...Object.keys(b)])].map(id=>[id,{...(Object.hasOwn(a,id)?a[id]:{}),...(Object.hasOwn(b,id)?b[id]:{})}]));
+}
+export function mergeTheme(...themes){return themes.reduce((a,b)=>({...a,...b,palette:{...a.palette,...b?.palette},...((a.consoleLayout||b?.consoleLayout)?{consoleLayout:{...a.consoleLayout,...b?.consoleLayout}}:{}),...((a.spatialControls||b?.spatialControls)?{spatialControls:mergeSpatialControls(a.spatialControls,b?.spatialControls)}:{})}),structuredClone(defaultTheme));}
+// Legacy preconditioning settings remain authoritative until a field is overridden.
+// Width is % of floor width; height/iconSize are pixels. Offsets are % of floor dimensions.
+export function resolveSpatialControl(theme,id){
+ const t=theme,legacy=id==='precondition',engine=id==='engine';
+ const base={slot:legacy?t.preconditionSlot:engine?'dashboard':'console-1',offsetX:legacy&&t.preconditionSlot==='dashboard'?t.preconditionX-50:0,offsetY:legacy&&t.preconditionSlot==='dashboard'?t.preconditionY-8.05:engine?-2.55:0,width:legacy?t.preconditionWidth:engine?28:16,height:null,iconSize:null,iconStroke:legacy?t.preconditionIdleStroke:t.iconStroke,idleContrast:legacy?t.preconditionIdleContrast:0,idleTint:legacy?t.preconditionFaceLift:0,activeTint:0,edgeContrast:legacy?(t.buttonEdgeContrast??t.preconditionEdgeContrast):.48,glow:engine?.28:.30,radius:t.buttonRadius??Math.max(4,t.radius*.5)};
+ const common=t.spatialControls?.defaults??{},specific=Object.hasOwn(t.spatialControls??{},id)?t.spatialControls[id]:{};
+ const config={...base,...common,...specific};
+ // Legacy absolute dashboard coordinates apply only to the legacy slot unless explicitly overridden.
+ if(config.slot!==base.slot){if(common.offsetX===undefined&&specific.offsetX===undefined)config.offsetX=0;if(common.offsetY===undefined&&specific.offsetY===undefined)config.offsetY=0;}
+ return {...config,id,legacy,engine,widthCustom:common.width!==undefined||specific.width!==undefined,legacyHeight:t.preconditionHeight,legacyIconScale:t.preconditionIconScale*t.iconScale*(t.buttonIconScale??1)};
+}
+export function spatialControlGeometry(control,width,height){
+ if(!Number.isFinite(width)||!Number.isFinite(height)||width<spatialMinWidth||height<=0)return {region:'tray',width:control.widthCustom?Math.max(44,Math.min(114,width*control.width/100||44)):control.engine?96:48,height:Math.max(44,control.height??36),faceHeight:control.height??36,iconSize:control.iconSize??(control.engine?23:20)};
+ const p=spatialPlacement(control.slot,width);
+ const bound=(v,a,b)=>Math.min(b,Math.max(a,v));
+ const w=control.widthCustom?bound(width*control.width/100,44,Math.min(width,160)):control.engine?bound(width*.28,88,114):control.legacy?bound(width*control.width/100,control.slot==='dashboard'?48:44,control.slot==='dashboard'?160:width*.19):bound(width*control.width/100,44,114);
+ const faceHeight=control.height??(control.legacy?bound(width*control.legacyHeight/100,29,40):36);
+ const h=Math.max(44,faceHeight);
+ const iconSize=control.iconSize??(control.legacy?bound(width*.06*control.legacyIconScale,16*control.legacyIconScale,24*control.legacyIconScale):23);
+ const x=width*((p.region==='dashboard'?50:p.x)+control.offsetX)/100;
+ const rawY=height*((p.region==='dashboard'?8.05:p.y)+control.offsetY)/100;
+ const y=p.region==='dashboard'?bound(rawY,h/2,Math.max(h/2,height*.126-h/2)):rawY;
+ return {region:p.region,x,y,width:w,height:h,faceHeight,iconSize};
+}
+// Reserve actual seat artwork touch regions and earlier registered buttons.
+export function resolveSpatialLayout(controls,width,height,seats=[]){
+ const occupied=seats.map(([x,y])=>({x:x/360*width,y:y/634*height,width:Math.max(44,width*.215),height:Math.max(44,height*.186)}));
+ const slots=new Set();
+ return controls.map(control=>{
+  const g=spatialControlGeometry(control,width,height);
+  if(g.region==='tray')return g;
+  const overlap=occupied.some(b=>Math.abs(g.x-b.x)<(g.width+b.width)/2&&Math.abs(g.y-b.y)<(g.height+b.height)/2);
+  if(slots.has(control.slot)||overlap||g.x-g.width/2<0||g.x+g.width/2>width||g.y-g.height/2<0||g.y+g.height/2>height)return {...g,region:'tray'};
+  slots.add(control.slot);occupied.push(g);return g;
+ });
+}
 export function readBinding(binding,states){if(!binding)return {ok:false,raw:null};const s=states?.[binding.entity];if(!s||['unknown','unavailable'].includes(s.state))return {ok:false,raw:null};const raw=binding.attribute?s.attributes?.[binding.attribute]:s.state;return {ok:raw!==undefined&&raw!==null&&raw!==''&&!['unknown','unavailable'].includes(raw),raw};}
 export const numeric=r=>r.ok&&typeof r.raw!=='boolean'&&String(r.raw).trim()!==''&&Number.isFinite(Number(r.raw))?Number(r.raw):null;
 export const active=r=>r.ok&&!['off','idle','0','false','disconnected','not_home','standby'].includes(String(r.raw).toLowerCase());

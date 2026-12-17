@@ -13,7 +13,7 @@ test('Marketplace distribution is self-contained and isolates its element names'
   const manifest=JSON.parse(read(dir+'manifest.json'));
   assert.equal(manifest.domain,'living_ui_publish');
   assert.equal(manifest.config_flow,true);
-  assert.equal(manifest.version,'0.1.31');
+  assert.equal(manifest.version,'0.1.33');
   assert.equal(JSON.parse(read(base+'hacs.json')).homeassistant,'2026.12.0');
   assert.deepEqual(JSON.parse(read(dir+'strings.json')),JSON.parse(read(dir+'translations/en.json')));
   assert.ok(JSON.parse(read(dir+'design.schema.json')).properties.cards);
@@ -70,7 +70,7 @@ test('Marketplace distribution is self-contained and isolates its element names'
   assert.ok(js.includes('var(--lu-popup-segment-texture-strength,.5)'));
   assert.ok(js.includes('this._t.popupAmbientStyle'));
   assert.ok(js.includes("node('button','lu-button lu-selectable lu-material')"));
-  assert.ok(js.includes("node('span','precondition-face lu-material lu-button-face')"));
+  assert.ok(js.includes("node('span','precondition-face spatial-face lu-material lu-button-face')"));
   assert.ok(js.includes("node('div','thermostat lu-material lu-segment')"));
   assert.ok(js.includes('var(--lu-segment-edge-width,var(--lu-popup-edge-width))'));
   assert.ok(js.includes('var(--lu-button-selected-tint,var(--lu-local-selected-tint,30%))'));
@@ -88,12 +88,10 @@ test('Marketplace distribution is self-contained and isolates its element names'
   assert.ok(js.includes('if(!force&&sig===this._sheetSignature)return;'));
   assert.ok(js.includes('if(this._sent!==null&&!d.commandPending&&d.target!==null'));
   assert.ok(js.includes('precondition-control'));
-  assert.ok(js.includes('width:clamp(44px,var(--lu-spatial-width,15cqw),19cqw)'));
-  assert.ok(js.includes('spatial.mount(theme.preconditionSlot,prepButton)'));
-  assert.ok(js.includes('Spatial slot already occupied'));
-  assert.ok(js.includes('.precondition-control[data-mode=idle]:not(:disabled) .precondition-face'));
-  assert.ok(js.includes('.precondition-control[data-mode=idle]:not(:disabled) svg path{stroke-width:var(--lu-precondition-idle-stroke)}'));
-  assert.ok(js.includes('.precondition-control:disabled[data-mode=idle]{opacity:.5}'));
+  assert.ok(js.includes("spatial.mount('precondition',prepButton)"));
+  assert.ok(js.includes("spatial.mount('engine',engineButton)"));
+  assert.ok(js.includes('resolveSpatialLayout('));
+  assert.ok(JSON.parse(read(dir+'design.schema.json')).properties.theme.properties.spatialControls.patternProperties);
   assert.ok(js.includes("callService('script','turn_on',{entity_id,variables:{request}})"));
   assert.ok(js.includes('prepButton.hidden=!d.visible'));
   assert.ok(js.includes("node('dialog','climate-sheet lu-dialog')"));
@@ -135,7 +133,6 @@ test('Marketplace distribution is self-contained and isolates its element names'
   assert.ok(read(dir+'__init__.py').includes('"patch_beta_appearance", edit_appearance'));
   assert.ok(read(dir+'__init__.py').includes('"read_beta_design", read_design'));
   assert.ok(read(dir+'services.yaml').includes('patch_beta_appearance:'));
-  assert.ok(js.includes('top:max(22px,min(var(--lu-precondition-y),calc(12.6% - 22px)))'));
   assert.ok(js.includes('theme.preconditionIdleIcon'));
   assert.ok(read(dir+'services.yaml').includes('configure_power_brief:'));
   assert.ok(js.includes('.finish::after'));

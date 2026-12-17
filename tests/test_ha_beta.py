@@ -64,6 +64,31 @@ class Beta(unittest.TestCase):
         with self.assertRaises(ValueError):
             m.patch_beta_appearance(next_state,next_state["revision"],'{"patch":{"iconScale":NaN}}',schema)
 
+    def test_spatial_revision(self):
+        fixture=json.loads(json.dumps(design))
+        fixture["cards"].append({"id":"seat-climate-test","label":"Cabin","kind":"seats","seats":{"driver":{"heat":"sensor.demo_heat","vent":"sensor.demo_vent","source":"request"}}})
+        initial=m.transition(m.empty(),"empty",m.parse_release(release(fixture),schema))
+        card_id="seat-climate-test"
+        def edit(state,patch,clear=[]):
+            return m.patch_beta_appearance(state,state["revision"],json.dumps({"card_id":card_id,"patch":patch,"clear":clear}),schema)
+        first=edit(initial,{"spatialControls":{"defaults":{"iconStroke":2},"engine":{"width":24,"offsetY":-3},"precondition":{"height":36}}})
+        second=edit(first,{"spatialControls":{"engine":{"offsetY":-1}}})
+        fields=next(c for c in second["current"]["design"]["cards"] if c["id"]==card_id)["theme"]["spatialControls"]
+        self.assertEqual(fields["engine"],{"width":24,"offsetY":-1})
+        self.assertEqual(fields["precondition"],{"height":36})
+        self.assertEqual(fields["defaults"],{"iconStroke":2})
+        third=edit(second,{},["spatialControls.engine.offsetY"])
+        fields=next(c for c in third["current"]["design"]["cards"] if c["id"]==card_id)["theme"]["spatialControls"]
+        self.assertEqual(fields["engine"],{"width":24})
+        self.assertEqual(m.transition(second,second["revision"],rollback=True)["current"],first["current"])
+        for bad in [{"engine":{"service":"switch.turn_on"}},{"engine":{"slot":"invalid"}},{"engine":{"width":100}},{"constructor":{"width":20}}]:
+            with self.assertRaises(ValueError):
+                edit(second,{"spatialControls":bad})
+        with self.assertRaises(ValueError):
+            m.patch_beta_appearance(second,initial["revision"],json.dumps({"patch":{"spatialControls":{"engine":{"width":25}}}}),schema)
+        with self.assertRaises(ValueError):
+            edit(second,{},["spatialControls.engine.service"])
+
     def test_duplicate_cards(self):
         d=json.loads(json.dumps(design))
         d["cards"].append(d["cards"][0])
