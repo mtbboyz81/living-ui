@@ -244,7 +244,8 @@ export function createSeatView(root,config,theme,node,sendIntent,sendPreconditio
       if(!metric.current)tile.append(node('small','lu-label','Last known'));
       engineGrid.append(tile);
     }
-    engineNote.textContent=d.connection+(d.metrics.length?'':' · No available readings');
+    engineNote.hidden=d.connection==='OBD parked'&&d.metrics.length>0;
+    engineNote.textContent=d.connection==='OBD parked'?(d.metrics.length?'':'No available readings'):d.connection+(d.metrics.length?'':' · No available readings');
   }
   if(host.hasAttribute('data-cabin-floorplan')){
     engineButton=node('button','engine-control');engineButton.type='button';engineButton.hidden=true;engineButton.setAttribute('aria-haspopup','dialog');
