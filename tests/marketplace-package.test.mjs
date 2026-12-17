@@ -13,7 +13,7 @@ test('Marketplace distribution is self-contained and isolates its element names'
   const manifest=JSON.parse(read(dir+'manifest.json'));
   assert.equal(manifest.domain,'living_ui_publish');
   assert.equal(manifest.config_flow,true);
-  assert.equal(manifest.version,'0.1.35');
+  assert.equal(manifest.version,'0.1.36');
   assert.equal(JSON.parse(read(base+'hacs.json')).homeassistant,'2026.12.0');
   assert.deepEqual(JSON.parse(read(dir+'strings.json')),JSON.parse(read(dir+'translations/en.json')));
   assert.ok(JSON.parse(read(dir+'design.schema.json')).properties.cards);
