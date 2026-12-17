@@ -1,16 +1,17 @@
-"""Admin-only beta publication via existing Home Assistant authentication."""
+"""Authenticated mobile access; administrator-only design and default management."""
 import asyncio
 import json
 from pathlib import Path
 import probatio
 from homeassistant.components import frontend, panel_custom, websocket_api
 from homeassistant.components.http import StaticPathConfig
+from homeassistant.components.frontend.storage import async_system_store, async_user_store
 from homeassistant.helpers import config_validation as cv
 from homeassistant.core import SupportsResponse, callback
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers.service import async_register_admin_service
 from homeassistant.helpers.storage import Store
-from .revisions import empty, parse_release, transition, status, parse_power_brief, patch_beta_appearance, empty_desktop, parse_desktop_profile, desktop_transition
+from .revisions import empty, parse_release, transition, status, parse_power_brief, patch_beta_appearance, empty_desktop, parse_desktop_profile, desktop_transition, mobile_payload, apply_mobile_defaults
 
 DOMAIN = "living_ui_publish"
 PANEL = "living-ui-beta"
@@ -23,6 +24,7 @@ async def async_setup(hass, config):
         StaticPathConfig(ASSET, str(Path(__file__).with_name("panel.js")), False)
     ])
     websocket_api.async_register_command(hass, ws_get_beta)
+    websocket_api.async_register_command(hass, ws_get_mobile)
     return True
 
 async def async_setup_entry(hass, entry):
@@ -48,12 +50,12 @@ async def async_setup_entry(hass, entry):
     await panel_custom.async_register_panel(
         hass, frontend_url_path=PANEL, webcomponent_name='living-ui-beta-panel',
         sidebar_title='Mobile Dashboard', sidebar_icon='mdi:cellphone',
-        module_url=ASSET + '?v=0.1.27', require_admin=True,
+        module_url=ASSET + '?v=0.1.28', require_admin=False,
     )
     await panel_custom.async_register_panel(
         hass, frontend_url_path=DEVELOPER_PANEL, webcomponent_name="living-ui-developer-panel",
         sidebar_title="Developer Console", sidebar_icon="mdi:monitor-dashboard",
-        module_url=ASSET + "?v=0.1.27", require_admin=True,
+        module_url=ASSET + "?v=0.1.28", require_admin=True,
     )
     hass.data[DOMAIN] = state
 
@@ -131,6 +133,21 @@ async def async_setup_entry(hass, entry):
     async def restore_desktop(call):
         return await change_desktop(call, rollback=True)
 
+    async def set_mobile_default(call):
+        if state["current"] is None:
+            raise ServiceValidationError("Publish a mobile design before setting the default")
+        try:
+            async with lock:
+                users = await hass.auth.async_get_users()
+                system = await async_system_store(hass)
+                return await apply_mobile_defaults(system, users,
+                    lambda user_id: async_user_store(hass, user_id), PANEL)
+        except (ValueError, TypeError, KeyError, OSError) as err:
+            raise ServiceValidationError("Default update not confirmed; check preferences and retry") from err
+
+    async_register_admin_service(hass, DOMAIN, "set_mobile_default", set_mobile_default,
+        supports_response=SupportsResponse.OPTIONAL)
+
     async_register_admin_service(hass, DOMAIN, "read_desktop_profile", read_desktop,
         supports_response=SupportsResponse.ONLY)
     async_register_admin_service(hass, DOMAIN, "save_desktop_profile", save_desktop,
@@ -156,7 +173,7 @@ async def async_setup_entry(hass, entry):
     return True
 
 async def async_unload_entry(hass, entry):
-    for name in ("publish_beta", "rollback_beta", "status", "configure_power_brief", "read_beta_design", "patch_beta_appearance", "read_desktop_profile", "save_desktop_profile", "rollback_desktop_profile"):
+    for name in ("publish_beta", "rollback_beta", "status", "configure_power_brief", "read_beta_design", "patch_beta_appearance", "read_desktop_profile", "save_desktop_profile", "rollback_desktop_profile", "set_mobile_default"):
         hass.services.async_remove(DOMAIN, name)
     frontend.async_remove_panel(hass, PANEL)
     frontend.async_remove_panel(hass, DEVELOPER_PANEL)
@@ -176,3 +193,16 @@ def ws_get_beta(hass, connection, msg):
         connection.send_error(msg["id"], "not_ready", "Living UI is not configured")
         return
     connection.send_result(msg["id"], {"status": status(state), "release": state["current"], "power_brief": hass.data.get(DOMAIN + ".power_brief"), "desktop": hass.data.get(DOMAIN + ".desktop", empty_desktop())})
+
+
+@websocket_api.websocket_command({probatio.Required("type"): "living_ui_publish/get_mobile"})
+@callback
+def ws_get_mobile(hass, connection, msg):
+    # HA authenticates the connection. Do not return engineering drafts, history
+    # or desktop configuration here. Native HA entity permissions still govern
+    # all state visibility and equipment actions.
+    state = hass.data.get(DOMAIN)
+    if state is None:
+        connection.send_error(msg["id"], "not_ready", "Living UI is not configured")
+        return
+    connection.send_result(msg["id"], mobile_payload(state, hass.data.get(DOMAIN + ".power_brief")))
