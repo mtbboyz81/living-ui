@@ -105,5 +105,43 @@ try{
  assert.equal(await page.evaluate(()=>JSON.stringify(window.consolePanel._design)),mobileBefore);
  assert.equal(await page.evaluate(()=>window.requests.filter(r=>r.type==='call_service').length),4);
  console.log('Desktop layout editing, independent theme, add/reorder/resize, persisted save/restore and mobile isolation passed.');
+ const roles=await page.evaluate(async()=>{
+  const {demoDesign,demoStates,VERSION}=await import('/panel.js');
+  const requests=[],panel=document.createElement('living-ui-beta-panel');
+  const design=structuredClone(demoDesign);
+  const response={status:{revision:'mobile-test',renderer_version:VERSION},release:{renderer_version:VERSION,design},power_brief:null};
+  let preference={other:'preserved'};
+  const callWS=async msg=>{
+   requests.push(msg.type==='call_service'?msg.service:msg.type);
+   if(msg.type==='living_ui_publish/get_mobile')return structuredClone(response);
+   if(msg.type==='frontend/get_user_data')return {value:structuredClone(preference)};
+   if(msg.type==='frontend/set_user_data'){preference=structuredClone(msg.value);return {};}
+   if(msg.type==='call_service'&&msg.service==='set_mobile_default')return {response:{system_default:'living-ui-beta',regular_users_confirmed:2}};
+   throw Error('Unexpected request');
+  };
+  const hass={user:{is_admin:false},states:demoStates('idle'),callWS};
+  panel.hass=hass;document.body.append(panel);await panel.refresh();
+  const regularHidden=panel._vehicleDefault.hidden&&panel._settingsRefresh.hidden;
+  const settingsLabel=panel._settingsTrigger.getAttribute('aria-label');
+  await panel._setVehicleDefault();
+  await panel._loadStartPage();await panel._saveStartPage();
+  const regularCalls=requests.slice();
+  panel.hass={...hass,user:{is_admin:true}};
+  const adminVisible=!panel._vehicleDefault.hidden&&!panel._settingsRefresh.hidden;
+  await panel._setVehicleDefault();
+  const result={regularHidden,settingsLabel,regularCalls,preference,adminVisible,adminNote:panel._vehicleDefaultNote.textContent,requests};
+  panel.remove();return result;
+ });
+ assert.equal(roles.regularHidden,true);
+ assert.equal(roles.settingsLabel,'Mobile Dashboard settings');
+ assert.ok(roles.regularCalls.includes('living_ui_publish/get_mobile'));
+ assert.ok(!roles.regularCalls.includes('living_ui_publish/get_beta'));
+ assert.ok(!roles.regularCalls.includes('set_mobile_default'));
+ assert.equal(roles.preference.default_panel,'living-ui-beta');
+ assert.equal(roles.preference.other,'preserved');
+ assert.equal(roles.adminVisible,true);
+ assert.ok(roles.adminNote.includes('2 regular user account(s) confirmed'));
+ assert.ok(roles.requests.includes('set_mobile_default'));
+ console.log('Mobile regular-user settings and separate admin-only default control passed.');
 
 }finally{await browser?.close();await new Promise(r=>server.close(r));}
