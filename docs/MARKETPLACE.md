@@ -104,3 +104,8 @@ Supersedes the desktop appearance editor in 0.1.26–0.1.27. The existing admin-
 ## Engine dashboard control (v0.1.30)
 
 The published mobile cabin floor plan now uses its reserved dashboard slot for a read-only engine button. Parked: engine icon only. Confirmed engine running: shared active tint and speed in mph (including zero); unavailable speed shown as a dash. Tap in either state to view native engine and OBD readings. The semantic engine-running entity governs illumination; a uniquely identified OBD adapter with its native car_on state and recently changed current-session samples governs live numeric telemetry. Parked or unavailable dynamic RPM, speed and temperature are omitted; fuel and chassis voltage may be displayed as explicitly last-known. A 60-second conservative sample age limit intentionally hides unchanged or unverified values rather than claiming they are fresh. HA may re-report cached OBD values while parked; last_reported is not sufficient evidence. A one-shot expiration clears dynamic readings without polling. The dashboard slot has a tray fallback if already occupied or the floor plan is too narrow. No private adapter identifier, new backend, equipment service, OBD command, design migration, or mobile privilege change. Native road and phone validation remain necessary.
+
+
+## Engine button placement (v0.1.31)
+
+Moves the engine button forward toward the windshield to 5.5% of floor-plan height, with a minimum 22px center clearance. Horizontal position, size, telemetry, adaptive sheet, preconditioning placement and narrow-screen tray fallback are unchanged. Target phone visual acceptance remains required.
