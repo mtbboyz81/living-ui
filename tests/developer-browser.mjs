@@ -19,6 +19,11 @@ try{
   const states={
    'sensor.house_battery_soc':entity('61','%','House battery reserve'),
    'sensor.house_battery_power':entity('-30','W','Net battery power'),
+   'sensor.house_battery_voltage':entity('12.96','V','Battery voltage'),
+   'sensor.vehicle_solar_charging_power':entity('120','W','Solar input'),
+   'sensor.solar1_charge_stage':entity('bulk',null,'Solar stage'),
+   'binary_sensor.vehicle_starlink_connected':entity('on',null,'Starlink connection'),
+   'sensor.starlink_ping':entity('30.4','ms','Latency'),
    'sensor.demo_obd_engine_speed':entity('0','rpm','Engine speed'),
    'sensor.demo_obd_engine_coolant_temp':entity('unavailable','°F','Engine coolant'),
    'button.demo_obd_diagnostic_reset':entity('unknown',null,'Diagnostic reset'),
@@ -39,10 +44,34 @@ try{
  });
  await page.waitForFunction(()=>window.consolePanel._loaded);
  const consoleRoot=page.locator('living-ui-developer-panel');
- assert.equal(await consoleRoot.locator('button.summary').count(),9);
- assert.equal(await consoleRoot.getByRole('button',{name:'Open Electrical & charging'}).count(),1);
+ assert.equal(await consoleRoot.locator('.system-card.lu-material').count(),9);
+ assert.equal(await consoleRoot.locator('table').count(),0);
+ const electrical=consoleRoot.locator('.system-card[data-system=energy]');
+ assert.ok((await electrical.innerText()).includes('61 %'));
+ assert.ok((await electrical.innerText()).includes('120 W'));
+ const communications=consoleRoot.locator('.system-card[data-system=connectivity]');
+ assert.ok((await communications.innerText()).includes('Online'));
+ assert.ok((await communications.innerText()).includes('Service plan'));
+ assert.equal(await communications.locator('button.equipment').count(),1);
+ await consoleRoot.getByRole('button',{name:'Open House battery details',exact:true}).click();
+ const sheet=consoleRoot.locator('dialog.equipment-sheet');
+ assert.ok(await sheet.evaluate(e=>e.open));
+ assert.ok((await sheet.innerText()).includes('12.96 V'));
+ assert.ok((await sheet.innerText()).includes('Energy reserve'));
+ assert.equal(await sheet.locator('table').count(),0);
+ await sheet.getByRole('button',{name:'Close equipment details'}).click();
+ await consoleRoot.getByRole('button',{name:'Open Solar details',exact:true}).click();
+ assert.ok((await sheet.innerText()).includes('Production'));
+ assert.ok((await sheet.innerText()).includes('120 W'));
+ await sheet.getByRole('button',{name:'Engineering diagnostics'}).click();
+ assert.ok((await consoleRoot.locator('table').innerText()).includes('Solar input'));
+ assert.ok(!(await consoleRoot.locator('table').innerText()).includes('House battery reserve'));
+ await consoleRoot.getByRole('button',{name:'Overview',exact:true}).click();
+ await consoleRoot.getByRole('button',{name:'Open Starlink details',exact:true}).click();
+ assert.ok((await sheet.innerText()).includes('30 ms'));
+ await sheet.getByRole('button',{name:'Close equipment details'}).click();
  assert.equal(await consoleRoot.getByRole('button',{name:'Desktop layout',exact:true}).count(),0);
- await consoleRoot.getByRole('button',{name:'Open Engine & drivetrain'}).click();
+ await consoleRoot.getByRole('button',{name:'Diagnostics: Engine & drivetrain'}).click();
  assert.ok((await consoleRoot.locator('.detail-summary').innerText()).includes('0 rpm'));
  assert.ok((await consoleRoot.locator('.detail-summary').innerText()).includes('Unavailable'));
  await consoleRoot.getByRole('searchbox',{name:'Filter entities'}).fill('coolant');
@@ -69,14 +98,14 @@ try{
  });
  await page.waitForFunction(()=>window.consolePanel._detailSummary.textContent.includes('800 rpm'));
  await consoleRoot.getByRole('button',{name:'Overview',exact:true}).click();
- await consoleRoot.getByRole('button',{name:'Open System health'}).click();
+ await consoleRoot.getByRole('button',{name:'Diagnostics: System health'}).click();
  assert.ok(!(await consoleRoot.locator('main').innerText()).includes('Personal phone'));
  assert.equal(await page.evaluate(()=>window.requests.filter(r=>r.type==='call_service').length),0);
  await page.setViewportSize({width:750,height:850});
  await consoleRoot.getByRole('button',{name:'Overview',exact:true}).click();
- assert.equal(await consoleRoot.locator('button.summary').count(),9);
+ assert.equal(await consoleRoot.locator('.system-card.lu-material').count(),9);
  await page.evaluate(()=>window.consolePanel.remove());
- console.log('Vehicle Console overview, OBD grouping, availability, diagnostic confirmation, native history gaps, live updates and read-only transport passed.');
+ console.log('Equipment-first system cards, shared dialogs, scoped diagnostics, OBD grouping, native history, live updates and read-only transport passed.');
 
  const roles=await page.evaluate(async()=>{
   const {demoDesign,demoStates,VERSION}=await import('/panel.js');
