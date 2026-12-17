@@ -65,8 +65,10 @@ class Beta(unittest.TestCase):
             m.patch_beta_appearance(next_state,next_state["revision"],'{"patch":{"iconScale":NaN}}',schema)
 
     def test_spatial_revision(self):
-        initial=m.transition(m.empty(),"empty",m.parse_release(release(),schema))
-        card_id=next(c["id"] for c in design["cards"] if c["kind"]=="seats")
+        fixture=json.loads(json.dumps(design))
+        fixture["cards"].append({"id":"seat-climate-test","label":"Cabin","kind":"seats","seats":{}})
+        initial=m.transition(m.empty(),"empty",m.parse_release(release(fixture),schema))
+        card_id="seat-climate-test"
         def edit(state,patch,clear=[]):
             return m.patch_beta_appearance(state,state["revision"],json.dumps({"card_id":card_id,"patch":patch,"clear":clear}),schema)
         first=edit(initial,{"spatialControls":{"defaults":{"iconStroke":2},"engine":{"width":24,"offsetY":-3},"precondition":{"height":36}}})
