@@ -175,6 +175,7 @@ export function createSeatView(root,config,theme,node,sendIntent,sendPreconditio
 .engine-center .engine-slash{display:none}
 .engine-control[data-mode=stopped] .engine-slash{display:block}
 .engine-control[data-mode=running] .engine-center>svg{display:none}
+.engine-speed[hidden]{display:none}
 .engine-speed{display:grid;justify-items:center;line-height:1;color:var(--lu-text);font-size:28px;font-weight:var(--lu-font-weight);font-variant-numeric:tabular-nums;white-space:nowrap}
 .engine-speed small{font-size:10px;font-weight:500}
 .engine-sheet .engine-summary{display:flex;align-items:center;justify-content:center;gap:8px;padding:12px;text-align:center}
@@ -293,7 +294,7 @@ export function createSeatView(root,config,theme,node,sendIntent,sendPreconditio
   if(host.hasAttribute('data-cabin-floorplan')){
     engineButton=node('button','engine-control');engineButton.type='button';engineButton.hidden=true;engineButton.setAttribute('aria-haspopup','dialog');
     const face=node('span','engine-face spatial-face lu-material lu-button-face');engineSpeed=node('span','engine-speed');engineSpeed.hidden=true;
-    engineSpeed.append(node('span',null,'—'),node('small',null,'mph'));
+    engineSpeed.append(node('span',null,'—'),node('small',null,' mph'));
     engineBattery=node('span','engine-side');engineBattery.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2" y="6" width="18" height="12" rx="2"/><path d="M20 10h2v4h-2M6 12h4m-2-2v4m6-2h3"/></svg>';engineBattery.append(node('small'));
     engineFuel=node('span','engine-side');engineFuel.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="2" width="12" height="20" rx="2"/><rect x="5" y="4" width="8" height="4" rx="1"/><rect class="fuel-fill" x="5" y="20" width="8" height="0" fill="currentColor" stroke="none"/><path d="M15 16h3q3 0 3-3V7l-4-4"/></svg>';engineFuel.append(node('small'));
     const center=node('span','engine-center');const motor=svg('engine');const slash=document.createElementNS('http://www.w3.org/2000/svg','path');slash.setAttribute('d','M2 2L22 22');slash.setAttribute('stroke','currentColor');slash.setAttribute('class','engine-slash');motor.append(slash);center.append(motor,engineSpeed);face.append(engineBattery,center,engineFuel);engineButton.append(face);
