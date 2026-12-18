@@ -1,5 +1,5 @@
 import { seatKeys, seatState, seatSelection, preconditionState, preconditionContract, resolveSpatialControl, resolveSpatialLayout } from './model.mjs';
-import { engineTelemetry, parkedEngineSummary, retainedFuelMetric } from './engine.mjs';
+import { engineTelemetry, parkedEngineSummary, retainedFuelMetric, chassisTone, fuelTone } from './engine.mjs';
 import { seatArt } from './seat-art.mjs';
 import { iconPaths, svg } from './appearance.mjs';
 
@@ -161,7 +161,21 @@ export function createSeatView(root,config,theme,node,sendIntent,sendPreconditio
 .precondition-control .precondition-time:empty{display:none}
 .precondition-control .spatial-face:has(.precondition-time:not(:empty)){gap:1px}
 .precondition-control .spatial-face:has(.precondition-time:not(:empty)) svg{max-width:15px;max-height:15px}
-.engine-speed{font-size:17px;font-weight:var(--lu-font-weight);font-variant-numeric:tabular-nums;white-space:nowrap}
+.engine-control{--lu-spatial-tone:var(--lu-role-warning)}
+.engine-control .engine-face{display:grid;grid-template-columns:1fr 1.25fr 1fr;gap:2px;padding:2px 4px;box-sizing:border-box;color:var(--lu-text)}
+.engine-control[data-active=true] .engine-face{border-color:var(--lu-role-warning);--lu-material-edge:var(--lu-role-warning)}
+.engine-side{display:grid;justify-items:center;align-content:center;gap:1px;min-width:0;color:var(--lu-role-unavailable)}
+.engine-side[data-tone=active]{color:var(--lu-role-active)}
+.engine-side[data-tone=warning]{color:var(--lu-role-warning)}
+.engine-side[data-tone=critical]{color:var(--lu-role-critical)}
+.engine-side svg{width:23px;height:23px}
+.engine-side small{font-size:11px;color:var(--lu-text);white-space:nowrap;font-variant-numeric:tabular-nums}
+.engine-center{display:grid;justify-items:center;align-items:center;color:var(--lu-muted)}
+.engine-center svg{width:29px;height:29px}
+.engine-center .engine-slash{display:none}
+.engine-control[data-mode=stopped] .engine-slash{display:block}
+.engine-control[data-mode=running] .engine-center>svg{display:none}
+.engine-speed{display:grid;justify-items:center;line-height:1;color:var(--lu-text);font-size:28px;font-weight:var(--lu-font-weight);font-variant-numeric:tabular-nums;white-space:nowrap}
 .engine-speed small{font-size:10px;font-weight:500}
 .engine-sheet .engine-summary{display:flex;align-items:center;justify-content:center;gap:8px;padding:12px;text-align:center}
 .engine-sheet .engine-summary .parked-duration{display:grid;gap:4px;text-align:center;justify-items:center}
@@ -218,7 +232,7 @@ export function createSeatView(root,config,theme,node,sendIntent,sendPreconditio
     };
   }
   // Only the published cabin floor plan exposes vehicle telemetry. No service transport.
-  let engineButton,engineSpeed,engineSheet,engineStatus,engineGrid,engineNote,engineLatest={},engineConnected=true,engineTimer,engineSignature='',engineSeen=false;
+  let engineBattery,engineFuel,engineButton,engineSpeed,engineSheet,engineStatus,engineGrid,engineNote,engineLatest={},engineConnected=true,engineTimer,engineSignature='',engineSeen=false;
   let fuelHistoryId=null,fuelHistory=null,fuelHistoryAttempted=false,fuelHistoryPending=false;
   const closeEngine=()=>{if(engineSheet?.open)engineSheet.close();};
   function refreshEngine(states=engineLatest,connected=engineConnected){
@@ -234,10 +248,9 @@ export function createSeatView(root,config,theme,node,sendIntent,sendPreconditio
     const label=d.mode==='running'?'Engine running'+(d.speed===null?' · speed unavailable':' · '+d.speed+' mph'):d.mode==='stopped'?'Engine off':'Engine status unavailable';
     engineButton.setAttribute('aria-label',label);engineButton.title=label;
     // A one-shot expiration invalidates retained moving readings even if no HA event arrives.
-    const parked=engineSheet.open?parkedEngineSummary(states,d,Date.now(),connected):null;
+    const parked=parkedEngineSummary(states,d,Date.now(),connected);
     const next=Math.min(d.expires??Infinity,parked?.next??Infinity);
     if(Number.isFinite(next)&&host.isConnected)engineTimer=setTimeout(()=>refreshEngine(),Math.max(1,next-Date.now()+10));
-    if(!engineSheet.open)return;
     let metrics=parked?.metrics??d.metrics.filter(m=>m.key!=='voltage'||m.current);
     if(fuelHistoryId!==d.fuelEntity){fuelHistoryId=d.fuelEntity;fuelHistory=null;fuelHistoryAttempted=false;fuelHistoryPending=false;}
     const liveFuel=metrics.find(m=>m.key==='fuel'&&m.value!==null);
@@ -250,11 +263,19 @@ export function createSeatView(root,config,theme,node,sendIntent,sendPreconditio
           if(!fuelHistory)fuelHistory=retainedFuelMetric(history,id);
         }).catch(()=>{}).finally(()=>{
           if(disposed||id!==fuelHistoryId)return;
-          fuelHistoryPending=false;if(engineSheet.open&&host.isConnected)refreshEngine();
+          fuelHistoryPending=false;if(host.isConnected)refreshEngine();
         });
       }
       metrics=[fuelHistory??{key:'fuel',label:'Fuel level',value:null,unit:'%',current:false},...metrics.filter(m=>m.key!=='fuel')];
     }
+    const voltage=metrics.find(m=>m.key==='voltage'&&m.current)?.value??null;
+    const fuel=connected?(metrics.find(m=>m.key==='fuel')?.value??fuelHistory?.value??null):null;
+    engineBattery.dataset.tone=chassisTone(voltage,d.mode);
+    engineBattery.lastChild.textContent=voltage===null?'':voltage.toFixed(1)+' V';
+    engineFuel.dataset.tone=fuelTone(fuel);
+    engineFuel.lastChild.textContent=fuel===null?'':fuel+'%';
+    const fill=engineFuel.querySelector('.fuel-fill');fill.setAttribute('y',String(20-12*(fuel??0)/100));fill.setAttribute('height',String(12*(fuel??0)/100));
+    if(!engineSheet.open)return;
     const signature=JSON.stringify([label,d.mode,d.connection,metrics,parked?.duration]);
     if(signature===engineSignature)return;engineSignature=signature;
     engineStatus.dataset.mode=d.mode;
@@ -272,7 +293,10 @@ export function createSeatView(root,config,theme,node,sendIntent,sendPreconditio
   if(host.hasAttribute('data-cabin-floorplan')){
     engineButton=node('button','engine-control');engineButton.type='button';engineButton.hidden=true;engineButton.setAttribute('aria-haspopup','dialog');
     const face=node('span','engine-face spatial-face lu-material lu-button-face');engineSpeed=node('span','engine-speed');engineSpeed.hidden=true;
-    engineSpeed.append(node('span',null,'—'),node('small',null,' mph'));face.append(svg('engine'),engineSpeed);engineButton.append(face);
+    engineSpeed.append(node('span',null,'—'),node('small',null,'mph'));
+    engineBattery=node('span','engine-side');engineBattery.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2" y="6" width="18" height="12" rx="2"/><path d="M20 10h2v4h-2M6 12h4m-2-2v4m6-2h3"/></svg>';engineBattery.append(node('small'));
+    engineFuel=node('span','engine-side');engineFuel.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="2" width="12" height="20" rx="2"/><rect x="5" y="4" width="8" height="4" rx="1"/><rect class="fuel-fill" x="5" y="20" width="8" height="0" fill="currentColor" stroke="none"/><path d="M15 16h3q3 0 3-3V7l-4-4"/></svg>';engineFuel.append(node('small'));
+    const center=node('span','engine-center');const motor=svg('engine');const slash=document.createElementNS('http://www.w3.org/2000/svg','path');slash.setAttribute('d','M2 2L22 22');slash.setAttribute('stroke','currentColor');slash.setAttribute('class','engine-slash');motor.append(slash);center.append(motor,engineSpeed);face.append(engineBattery,center,engineFuel);engineButton.append(face);
     spatial.mount('engine',engineButton);
     engineSheet=node('dialog','engine-sheet lu-dialog');engineSheet.setAttribute('data-content-focus','');engineSheet.setAttribute('data-popup-profile','');engineSheet.setAttribute('aria-label','Engine and vehicle');
     const header=node('header','lu-title','Engine & vehicle'),x=node('button','lu-close');x.type='button';x.setAttribute('aria-label','Close engine telemetry');x.append(svg('close'));x.onclick=closeEngine;header.append(x);
