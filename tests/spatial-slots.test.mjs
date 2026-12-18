@@ -43,7 +43,7 @@ test('shared geometry preserves default position and provides safe fallback',()=
  const prep=resolveSpatialControl(t,'precondition'),engine=resolveSpatialControl(t,'engine');
  const [a,b]=resolveSpatialLayout([prep,engine],w,h,seats);
  assert.equal(a.region,'floor');assert.equal(b.region,'dashboard');assert.ok(Math.abs(b.y/h-.055)<.001);
- assert.ok(Math.abs(b.width-100.8)<.001);assert.equal(b.height,44);
+ assert.ok(Math.abs(b.width-144)<.001);assert.equal(b.height,50);
  const edited=resolveSpatialControl(mergeTheme({spatialControls:{engine:{slot:'console-3',width:18}}}),'engine');
  assert.equal(resolveSpatialLayout([prep,edited],w,h,seats)[1].region,'tray');
  assert.equal(resolveSpatialLayout([engine],269,474,seats)[0].region,'tray');

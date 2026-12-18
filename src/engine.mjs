@@ -115,3 +115,7 @@ export function retainedFuelMetric(history,id,now=Date.now()){
  }
  return latest?{key:'fuel',label:'Fuel level',value:Math.round(latest.value),unit:'%',current:false}:null;
 }
+
+// Display-only voltage bands, not a battery capacity estimate or safety policy.
+export function chassisTone(value,mode){if(!Number.isFinite(value)||mode==='unknown')return 'unavailable';return value<(mode==='running'?12.5:12.0)?'critical':value<(mode==='running'?13.2:12.4)?'warning':'active';}
+export function fuelTone(value){return !Number.isFinite(value)?'unavailable':value<=10?'critical':value<=20?'warning':'active';}

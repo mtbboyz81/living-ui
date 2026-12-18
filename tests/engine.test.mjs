@@ -129,3 +129,5 @@ test('parked coolant appears only on a recent post-standby state change and expi
  states[prefix+'engine_coolant_temp']=entity(120,'K',now-30000);
  assert.ok(!get().metrics.some(m=>m.key==='coolant'));
 });
+
+test('chassis status tones are contextual',async()=>{const {chassisTone,fuelTone}=await import('../src/engine.mjs');assert.equal(chassisTone(12.7,'stopped'),'active');assert.equal(chassisTone(12.7,'running'),'warning');assert.equal(chassisTone(11.9,'stopped'),'critical');assert.equal(chassisTone(null,'stopped'),'unavailable');assert.equal(fuelTone(10),'critical');assert.equal(fuelTone(20),'warning');assert.equal(fuelTone(84),'active');});
