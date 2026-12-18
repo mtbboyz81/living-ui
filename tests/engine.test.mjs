@@ -87,14 +87,14 @@ test('parked readiness uses observed stop, current post-stop OBD voltage, fallba
  states[prefix+'engine_coolant_temp']={...entity(168.8,'°F',stop-60000),last_reported:ts(now)};
  states['sensor.orion1_input_voltage']=entity(12.73,'V',now-20000);
  const get=(t=now,connected=true)=>parkedEngineSummary(states,engineTelemetry(states,t,connected),t,connected);
- let p=get();assert.equal(p.duration,'16 min');assert.deepEqual(p.metrics.map(m=>m.key),['fuel','voltage']);assert.equal(p.metrics[1].value,12.6);assert.equal(p.metrics[1].current,true);assert.equal(p.metrics[1].ageLabel,'Changed <1 min ago');
+ let p=get();assert.equal(p.duration,'16 min');assert.deepEqual(p.metrics.map(m=>m.key),['fuel','voltage']);assert.equal(p.metrics[1].value,12.6);assert.equal(p.metrics[1].current,true);assert.equal(p.metrics[1].ageLabel,undefined);
  states[prefix+'battery_voltage']=entity(14.2,'V',stop-60000);
  p=get();assert.equal(p.metrics[1].value,12.7);
  delete states['sensor.orion1_input_voltage'];assert.ok(!get().metrics.some(m=>m.key==='voltage'));
  states[prefix+'battery_voltage']={...entity(12.6,'V',stop+60000),last_reported:ts(now)};
  assert.ok(!get().metrics.some(m=>m.key==='voltage'));
  states[prefix+'battery_voltage']=entity(12.6,'V',now-5*60000);
- assert.equal(get().metrics[1].ageLabel,'Changed 5 min ago');
+ assert.equal(get().metrics[1].value,12.6);
  assert.ok(!get(now+60000).metrics.some(m=>m.key==='voltage'));
  states[prefix+'battery_voltage']={...entity(12.6,'V',stop-10000),last_reported:ts(now)};
  assert.ok(!get().metrics.some(m=>m.key==='voltage'));
@@ -113,4 +113,19 @@ test('retained fuel selects latest valid historical percentage including zero',(
  assert.equal(retainedFuelMetric({[id]:[{s:'0',lu:(now-1000)/1000}]},id,now).value,0);
  assert.equal(retainedFuelMetric({[id]:[{s:'unavailable',lu:(now-1000)/1000}]},id,now),null);
  assert.equal(retainedFuelMetric({'sensor.other_fuel':rows},id,now),null);
+});
+
+test('parked coolant appears only on a recent post-standby state change and expires without a new event',()=>{
+ const states=fixture('car_off','off');
+ const stop=now-10*60000;
+ states['binary_sensor.vehicle_engine_running']=entity('off',undefined,stop-1000);
+ states[prefix+'adapter_state']={...states[prefix+'adapter_state'],last_changed:ts(stop)};
+ states[prefix+'engine_coolant_temp']={...entity(168,'°F',stop-1000),last_reported:ts(now)};
+ const get=(t=now)=>parkedEngineSummary(states,engineTelemetry(states,t),t);
+ assert.ok(!get().metrics.some(m=>m.key==='coolant'));
+ states[prefix+'engine_coolant_temp']=entity(120,'°F',now-30000);
+ assert.equal(get().metrics.find(m=>m.key==='coolant').value,120);
+ assert.ok(!get(now+330000).metrics.some(m=>m.key==='coolant'));
+ states[prefix+'engine_coolant_temp']=entity(120,'K',now-30000);
+ assert.ok(!get().metrics.some(m=>m.key==='coolant'));
 });
