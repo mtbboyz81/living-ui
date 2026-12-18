@@ -94,7 +94,7 @@ export function mergeTheme(...themes){return themes.reduce((a,b)=>({...a,...b,pa
 // Width is % of floor width; height/iconSize are pixels. Offsets are % of floor dimensions.
 export function resolveSpatialControl(theme,id){
  const t=theme,legacy=id==='precondition',engine=id==='engine';
- const base={slot:legacy?t.preconditionSlot:engine?'dashboard':'console-1',offsetX:legacy&&t.preconditionSlot==='dashboard'?t.preconditionX-50:0,offsetY:legacy&&t.preconditionSlot==='dashboard'?t.preconditionY-8.05:engine?-2.55:0,width:legacy?t.preconditionWidth:engine?28:16,height:null,iconSize:null,iconStroke:legacy?t.preconditionIdleStroke:t.iconStroke,idleContrast:legacy?t.preconditionIdleContrast:0,idleTint:legacy?t.preconditionFaceLift:0,activeTint:0,edgeContrast:legacy?(t.buttonEdgeContrast??t.preconditionEdgeContrast):.48,glow:engine?.28:.30,radius:t.buttonRadius??Math.max(4,t.radius*.5)};
+ const base={slot:legacy?t.preconditionSlot:engine?'dashboard':'console-1',offsetX:legacy&&t.preconditionSlot==='dashboard'?t.preconditionX-50:0,offsetY:legacy&&t.preconditionSlot==='dashboard'?t.preconditionY-8.05:engine?-2.55:0,width:legacy?t.preconditionWidth:engine?44:16,height:null,iconSize:null,iconStroke:legacy?t.preconditionIdleStroke:t.iconStroke,idleContrast:legacy?t.preconditionIdleContrast:0,idleTint:legacy?t.preconditionFaceLift:0,activeTint:0,edgeContrast:legacy?(t.buttonEdgeContrast??t.preconditionEdgeContrast):.48,glow:engine?.28:.30,radius:t.buttonRadius??Math.max(4,t.radius*.5)};
  const common=t.spatialControls?.defaults??{},specific=Object.hasOwn(t.spatialControls??{},id)?t.spatialControls[id]:{};
  const config={...base,...common,...specific};
  // Legacy absolute dashboard coordinates apply only to the legacy slot unless explicitly overridden.
@@ -102,11 +102,11 @@ export function resolveSpatialControl(theme,id){
  return {...config,id,legacy,engine,widthCustom:common.width!==undefined||specific.width!==undefined,legacyHeight:t.preconditionHeight,legacyIconScale:t.preconditionIconScale*t.iconScale*(t.buttonIconScale??1)};
 }
 export function spatialControlGeometry(control,width,height){
- if(!Number.isFinite(width)||!Number.isFinite(height)||width<spatialMinWidth||height<=0)return {region:'tray',width:control.widthCustom?Math.max(44,Math.min(114,width*control.width/100||44)):control.engine?96:48,height:Math.max(44,control.height??36),faceHeight:control.height??36,iconSize:control.iconSize??(control.engine?23:20)};
+ if(!Number.isFinite(width)||!Number.isFinite(height)||width<spatialMinWidth||height<=0)return {region:'tray',width:control.widthCustom?Math.max(44,Math.min(114,width*control.width/100||44)):control.engine?156:48,height:Math.max(44,control.height??(control.engine?50:36)),faceHeight:control.height??36,iconSize:control.iconSize??(control.engine?23:20)};
  const p=spatialPlacement(control.slot,width);
  const bound=(v,a,b)=>Math.min(b,Math.max(a,v));
- const w=control.widthCustom?bound(width*control.width/100,44,Math.min(width,160)):control.engine?bound(width*.28,88,114):control.legacy?bound(width*control.width/100,control.slot==='dashboard'?48:44,control.slot==='dashboard'?160:width*.19):bound(width*control.width/100,44,114);
- const faceHeight=control.height??(control.legacy?bound(width*control.legacyHeight/100,29,40):36);
+ const w=control.widthCustom?bound(width*control.width/100,44,Math.min(width,160)):control.engine?bound(width*.44,128,180):control.legacy?bound(width*control.width/100,control.slot==='dashboard'?48:44,control.slot==='dashboard'?160:width*.19):bound(width*control.width/100,44,114);
+ const faceHeight=control.height??(control.legacy?bound(width*control.legacyHeight/100,29,40):control.engine?50:36);
  const h=Math.max(44,faceHeight);
  const iconSize=control.iconSize??(control.legacy?bound(width*.06*control.legacyIconScale,16*control.legacyIconScale,24*control.legacyIconScale):23);
  const x=width*((p.region==='dashboard'?50:p.x)+control.offsetX)/100;
