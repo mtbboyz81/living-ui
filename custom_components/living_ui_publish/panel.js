@@ -95,7 +95,7 @@ export function mergeTheme(...themes){return themes.reduce((a,b)=>({...a,...b,pa
 // Width is % of floor width; height/iconSize are pixels. Offsets are % of floor dimensions.
 export function resolveSpatialControl(theme,id){
  const t=theme,legacy=id==='precondition',engine=id==='engine';
- const base={slot:legacy?t.preconditionSlot:engine?'dashboard':'console-1',offsetX:legacy&&t.preconditionSlot==='dashboard'?t.preconditionX-50:0,offsetY:legacy&&t.preconditionSlot==='dashboard'?t.preconditionY-8.05:engine?-2.55:0,width:legacy?t.preconditionWidth:engine?28:16,height:null,iconSize:null,iconStroke:legacy?t.preconditionIdleStroke:t.iconStroke,idleContrast:legacy?t.preconditionIdleContrast:0,idleTint:legacy?t.preconditionFaceLift:0,activeTint:0,edgeContrast:legacy?(t.buttonEdgeContrast??t.preconditionEdgeContrast):.48,glow:engine?.28:.30,radius:t.buttonRadius??Math.max(4,t.radius*.5)};
+ const base={slot:legacy?t.preconditionSlot:engine?'dashboard':'console-1',offsetX:legacy&&t.preconditionSlot==='dashboard'?t.preconditionX-50:0,offsetY:legacy&&t.preconditionSlot==='dashboard'?t.preconditionY-8.05:engine?-2.55:0,width:legacy?t.preconditionWidth:engine?40:16,height:null,iconSize:null,iconStroke:legacy?t.preconditionIdleStroke:t.iconStroke,idleContrast:legacy?t.preconditionIdleContrast:0,idleTint:legacy?t.preconditionFaceLift:0,activeTint:0,edgeContrast:legacy?(t.buttonEdgeContrast??t.preconditionEdgeContrast):.48,glow:engine?.28:.30,radius:t.buttonRadius??Math.max(4,t.radius*.5)};
  const common=t.spatialControls?.defaults??{},specific=Object.hasOwn(t.spatialControls??{},id)?t.spatialControls[id]:{};
  const config={...base,...common,...specific};
  // Legacy absolute dashboard coordinates apply only to the legacy slot unless explicitly overridden.
@@ -103,11 +103,11 @@ export function resolveSpatialControl(theme,id){
  return {...config,id,legacy,engine,widthCustom:common.width!==undefined||specific.width!==undefined,legacyHeight:t.preconditionHeight,legacyIconScale:t.preconditionIconScale*t.iconScale*(t.buttonIconScale??1)};
 }
 export function spatialControlGeometry(control,width,height){
- if(!Number.isFinite(width)||!Number.isFinite(height)||width<spatialMinWidth||height<=0)return {region:'tray',width:control.widthCustom?Math.max(44,Math.min(114,width*control.width/100||44)):control.engine?96:48,height:Math.max(44,control.height??36),faceHeight:control.height??36,iconSize:control.iconSize??(control.engine?23:20)};
+ if(!Number.isFinite(width)||!Number.isFinite(height)||width<spatialMinWidth||height<=0)return {region:'tray',width:control.widthCustom?Math.max(44,Math.min(114,width*control.width/100||44)):control.engine?156:48,height:Math.max(44,control.height??(control.engine?50:36)),faceHeight:control.height??36,iconSize:control.iconSize??(control.engine?23:20)};
  const p=spatialPlacement(control.slot,width);
  const bound=(v,a,b)=>Math.min(b,Math.max(a,v));
- const w=control.widthCustom?bound(width*control.width/100,44,Math.min(width,160)):control.engine?bound(width*.28,88,114):control.legacy?bound(width*control.width/100,control.slot==='dashboard'?48:44,control.slot==='dashboard'?160:width*.19):bound(width*control.width/100,44,114);
- const faceHeight=control.height??(control.legacy?bound(width*control.legacyHeight/100,29,40):36);
+ const w=control.widthCustom?bound(width*control.width/100,44,Math.min(width,160)):control.engine?bound(width*.40,128,180):control.legacy?bound(width*control.width/100,control.slot==='dashboard'?48:44,control.slot==='dashboard'?160:width*.19):bound(width*control.width/100,44,114);
+ const faceHeight=control.height??(control.legacy?bound(width*control.legacyHeight/100,29,40):control.engine?50:36);
  const h=Math.max(44,faceHeight);
  const iconSize=control.iconSize??(control.legacy?bound(width*.06*control.legacyIconScale,16*control.legacyIconScale,24*control.legacyIconScale):23);
  const x=width*((p.region==='dashboard'?50:p.x)+control.offsetX)/100;
@@ -400,6 +400,10 @@ export function retainedFuelMetric(history,id,now=Date.now()){
  return latest?{key:'fuel',label:'Fuel level',value:Math.round(latest.value),unit:'%',current:false}:null;
 }
 
+// Display-only voltage bands, not a battery capacity estimate or safety policy.
+export function chassisTone(value,mode){if(!Number.isFinite(value)||mode==='unknown')return 'unavailable';return value<(mode==='running'?12.5:12.0)?'critical':value<(mode==='running'?13.2:12.4)?'warning':'active';}
+export function fuelTone(value){return !Number.isFinite(value)?'unavailable':value<=10?'critical':value<=20?'warning':'active';}
+
 // Shared appearance primitives; no device bindings or command logic.
 export const iconPaths={engine:'M3 10v6m0-3h3m0-3h3l3-3h6l2 3h2v7h-3v-2h-2l-2 3H9l-3-3v-5m6-6h5m-2.5 0v3',battery:'M3 7h16v10H3z M21 10v4',thermometer:'M10 14V5a2 2 0 0 1 4 0v9a5 5 0 1 1-4 0Z M12 9v8',light:'M8 17h8 M9 20h6 M8 14a6 6 0 1 1 8 0l-1 3H9Z',wifi:'M2 9q10-9 20 0 M6 13q6-5 12 0 M10 17q2-2 4 0 M12 20h.01',seat:'M8 3h8v4H8z M6 8h12v9H6z M4 17h16v4H4z',dot:'M12 12h.01',sun:'M12 2v2m0 16v2M2 12h2m16 0h2M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2 M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0',car:'M3 17v-5l2-6h14l2 6v5H3Zm0-5h18M5 17v3m14-3v3M7 14h1m8 0h1',plug:'M8 3v6m8-6v6M6 9h12v3a6 6 0 0 1-6 6v4m0-4a6 6 0 0 1-6-6V9',up:'M12 20V4m-6 6 6-6 6 6',down:'M12 4v16m-6-6 6 6 6-6',idle:'M5 12h14',cells:'M3 7h7v10H3zm11 0h7v10h-7zM5 5h3m8 0h3',check:'m5 12 4 4L19 6',alert:'M12 3 2 21h20L12 3Zm0 6v5m0 3v1',bolt:'m13 2-9 12h7l-1 8 10-13h-7l1-7',calendar:'M4 5h16v15H4zm0 5h16M8 3v4m8-4v4',flame:'M12 2c1 5-4 6-4 10 0 1 1 2 2 2-1-4 4-5 4-9 4 4 6 7 6 11a8 8 0 0 1-16 0c0-4 4-8 8-14Z',fan:'M12 12m-2 0a2 2 0 1 0 4 0 2 2 0 1 0-4 0M11 10C5 9 5 3 10 3c3 0 4 3 2 7m2 1c1-6 7-6 7-1 0 3-3 4-7 2m-1 2c6 1 6 7 1 7-3 0-4-3-2-7m-2-1c-1 6-7 6-7 1 0-3 3-4 7-2',snow:'M12 2v20M3.3 7l17.4 10M3.3 17 20.7 7M9 4l3 3 3-3M9 20l3-3 3 3M3 10l4-1-1-4M21 14l-4 1 1 4M3 14l4 1-1 4M21 10l-4-1 1-4',power:'M12 2v9M7 5a9 9 0 1 0 10 0',close:'M6 6l12 12M18 6 6 18',chevron:'M9 6l6 6-6 6',question:'M9 8a3 3 0 1 1 4 3c-1 1-1 1-1 3m0 4h.01'};
 export const svg=(name)=>{const el=document.createElementNS('http://www.w3.org/2000/svg','svg');el.setAttribute('class','lu-icon');el.setAttribute('viewBox','0 0 24 24');el.setAttribute('aria-hidden','true');const p=document.createElementNS(el.namespaceURI,'path');p.setAttribute('d',iconPaths[name]||'');p.setAttribute('fill','none');p.setAttribute('stroke','currentColor');p.setAttribute('stroke-width','1.65');p.setAttribute('class','lu-icon-path');p.setAttribute('stroke-linecap','round');p.setAttribute('stroke-linejoin','round');el.append(p);return el;};
@@ -642,7 +646,22 @@ export function createSeatView(root,config,theme,node,sendIntent,sendPreconditio
 .precondition-control .precondition-time:empty{display:none}
 .precondition-control .spatial-face:has(.precondition-time:not(:empty)){gap:1px}
 .precondition-control .spatial-face:has(.precondition-time:not(:empty)) svg{max-width:15px;max-height:15px}
-.engine-speed{font-size:17px;font-weight:var(--lu-font-weight);font-variant-numeric:tabular-nums;white-space:nowrap}
+.engine-control{--lu-spatial-tone:var(--lu-role-warning)}
+.engine-control .engine-face{display:grid;grid-template-columns:1fr 1.25fr 1fr;gap:2px;padding:2px 4px;box-sizing:border-box;color:var(--lu-text)}
+.engine-control[data-active=true] .engine-face{border-color:var(--lu-role-warning);--lu-material-edge:var(--lu-role-warning)}
+.engine-side{display:grid;justify-items:center;align-content:center;gap:1px;min-width:0;color:var(--lu-role-unavailable)}
+.engine-side[data-tone=active]{color:var(--lu-role-active)}
+.engine-side[data-tone=warning]{color:var(--lu-role-warning)}
+.engine-side[data-tone=critical]{color:var(--lu-role-critical)}
+.engine-side svg{width:23px;height:23px}
+.engine-side small{font-size:11px;color:var(--lu-text);white-space:nowrap;font-variant-numeric:tabular-nums}
+.engine-center{display:grid;justify-items:center;align-items:center;color:var(--lu-muted)}
+.engine-center svg{width:29px;height:29px}
+.engine-center .engine-slash{display:none}
+.engine-control[data-mode=stopped] .engine-slash{display:block}
+.engine-control[data-mode=running] .engine-center>svg{display:none}
+.engine-speed[hidden]{display:none}
+.engine-speed{display:grid;justify-items:center;line-height:1;color:var(--lu-text);font-size:28px;font-weight:var(--lu-font-weight);font-variant-numeric:tabular-nums;white-space:nowrap}
 .engine-speed small{font-size:10px;font-weight:500}
 .engine-sheet .engine-summary{display:flex;align-items:center;justify-content:center;gap:8px;padding:12px;text-align:center}
 .engine-sheet .engine-summary .parked-duration{display:grid;gap:4px;text-align:center;justify-items:center}
@@ -699,7 +718,7 @@ export function createSeatView(root,config,theme,node,sendIntent,sendPreconditio
     };
   }
   // Only the published cabin floor plan exposes vehicle telemetry. No service transport.
-  let engineButton,engineSpeed,engineSheet,engineStatus,engineGrid,engineNote,engineLatest={},engineConnected=true,engineTimer,engineSignature='',engineSeen=false;
+  let engineBattery,engineFuel,engineButton,engineSpeed,engineSheet,engineStatus,engineGrid,engineNote,engineLatest={},engineConnected=true,engineTimer,engineSignature='',engineSeen=false;
   let fuelHistoryId=null,fuelHistory=null,fuelHistoryAttempted=false,fuelHistoryPending=false;
   const closeEngine=()=>{if(engineSheet?.open)engineSheet.close();};
   function refreshEngine(states=engineLatest,connected=engineConnected){
@@ -715,10 +734,9 @@ export function createSeatView(root,config,theme,node,sendIntent,sendPreconditio
     const label=d.mode==='running'?'Engine running'+(d.speed===null?' · speed unavailable':' · '+d.speed+' mph'):d.mode==='stopped'?'Engine off':'Engine status unavailable';
     engineButton.setAttribute('aria-label',label);engineButton.title=label;
     // A one-shot expiration invalidates retained moving readings even if no HA event arrives.
-    const parked=engineSheet.open?parkedEngineSummary(states,d,Date.now(),connected):null;
+    const parked=parkedEngineSummary(states,d,Date.now(),connected);
     const next=Math.min(d.expires??Infinity,parked?.next??Infinity);
     if(Number.isFinite(next)&&host.isConnected)engineTimer=setTimeout(()=>refreshEngine(),Math.max(1,next-Date.now()+10));
-    if(!engineSheet.open)return;
     let metrics=parked?.metrics??d.metrics.filter(m=>m.key!=='voltage'||m.current);
     if(fuelHistoryId!==d.fuelEntity){fuelHistoryId=d.fuelEntity;fuelHistory=null;fuelHistoryAttempted=false;fuelHistoryPending=false;}
     const liveFuel=metrics.find(m=>m.key==='fuel'&&m.value!==null);
@@ -731,11 +749,19 @@ export function createSeatView(root,config,theme,node,sendIntent,sendPreconditio
           if(!fuelHistory)fuelHistory=retainedFuelMetric(history,id);
         }).catch(()=>{}).finally(()=>{
           if(disposed||id!==fuelHistoryId)return;
-          fuelHistoryPending=false;if(engineSheet.open&&host.isConnected)refreshEngine();
+          fuelHistoryPending=false;if(host.isConnected)refreshEngine();
         });
       }
       metrics=[fuelHistory??{key:'fuel',label:'Fuel level',value:null,unit:'%',current:false},...metrics.filter(m=>m.key!=='fuel')];
     }
+    const voltage=metrics.find(m=>m.key==='voltage'&&m.current)?.value??null;
+    const fuel=connected?(metrics.find(m=>m.key==='fuel')?.value??fuelHistory?.value??null):null;
+    engineBattery.dataset.tone=chassisTone(voltage,d.mode);
+    engineBattery.lastChild.textContent=voltage===null?'':voltage.toFixed(1)+' V';
+    engineFuel.dataset.tone=fuelTone(fuel);
+    engineFuel.lastChild.textContent=fuel===null?'':fuel+'%';
+    const fill=engineFuel.querySelector('.fuel-fill');fill.setAttribute('y',String(20-12*(fuel??0)/100));fill.setAttribute('height',String(12*(fuel??0)/100));
+    if(!engineSheet.open)return;
     const signature=JSON.stringify([label,d.mode,d.connection,metrics,parked?.duration]);
     if(signature===engineSignature)return;engineSignature=signature;
     engineStatus.dataset.mode=d.mode;
@@ -753,7 +779,10 @@ export function createSeatView(root,config,theme,node,sendIntent,sendPreconditio
   if(host.hasAttribute('data-cabin-floorplan')){
     engineButton=node('button','engine-control');engineButton.type='button';engineButton.hidden=true;engineButton.setAttribute('aria-haspopup','dialog');
     const face=node('span','engine-face spatial-face lu-material lu-button-face');engineSpeed=node('span','engine-speed');engineSpeed.hidden=true;
-    engineSpeed.append(node('span',null,'—'),node('small',null,' mph'));face.append(svg('engine'),engineSpeed);engineButton.append(face);
+    engineSpeed.append(node('span',null,'—'),node('small',null,' mph'));
+    engineBattery=node('span','engine-side');engineBattery.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2" y="6" width="18" height="12" rx="2"/><path d="M20 10h2v4h-2M6 12h4m-2-2v4m6-2h3"/></svg>';engineBattery.append(node('small'));
+    engineFuel=node('span','engine-side');engineFuel.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="2" width="12" height="20" rx="2"/><rect x="5" y="4" width="8" height="4" rx="1"/><rect class="fuel-fill" x="5" y="20" width="8" height="0" fill="currentColor" stroke="none"/><path d="M15 16h3q3 0 3-3V7l-4-4"/></svg>';engineFuel.append(node('small'));
+    const center=node('span','engine-center');const motor=svg('engine');const slash=document.createElementNS('http://www.w3.org/2000/svg','path');slash.setAttribute('d','M2 2L22 22');slash.setAttribute('stroke','currentColor');slash.setAttribute('class','engine-slash');motor.append(slash);center.append(motor,engineSpeed);face.append(engineBattery,center,engineFuel);engineButton.append(face);
     spatial.mount('engine',engineButton);
     engineSheet=node('dialog','engine-sheet lu-dialog');engineSheet.setAttribute('data-content-focus','');engineSheet.setAttribute('data-popup-profile','');engineSheet.setAttribute('aria-label','Engine and vehicle');
     const header=node('header','lu-title','Engine & vehicle'),x=node('button','lu-close');x.type='button';x.setAttribute('aria-label','Close engine telemetry');x.append(svg('close'));x.onclick=closeEngine;header.append(x);
