@@ -148,3 +148,7 @@ Mobile engine pop-up shows parked voltage only for six minutes after a confirmed
 ### v0.1.39 quiet freshness tiles
 
 Mobile voltage and coolant tiles show value and label only when fresh; no age caption. Six-minute parked expiry retained, and coolant requires a changed valid temperature strictly after confirmed parked standby, rather than retained shutdown data. Active driving freshness remains unchanged. Historical fuel remains labeled Last known. No new polling or equipment actions.
+
+### v0.1.40 chassis status strip
+
+Single engine touch target with centered speed or crossed-out engine when stopped, yellow running edge, contextual voltage and progressive fuel indicators. Stale voltage number omitted; historical fuel retained. Display-only voltage bands: parked warning below 12.4 V, critical below 12.0 V; running warning below 13.2 V, critical below 12.5 V. Fuel warning at 20%, critical at 10%. No equipment commands or safety changes.
