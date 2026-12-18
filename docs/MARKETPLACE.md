@@ -143,3 +143,8 @@ If the adapter's fuel entity is unknown while parked, the mobile engine sheet re
 ### v0.1.38 voltage expiry
 
 Mobile engine pop-up shows parked voltage only for six minutes after a confirmed post-engine-off voltage state change, with the explicit age of that change; valid OBD voltage is preferred and recent Orion input is fallback. A repeat report of an unchanged value cannot prove a fresh AT RV response (the installed coordinator retains voltage when a poll yields no voltage), so it does not reset the timer. Stale voltage is hidden, including retained voltage in non-parked engine modes. Fuel remains Last known when historical. No extra polling or wake-up. A healthy unchanged voltage may disappear until another confirmed change; current raw data remains accessible in diagnostics.
+
+
+### v0.1.39 quiet freshness tiles
+
+Mobile voltage and coolant tiles show value and label only when fresh; no age caption. Six-minute parked expiry retained, and coolant requires a changed valid temperature strictly after confirmed parked standby, rather than retained shutdown data. Active driving freshness remains unchanged. Historical fuel remains labeled Last known. No new polling or equipment actions.
