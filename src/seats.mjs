@@ -263,8 +263,7 @@ export function createSeatView(root,config,theme,node,sendIntent,sendPreconditio
     for(const metric of metrics){
       const tile=node('div','engine-tile popup-segment lu-material lu-segment');
       tile.dataset.metric=metric.key;tile.append(node('small','lu-label',metric.label),node('strong','lu-value',metric.value===null?'—':metric.value+' '+metric.unit));
-      if(metric.ageLabel)tile.append(node('small','lu-label',metric.ageLabel));
-      else if(!metric.current)tile.append(node('small','lu-label',metric.value===null?'Unavailable':'Last known'));
+      if(!metric.current)tile.append(node('small','lu-label',metric.value===null?'Unavailable':'Last known'));
       engineGrid.append(tile);
     }
     engineNote.hidden=d.connection==='OBD parked'&&metrics.length>0;

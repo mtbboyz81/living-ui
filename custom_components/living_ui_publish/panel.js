@@ -339,7 +339,7 @@ export function engineTelemetry(states={},now=Date.now(),connected=true){
 
 // Presentation-only parked readiness. Do not treat republished ECU values as
 // new measurements, and never display a pre-stop charging voltage as parked.
-const parkedVoltageMaxAge=6*60000;
+const parkedSampleMaxAge=6*60000;
 const validTime=(t,now)=>Number.isFinite(t)&&t<=now;
 export function parkedEngineSummary(states,telemetry,now=Date.now(),connected=true){
  if(!connected||telemetry.mode!=='stopped'||states[engineEntity]?.state!=='off')return null;
@@ -361,7 +361,7 @@ export function parkedEngineSummary(states,telemetry,now=Date.now(),connected=tr
   const value=raw!=null&&String(raw).trim()!==''?Number(raw):NaN;
   // Use the last confirmed state change, not cached coordinator reports.
   // A post-engine-off sample may precede the adapter's car_off transition.
-  if(s?.attributes?.unit_of_measurement!=='V'||!Number.isFinite(value)||value<=0||!validTime(time,now)||time<engineStop||now-time>=parkedVoltageMaxAge)return null;
+  if(s?.attributes?.unit_of_measurement!=='V'||!Number.isFinite(value)||value<=0||!validTime(time,now)||time<engineStop||now-time>=parkedSampleMaxAge)return null;
   return {time,value};
  };
  const obd=sample(prefix+'battery_voltage');
@@ -369,13 +369,19 @@ export function parkedEngineSummary(states,telemetry,now=Date.now(),connected=tr
  const orion=orionIds.length===1?sample(orionIds[0]):null;
  const voltage=obd??orion;
  if(voltage){
-  const ageMinutes=Math.floor((now-voltage.time)/60000);
-  const ageLabel=ageMinutes===0?'Changed <1 min ago':'Changed '+ageMinutes+' min ago';
-  metrics.push({key:'voltage',label:'Chassis battery',value:Number(voltage.value.toFixed(1)),unit:'V',current:true,ageLabel});
-  next=Math.min(next,voltage.time+(ageMinutes+1)*60000,voltage.time+parkedVoltageMaxAge);
+  metrics.push({key:'voltage',label:'Chassis battery',value:Number(voltage.value.toFixed(1)),unit:'V',current:true});
+  next=Math.min(next,voltage.time+parkedSampleMaxAge);
  }
- // Coolant is intentionally absent: the installed adapter caches ECU PIDs
- // while parked; only a proven fresh parked ECU response can change that.
+ // Only a changed coolant value strictly after confirmed standby qualifies.
+ // Cached shutdown values and repeated reports cannot extend freshness.
+ const coolant=states[prefix+'engine_coolant_temp'];
+ const coolantTime=Date.parse(coolant?.last_changed??'');
+ const coolantUnit=coolant?.attributes?.unit_of_measurement;
+ const coolantValue=coolant?.state!=null&&String(coolant.state).trim()!==''?Number(coolant.state):NaN;
+ if(['°F','°C'].includes(coolantUnit)&&Number.isFinite(coolantValue)&&validTime(coolantTime,now)&&coolantTime>since&&now-coolantTime<parkedSampleMaxAge){
+  metrics.push({key:'coolant',label:'Coolant',value:Math.round(coolantValue),unit:coolantUnit,current:true});
+  next=Math.min(next,coolantTime+parkedSampleMaxAge);
+ }
  return {since,duration,metrics,next};
 }
 
@@ -738,8 +744,7 @@ export function createSeatView(root,config,theme,node,sendIntent,sendPreconditio
     for(const metric of metrics){
       const tile=node('div','engine-tile popup-segment lu-material lu-segment');
       tile.dataset.metric=metric.key;tile.append(node('small','lu-label',metric.label),node('strong','lu-value',metric.value===null?'—':metric.value+' '+metric.unit));
-      if(metric.ageLabel)tile.append(node('small','lu-label',metric.ageLabel));
-      else if(!metric.current)tile.append(node('small','lu-label',metric.value===null?'Unavailable':'Last known'));
+      if(!metric.current)tile.append(node('small','lu-label',metric.value===null?'Unavailable':'Last known'));
       engineGrid.append(tile);
     }
     engineNote.hidden=d.connection==='OBD parked'&&metrics.length>0;

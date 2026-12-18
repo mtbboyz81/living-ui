@@ -95,7 +95,7 @@ try{
  assert.equal(engine.parked.open,true);assert.deepEqual(engine.parked.metrics,['fuel','voltage']);assert.ok(engine.parked.text.includes('Last known'));assert.ok(!engine.parked.text.includes('OBD parked'));assert.ok(engine.parked.text.includes('Time parked'));assert.ok(!engine.parked.text.includes('Coolant'));
  assert.equal(engine.running.mode,'running');assert.equal(engine.running.hidden,false);assert.equal(engine.running.text,'65 mph');assert.equal(engine.running.width,engine.off.width);
  assert.ok(engine.running.metrics.includes('rpm'));assert.ok(engine.running.metrics.includes('coolant'));assert.equal(engine.idle,'0 mph');
- assert.equal(engine.lost.speed,'— mph');assert.deepEqual(engine.lost.metrics,['fuel']);assert.ok(engine.expiredVoltage);assert.ok(engine.parked.text.includes('Changed <1 min ago'));assert.equal(engine.disconnected.mode,'unknown');assert.equal(engine.disconnected.hidden,true);
+ assert.equal(engine.lost.speed,'— mph');assert.deepEqual(engine.lost.metrics,['fuel']);assert.ok(engine.expiredVoltage);assert.ok(!engine.parked.text.includes('Changed'));assert.equal(engine.disconnected.mode,'unknown');assert.equal(engine.disconnected.hidden,true);
  assert.equal(engine.fallback,'tray');assert.ok(engine.retained.includes('84 %'));assert.ok(engine.retained.includes('Last known'));assert.equal(engine.calls,1);assert.equal(engine.historyRequest.type,'history/history_during_period');assert.deepEqual(engine.historyRequest.entity_ids,['sensor.demo_adapter_fuel_level']);
  console.log('Engine floorplan placement, parked icon, live telemetry, stale/disconnected states and slot collision passed.');
 
