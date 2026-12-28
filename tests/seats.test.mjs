@@ -84,3 +84,26 @@ test('absolute BMW strip uses signed target and keeps unknown feedback distinct'
  assert.equal(seatSelection(feedback,{...s,[feedback.fault]:{state:'on'}},3),null);
  assert.equal(seatSelection(undefined,s,0),null);
 });
+
+test('qualified idle is neutral without inventing measured zero or changing intent',()=>{
+ const c={...feedback,idle:'binary_sensor.normal_idle'};
+ const idle={...fresh,[c.heat]:{state:'unknown'},[c.vent]:{state:'unknown'},[c.heatFresh]:{state:'off'},[c.ventFresh]:{state:'off'},[c.target]:num(0,-3,3,1),[c.idle]:{state:'on'}};
+ assert.deepEqual(seatState(c,idle),{status:'idle',level:null,target:0,heat:null,vent:null});
+ assert.equal(seatState(feedback,idle).status,'unavailable');
+ assert.deepEqual(seatIntent(c,idle,'warmer'),seatIntent(feedback,idle,'warmer'));
+ assert.deepEqual(seatSelection(c,idle,0),seatSelection(feedback,idle,0));
+ for(const id of [c.idle,c.fault,c.target,c.heatFresh,c.ventFresh]){
+   const missing={...idle};delete missing[id];
+   assert.equal(seatState(c,missing).status,'unavailable');
+ }
+ for(const v of ['off','unknown','unavailable'])assert.equal(seatState(c,{...idle,[c.idle]:{state:v}}).status,'unavailable');
+ assert.equal(seatState(c,{...idle,[c.target]:num(1,-3,3,1)}).status,'unavailable');
+ assert.equal(seatState(c,{...idle,[c.fault]:{state:'on'}}).status,'fault');
+ assert.equal(seatState(c,{...idle,[c.heat]:{state:'2'},[c.heatFresh]:{state:'on'}}).level,2);
+ assert.equal(seatState(c,{...idle,[c.vent]:{state:'3'},[c.ventFresh]:{state:'on'}}).level,-3);
+ assert.equal(seatState(c,{...idle,[c.heat]:{state:'2'},[c.vent]:{state:'3'},[c.heatFresh]:{state:'on'},[c.ventFresh]:{state:'on'}}).status,'conflict');
+ assert.equal(seatState(c,{...idle,[c.heat]:{state:'0'},[c.vent]:{state:'0'},[c.heatFresh]:{state:'on'},[c.ventFresh]:{state:'on'}}).status,'feedback');
+ const card={kind:'seats',id:'seats',label:'Seat climate',seats:{secondLeft:c}};
+ assert.deepEqual(cardErrors(card),[]);
+ assert.ok(dependencies(card).includes(c.idle));
+});
