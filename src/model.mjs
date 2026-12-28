@@ -42,7 +42,7 @@ export const seatKeys = ['driver','passenger','secondLeft','secondCenter','third
 const seatEntity = binding.properties.entity;
 const seatConfig = obj({
   heat:seatEntity, vent:seatEntity, source:enumOf('request','feedback'), step:{type:'integer',enum:[1,2]},
-  heatFresh:seatEntity, ventFresh:seatEntity, target:seatEntity, fault:seatEntity
+  heatFresh:seatEntity, ventFresh:seatEntity, target:seatEntity, fault:seatEntity, idle:seatEntity
 },['heat','vent','source']);
 const seatMap = obj(Object.fromEntries(seatKeys.map(key=>[key,seatConfig])));
 export const cardSchema=obj({id:{type:'string',pattern:'^[a-z][a-z0-9_-]{0,63}$'},label:str,layout:obj({columns:{type:'integer',enum:[6,12]}},['columns']),kind:enumOf('surface','chip','dot','overlay','climate','seats'),seats:seatMap,climateEntity:{type:'string',pattern:'^climate\\.[a-z0-9_]+$'},mode:enumOf('proportional','scalar','binary','directional','discrete'),fill:binding,value:binding,activity:binding,role:enumOf('reserve','active','cooling','heating','light'),unit:{type:'string',maxLength:12},precision:{type:'integer',minimum:0,maximum:2},min:num(-1000000,1000000),max:num(-1000000,1000000),low:num(0,100),critical:num(0,100),deadband:num(0,1000),showLabel:{type:'boolean'},showValue:{type:'boolean'},direction:enumOf('horizontal','vertical','radial'),icon:enumOf('battery','thermometer','light','wifi','seat','dot','none'),tap:action,theme:themeSchema,artwork:{type:'string',pattern:'^(builtin:van|/local/[a-zA-Z0-9_/.-]+\\.(svg|webp|png|jpg|jpeg))$'},hotspots:{type:'array',maxItems:40,items:hotspot}},['id','label','kind']);
@@ -133,7 +133,7 @@ const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 export function derive(c,states){const f=readBinding(c.fill,states),v=readBinding(c.value,states),a=readBinding(c.activity,states),fn=numeric(f),vn=numeric(v),an=numeric(a);const mode=c.mode||'scalar';const direction=mode==='directional'||(mode==='proportional'&&c.role==='reserve');const rate=direction?(c.activity?an:vn):null;const pct=fn===null?null:clamp((fn-(c.min??0))*100/((c.max??100)-(c.min??0)),0,100);let status='inactive';if(c.fill&&fn===null||c.value&&!v.ok||c.activity&&!a.ok||direction&&rate===null)status='unavailable';else if(direction)status=rate>(c.deadband??5)?'charging':rate<-(c.deadband??5)?'discharging':'inactive';else if(c.activity?active(a):c.value?active(v):fn>0)status='active';const reserve=c.role==='reserve';const severity=reserve&&pct!==null?(pct<=(c.critical??10)?'critical':pct<=(c.low??20)?'warning':null):null;let value='—';if(v.ok){if(vn!==null){const n=Math.abs(vn)<(direction?(c.deadband??5):0)?0:vn;value=(direction&&n>0?'+':'')+n.toFixed(c.precision??0).replace(/^-/,'−');}else value=String(v.raw).slice(0,80);}else if(!c.value&&f.ok&&fn!==null)value=fn.toFixed(c.precision??0);return {pct,status,severity,value,unit:c.unit||'',direction,rate,fillRole:severity||c.role||'active',edgeRole:status==='unavailable'?'unavailable':severity||(status==='active'?c.role||'active':status==='inactive'?'muted':status)};}
 export function dependencies(c){
   if (c.kind==='seats') return [...new Set(Object.values(c.seats).flatMap(s=>
-    [s.heat,s.vent,s.heatFresh,s.ventFresh,s.target,s.fault].filter(Boolean)))];
+    [s.heat,s.vent,s.heatFresh,s.ventFresh,s.target,s.fault,s.idle].filter(Boolean)))];
   return [...new Set([c.climateEntity,...[c.fill,c.value,c.activity,...(c.hotspots||[]).map(h=>h.binding)].filter(Boolean).map(b=>b.entity)].filter(Boolean))];}
 // Positive = heat, negative = ventilation. Reject invalid codes and stale feedback.
 export function seatState(config, states) {
@@ -159,7 +159,13 @@ export function seatState(config, states) {
   if (heat>0 && vent>0) return {status:'conflict',level:null,target};
   // A positive reading can stand alone. Off requires two verified zeroes.
   const level = heat>0 ? heat : vent>0 ? -vent : heat===0 && vent===0 ? 0 : null;
-  return {status:level===null?'unavailable':config.source,level,target,heat,vent};
+  // A separately qualified normal-idle state is not measured zero. Keep actual
+  // output null and never suppress fresh activity, a fault, or missing guards.
+  const idle = config.source==='feedback' && level===null && target===0 &&
+    config.idle && raw(config.idle)==='on' && config.fault && raw(config.fault)==='off' &&
+    config.heatFresh && raw(config.heatFresh)==='off' &&
+    config.ventFresh && raw(config.ventFresh)==='off';
+  return {status:idle?'idle':level===null?'unavailable':config.source,level,target,heat,vent};
 }
 // Climate intent only: bounded number entities, no movement, wake, or safety override.
 export function seatIntent(config,states,action){
