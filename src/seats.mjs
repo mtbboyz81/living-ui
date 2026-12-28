@@ -338,20 +338,22 @@ export function createSeatView(root,config,theme,node,sendIntent,sendPreconditio
   const controls=()=>Array.from(strip.querySelectorAll('[data-level]'));
   function showDetails(item) {
     const {level,status,heat,vent,target} = item.state;
+    const displayLevel=status==='idle'?0:level;
     const simple=!!sendIntent;
     sheet.dataset.simple=String(simple);sheet.dataset.feedback=status;sheet.dataset.borderMode=theme.seatBorderMode;
     find('small').textContent=item.row+(sendIntent&&item.config?'':' · Read only');
     find('#seat-name').textContent=item.name;
-    find('img').src=seatArt['dial-'+(level?mode(level):'off')];sheet.dataset.mode=mode(level);
+    find('img').src=seatArt['dial-'+(displayLevel?mode(displayLevel):'off')];sheet.dataset.mode=mode(displayLevel);
     const mark=find('.seat-level');
-    mark.dataset.mode=mode(level);
-    mark.innerHTML=intensity(level);
-    find('b').textContent=status==='pending'?'Not fitted / configured':status==='fault'?'Controller fault':status==='conflict'?'Conflicting data':readingText(level);
-    find('p').textContent=!item.config?'Not configured':item.config.source==='request'?'Requested level':'Seat feedback';
+    mark.dataset.mode=mode(displayLevel);
+    mark.innerHTML=intensity(displayLevel);
+    find('b').textContent=status==='pending'?'Not fitted / configured':status==='fault'?'Controller fault':status==='conflict'?'Conflicting data':status==='idle'?'Off · idle':readingText(level);
+    find('p').textContent=!item.config?'Not configured':item.config.source==='request'?'Requested level':status==='idle'?'Controller idle · output not measured':'Seat feedback';
     const notes=[];
     if(!item.config) notes.push('No controller binding has been configured for this seat.');
     else if(status==='fault') notes.push('The controller reports a latched fault.');
     else if(status==='conflict') notes.push('Heat and ventilation both report active.');
+    else if(status==='idle') notes.push('Normal controller idle; no active request. Actual seat output is not measured.');
     else if(item.config.source==='request') notes.push('The controller reports the requested setting. Actual seat output is unconfirmed.');
     else {
       if(heat==null) notes.push('Heating feedback unavailable.');
@@ -366,7 +368,7 @@ export function createSeatView(root,config,theme,node,sendIntent,sendPreconditio
       const desired=Number(button.dataset.level);
       const plan=seatSelection(item.config,latestStates,desired);
       button.disabled=!!item.pending||!plan||!plan.commands.length;
-      button.setAttribute('aria-pressed',String(level===desired));
+      button.setAttribute('aria-pressed',String(displayLevel===desired));
       button.dataset.pending=String(item.pending?.plan.level===desired||(!item.pending&&item.message==='Requested · awaiting seat feedback'&&target===desired&&level!==desired));
     }
     find('.seat-command-status').textContent=item.pending?'':item.message||(simple&&exceptional?({pending:'Not configured',fault:'Controller fault',conflict:'Conflicting feedback',unavailable:'Seat feedback unavailable'})[status]:'');
@@ -450,17 +452,18 @@ export function createSeatView(root,config,theme,node,sendIntent,sendPreconditio
       item.key=key;
       item.state=next;
       const {level,status}=next;
+      const displayLevel=status==='idle'?0:level;
       const {image,badge,button}=item;
-      const artKey='plan-'+(level?mode(level):'off');
+      const artKey='plan-'+(displayLevel?mode(displayLevel):'off');
       if(image.dataset.key!==artKey){image.dataset.key=artKey;image.src=seatArt[artKey];}
-      button.dataset.mode=mode(level);
+      button.dataset.mode=mode(displayLevel);
       button.dataset.state=status;
       if(level)badge.innerHTML=intensity(level);
       else if(host.hasAttribute('data-cabin-floorplan')&&badges[status]){
         const shape=status==='pending'?'<circle cx="10" cy="10" r="6" stroke-dasharray="2 2"/>':status==='unavailable'?'<circle cx="10" cy="10" r="7"/><path d="M10 6v4m0 3v1"/>':'<path d="M10 2l8 15H2zM10 7v4m0 3v1"/>';
         badge.innerHTML='<svg viewBox="0 0 20 20" aria-hidden="true">'+shape+'</svg>';
       }else badge.textContent=badges[status]||'';
-      const text=badges[status]||((status==='request'?'Requested ':'')+readingText(level));
+      const text=badges[status]||(status==='idle'?'Off · controller idle; output not measured':((status==='request'?'Requested ':'')+readingText(level)));
       button.setAttribute('aria-label',item.row+' · '+item.name+', '+text);
       confirm(item);
       if(!item.pending&&item.message==='Requested · awaiting seat feedback'&&item.state.level===item.state.target)item.message='';
